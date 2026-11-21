@@ -57,3 +57,21 @@ core_principle: "Maximize Decision Confidence per Unit of Time and Money Investe
   * Vezetői Döntés: [[02-Ventures/PeerPlay/05-Executive-Decision]]
   * Adaptív Validációs Terv: [[02-Ventures/PeerPlay/06-Validation-Plan]]
   * 🎯 **Mester Cselekvési Kézikönyv & Döntési Fa:** [[02-Ventures/PeerPlay/07-Master-Execution-Blueprint]]
+
+
+### 💄 PersonalBeauty (Personal Beauty & Skincare Platform)
+* 📄 **Ötlet & Keretezés:** [[02-Ventures/PersonalBeauty/00-Opportunity]]
+* 🕸️ **Projekt Kérdésgráf:** [[02-Ventures/PersonalBeauty/01-Question-Graph]]
+* 📌 **Feltételezés Nyilvántartás:** [[02-Ventures/PersonalBeauty/02-Assumptions]]
+* 🔬 **Kutatási Mappák:**
+  * [[02-Ventures/PersonalBeauty/Research/Market]]
+  * [[02-Ventures/PersonalBeauty/Research/Customer]]
+  * [[02-Ventures/PersonalBeauty/Research/Competition]]
+  * [[02-Ventures/PersonalBeauty/Research/Business-Model]]
+  * [[02-Ventures/PersonalBeauty/Research/Financial]]
+  * [[02-Ventures/PersonalBeauty/Research/Execution]]
+* 📊 **Elemzések & Döntések:**
+  * Szintézis: [[02-Ventures/PersonalBeauty/03-Cross-Analysis]]
+  * Kritikai felülvizsgálat: [[02-Ventures/PersonalBeauty/04-Adversarial-Review]]
+  * Vezetői Döntés: [[02-Ventures/PersonalBeauty/05-Executive-Decision]]
+  * Validációs Terv: [[02-Ventures/PersonalBeauty/06-Validation-Plan]]
