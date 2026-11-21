@@ -1,0 +1,53 @@
+[
+  {
+    "id": "m1",
+    "type": "live",
+    "title": "A Kisföldalatti Nyomában",
+    "short_title": "Kisföldalatti",
+    "subtitle": "Mexikói úti járműteleptől a Vörösmarty térig",
+    "description": "A kontinens első földalattijának rejtélyei, millenniumi kulisszatitkok és emberi sorsok.",
+    "data_file": "tours/m1.json",
+    "audio_prefix": "poi_",
+    "hero_image": "assets/pois/hero_m1.jpg",
+    "distance": "4.9 km",
+    "duration": "1.5 – 2 óra",
+    "stops_count": 9,
+    "badges": ["Budapest", "Történelmi séta"],
+    "narrator": "Imre narráció"
+  },
+  {
+    "id": "test",
+    "type": "test",
+    "title": "Élő Terepteszt a Saját Környékeden",
+    "short_title": "Terepteszt",
+    "subtitle": "Próbáld ki a sétát a saját utcádban valós GPS-szel!",
+    "description": "Jelölj ki pontokat a térképen vagy rakj le automatikusan 3 pontot köréd. Imre valódi hangon köszönt és vezeti a lépteidet!",
+    "data_file": "tours/test.json",
+    "audio_prefix": "test_",
+    "distance": "Egyedi táv",
+    "duration": "10 – 20 perc",
+    "stops_count": "2–9",
+    "badges": ["Terepteszt", "Saját Utcád", "Imre teszthangok"],
+    "narrator": "Imre tesztnarráció"
+  },
+  {
+    "id": "palotanegyed",
+    "type": "coming_soon",
+    "title": "A Palotanegyed Titkai",
+    "short_title": "Palotanegyed",
+    "subtitle": "Nemesi paloták és a pesti arisztokrácia rejtett történetei",
+    "description": "Nemesi paloták és a pesti arisztokrácia rejtett történetei.",
+    "distance": "2.8 km",
+    "stops_count": 8
+  },
+  {
+    "id": "budaivar",
+    "type": "coming_soon",
+    "title": "A Budai Vár Rejtett Udvarai",
+    "short_title": "Budai Vár",
+    "subtitle": "Középkori pincerendszerek és bástyák titkai",
+    "description": "Középkori pincerendszerek és bástyák titkai.",
+    "distance": "2.5 km",
+    "stops_count": 7
+  }
+]

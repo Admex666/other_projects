@@ -1,0 +1,202 @@
+{
+  "id": "test",
+  "is_custom_test": true,
+  "title": "Helyi Terepteszt",
+  "short_title": "Terepteszt",
+  "subtitle": "Élő GPS és hangindítás tesztállomás",
+  "audio_prefix": "test_",
+  "distance": "Egyedi táv",
+  "duration": "10 – 20 perc",
+  "default_zoom": 16,
+  "pois": [
+    {
+      "id": 1,
+      "is_custom_test": true,
+      "name": "1. Tesztpont — Saját Környék",
+      "subtitle": "Élő GPS és hangindítás tesztállomás",
+      "detail": "Élő GPS és hangindítás tesztállomás",
+      "address": "Saját környék — Élő GPS",
+      "photo": "assets/pois/hero_m1.jpg",
+      "audio_hook": "Ez az első tesztpont, üdvözöllek! A GPS érzékelés és a hangindítás működik.",
+      "audio_story": "Ez az első tesztpont, üdvözöllek a VitaSteps Kitérő élő tereptesztjén! Ha ezt a hangot hallod, a telefonod sikeresen érzékelte a harmincöt méteres zónát, és automatikusan elindította Imre narrációját. Most indulj el a második kijelölt pont felé!",
+      "hook": "Ez az első tesztpont, üdvözöllek! A GPS érzékelés és a hangindítás működik.",
+      "desc": "Ez az első tesztpont, üdvözöllek a VitaSteps Kitérő élő tereptesztjén! Ha ezt a hangot hallod, a telefonod sikeresen érzékelte a harmincöt méteres zónát, és automatikusan elindította Imre narrációját. Most indulj el a második kijelölt pont felé!",
+      "secrets": [
+        {
+          "icon": "record_voice_over",
+          "title": "1. Tesztpont Narrációja",
+          "badge": "Imre TTS",
+          "content": "Ez az első tesztpont, üdvözöllek a VitaSteps Kitérő élő tereptesztjén! Ha ezt a hangot hallod, a telefonod sikeresen érzékelte a harmincöt méteres zónát, és automatikusan elindította Imre narrációját. Most indulj el a második kijelölt pont felé!"
+        }
+      ]
+    },
+    {
+      "id": 2,
+      "is_custom_test": true,
+      "name": "2. Tesztpont — Saját Környék",
+      "subtitle": "Élő GPS és hangindítás tesztállomás",
+      "detail": "Élő GPS és hangindítás tesztállomás",
+      "address": "Saját környék — Élő GPS",
+      "photo": "assets/pois/hero_m1.jpg",
+      "audio_hook": "Ez a második tesztpont, üdvözöllek! A zóna-aktiválás itt is pontosan kapcsolt.",
+      "audio_story": "Megérkeztél a második tesztpontra! A gyalogos útvonaltervezés és a távolságmérés folyamatosan követi a lépteidet. Sétálj tovább a harmadik pontra!",
+      "hook": "Ez a második tesztpont, üdvözöllek! A zóna-aktiválás itt is pontosan kapcsolt.",
+      "desc": "Megérkeztél a második tesztpontra! A gyalogos útvonaltervezés és a távolságmérés folyamatosan követi a lépteidet. Sétálj tovább a harmadik pontra!",
+      "secrets": [
+        {
+          "icon": "record_voice_over",
+          "title": "2. Tesztpont Narrációja",
+          "badge": "Imre TTS",
+          "content": "Megérkeztél a második tesztpontra! A gyalogos útvonaltervezés és a távolságmérés folyamatosan követi a lépteidet. Sétálj tovább a harmadik pontra!"
+        }
+      ]
+    },
+    {
+      "id": 3,
+      "is_custom_test": true,
+      "name": "3. Tesztpont — Saját Környék",
+      "subtitle": "Élő GPS és hangindítás tesztállomás",
+      "detail": "Élő GPS és hangindítás tesztállomás",
+      "address": "Saját környék — Élő GPS",
+      "photo": "assets/pois/hero_m1.jpg",
+      "audio_hook": "Ez a harmadik tesztpont, üdvözöllek! Gratulálok, a terepteszt sikeresen vizsgázott.",
+      "audio_story": "Ez a harmadik tesztpont! Gratulálok, sikeresen letesztelted a saját környékeden a teljes folyamatot: a pontok kijelölését, a gyalogos navigációt és az automatikus hangindítást. Ha kijelöltél még pontokat, folytasd a sétát, vagy a Teszt Laborban bármikor visszaállíthatod az eredeti Kisföldalatti útvonalat.",
+      "hook": "Ez a harmadik tesztpont, üdvözöllek! Gratulálok, a terepteszt sikeresen vizsgázott.",
+      "desc": "Ez a harmadik tesztpont! Gratulálok, sikeresen letesztelted a saját környékeden a teljes folyamatot: a pontok kijelölését, a gyalogos navigációt és az automatikus hangindítást. Ha kijelöltél még pontokat, folytasd a sétát, vagy a Teszt Laborban bármikor visszaállíthatod az eredeti Kisföldalatti útvonalat.",
+      "secrets": [
+        {
+          "icon": "record_voice_over",
+          "title": "3. Tesztpont Narrációja",
+          "badge": "Imre TTS",
+          "content": "Ez a harmadik tesztpont! Gratulálok, sikeresen letesztelted a saját környékeden a teljes folyamatot: a pontok kijelölését, a gyalogos navigációt és az automatikus hangindítást. Ha kijelöltél még pontokat, folytasd a sétát, vagy a Teszt Laborban bármikor visszaállíthatod az eredeti Kisföldalatti útvonalat."
+        }
+      ]
+    },
+    {
+      "id": 4,
+      "is_custom_test": true,
+      "name": "4. Tesztpont — Saját Környék",
+      "subtitle": "Élő GPS és hangindítás tesztállomás",
+      "detail": "Élő GPS és hangindítás tesztállomás",
+      "address": "Saját környék — Élő GPS",
+      "photo": "assets/pois/hero_m1.jpg",
+      "audio_hook": "Ez a negyedik tesztpont, üdvözöllek! A navigációs ritmus kiválóan tartható.",
+      "audio_story": "Elérted a negyedik tesztpontot! A rendszer stabilan kezeli a hosszabb sétaútvonalat is. Figyeld meg, hogyan frissülnek a hátralévő méterek, miközben az ötödik megálló felé veszed az irányt.",
+      "hook": "Ez a negyedik tesztpont, üdvözöllek! A navigációs ritmus kiválóan tartható.",
+      "desc": "Elérted a negyedik tesztpontot! A rendszer stabilan kezeli a hosszabb sétaútvonalat is. Figyeld meg, hogyan frissülnek a hátralévő méterek, miközben az ötödik megálló felé veszed az irányt.",
+      "secrets": [
+        {
+          "icon": "record_voice_over",
+          "title": "4. Tesztpont Narrációja",
+          "badge": "Imre TTS",
+          "content": "Elérted a negyedik tesztpontot! A rendszer stabilan kezeli a hosszabb sétaútvonalat is. Figyeld meg, hogyan frissülnek a hátralévő méterek, miközben az ötödik megálló felé veszed az irányt."
+        }
+      ]
+    },
+    {
+      "id": 5,
+      "is_custom_test": true,
+      "name": "5. Tesztpont — Saját Környék",
+      "subtitle": "Élő GPS és hangindítás tesztállomás",
+      "detail": "Élő GPS és hangindítás tesztállomás",
+      "address": "Saját környék — Élő GPS",
+      "photo": "assets/pois/hero_m1.jpg",
+      "audio_hook": "Ez az ötödik tesztpont, üdvözöllek! Félúton vagyunk, a térkép és a tájolás hibátlan.",
+      "audio_story": "Ez az ötödik tesztpont, a táv felét már magad mögött hagytad! A zónaérzékelés azonnal aktiválódott a belépés pillanatában. Tartsd a tempót, és haladj tovább a hatodik pont felé!",
+      "hook": "Ez az ötödik tesztpont, üdvözöllek! Félúton vagyunk, a térkép és a tájolás hibátlan.",
+      "desc": "Ez az ötödik tesztpont, a táv felét már magad mögött hagytad! A zónaérzékelés azonnal aktiválódott a belépés pillanatában. Tartsd a tempót, és haladj tovább a hatodik pont felé!",
+      "secrets": [
+        {
+          "icon": "record_voice_over",
+          "title": "5. Tesztpont Narrációja",
+          "badge": "Imre TTS",
+          "content": "Ez az ötödik tesztpont, a táv felét már magad mögött hagytad! A zónaérzékelés azonnal aktiválódott a belépés pillanatában. Tartsd a tempót, és haladj tovább a hatodik pont felé!"
+        }
+      ]
+    },
+    {
+      "id": 6,
+      "is_custom_test": true,
+      "name": "6. Tesztpont — Saját Környék",
+      "subtitle": "Élő GPS és hangindítás tesztállomás",
+      "detail": "Élő GPS és hangindítás tesztállomás",
+      "address": "Saját környék — Élő GPS",
+      "photo": "assets/pois/hero_m1.jpg",
+      "audio_hook": "Ez a hatodik tesztpont, üdvözöllek! A lépésszámlálás és a helymeghatározás folyamatos.",
+      "audio_story": "Megérkeztél a hatodik tesztpontra! A telefonod háttérben is folyamatosan számolja a lépéseket és tartja a kapcsolatot a műholdakkal. Indulj tovább a hetedik pont irányába!",
+      "hook": "Ez a hatodik tesztpont, üdvözöllek! A lépésszámlálás és a helymeghatározás folyamatos.",
+      "desc": "Megérkeztél a hatodik tesztpontra! A telefonod háttérben is folyamatosan számolja a lépéseket és tartja a kapcsolatot a műholdakkal. Indulj tovább a hetedik pont irányába!",
+      "secrets": [
+        {
+          "icon": "record_voice_over",
+          "title": "6. Tesztpont Narrációja",
+          "badge": "Imre TTS",
+          "content": "Megérkeztél a hatodik tesztpontra! A telefonod háttérben is folyamatosan számolja a lépéseket és tartja a kapcsolatot a műholdakkal. Indulj tovább a hetedik pont irányába!"
+        }
+      ]
+    },
+    {
+      "id": 7,
+      "is_custom_test": true,
+      "name": "7. Tesztpont — Saját Környék",
+      "subtitle": "Élő GPS és hangindítás tesztállomás",
+      "detail": "Élő GPS és hangindítás tesztállomás",
+      "address": "Saját környék — Élő GPS",
+      "photo": "assets/pois/hero_m1.jpg",
+      "audio_hook": "Ez a hetedik tesztpont, üdvözöllek! Már a finisben jársz a tesztkörön.",
+      "audio_story": "Ez a hetedik tesztpont! Nagyszerűen teljesíted a saját környékedre szabott bejárást. A hangfájlok betöltése és a Gestalt gyűrű animációja is szinkronban van. Sétálj tovább a nyolcadik pontra!",
+      "hook": "Ez a hetedik tesztpont, üdvözöllek! Már a finisben jársz a tesztkörön.",
+      "desc": "Ez a hetedik tesztpont! Nagyszerűen teljesíted a saját környékedre szabott bejárást. A hangfájlok betöltése és a Gestalt gyűrű animációja is szinkronban van. Sétálj tovább a nyolcadik pontra!",
+      "secrets": [
+        {
+          "icon": "record_voice_over",
+          "title": "7. Tesztpont Narrációja",
+          "badge": "Imre TTS",
+          "content": "Ez a hetedik tesztpont! Nagyszerűen teljesíted a saját környékedre szabott bejárást. A hangfájlok betöltése és a Gestalt gyűrű animációja is szinkronban van. Sétálj tovább a nyolcadik pontra!"
+        }
+      ]
+    },
+    {
+      "id": 8,
+      "is_custom_test": true,
+      "name": "8. Tesztpont — Saját Környék",
+      "subtitle": "Élő GPS és hangindítás tesztállomás",
+      "detail": "Élő GPS és hangindítás tesztállomás",
+      "address": "Saját környék — Élő GPS",
+      "photo": "assets/pois/hero_m1.jpg",
+      "audio_hook": "Ez a nyolcadik tesztpont, üdvözöllek! Már csak egyetlen állomás van hátra.",
+      "audio_story": "Elérted a nyolcadik tesztpontot! A geofence réteg és az audio vezérlő tökéletesen együttműködik. Még egy utolsó szakasz maradt: vedd az irányt a záró, kilencedik tesztpont felé!",
+      "hook": "Ez a nyolcadik tesztpont, üdvözöllek! Már csak egyetlen állomás van hátra.",
+      "desc": "Elérted a nyolcadik tesztpontot! A geofence réteg és az audio vezérlő tökéletesen együttműködik. Még egy utolsó szakasz maradt: vedd az irányt a záró, kilencedik tesztpont felé!",
+      "secrets": [
+        {
+          "icon": "record_voice_over",
+          "title": "8. Tesztpont Narrációja",
+          "badge": "Imre TTS",
+          "content": "Elérted a nyolcadik tesztpontot! A geofence réteg és az audio vezérlő tökéletesen együttműködik. Még egy utolsó szakasz maradt: vedd az irányt a záró, kilencedik tesztpont felé!"
+        }
+      ]
+    },
+    {
+      "id": 9,
+      "is_custom_test": true,
+      "name": "9. Tesztpont — Saját Környék",
+      "subtitle": "Élő GPS és hangindítás tesztállomás",
+      "detail": "Élő GPS és hangindítás tesztállomás",
+      "address": "Saját környék — Élő GPS",
+      "photo": "assets/pois/hero_m1.jpg",
+      "audio_hook": "Ez a kilencedik tesztpont, üdvözöllek! Teljesítetted a teljes kilencállomásos tereptesztet.",
+      "audio_story": "Megérkeztél a kilencedik, befejező tesztpontra! Gratulálok, a kilenc állomásos terepteszt minden funkciója hibátlanul levizsgázott a valós környezetben. A Teszt Laborban bármikor új útvonalat rögzíthetsz, vagy egyetlen kattintással visszatérhetsz a klasszikus Kisföldalatti túrához. Köszönöm a tesztelést!",
+      "hook": "Ez a kilencedik tesztpont, üdvözöllek! Teljesítetted a teljes kilencállomásos tereptesztet.",
+      "desc": "Megérkeztél a kilencedik, befejező tesztpontra! Gratulálok, a kilenc állomásos terepteszt minden funkciója hibátlanul levizsgázott a valós környezetben. A Teszt Laborban bármikor új útvonalat rögzíthetsz, vagy egyetlen kattintással visszatérhetsz a klasszikus Kisföldalatti túrához. Köszönöm a tesztelést!",
+      "secrets": [
+        {
+          "icon": "record_voice_over",
+          "title": "9. Tesztpont Narrációja",
+          "badge": "Imre TTS",
+          "content": "Megérkeztél a kilencedik, befejező tesztpontra! Gratulálok, a kilenc állomásos terepteszt minden funkciója hibátlanul levizsgázott a valós környezetben. A Teszt Laborban bármikor új útvonalat rögzíthetsz, vagy egyetlen kattintással visszatérhetsz a klasszikus Kisföldalatti túrához. Köszönöm a tesztelést!"
+        }
+      ]
+    }
+  ]
+}

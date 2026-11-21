@@ -243,8 +243,9 @@ html, body {
 
 /* Felső Telemetria és Fejléc */
 .top-telemetry-bar {
-  height: 58px;
-  padding: 0 16px;
+  min-height: 58px;
+  padding: 0 16px 8px 16px;
+  padding-top: max(10px, env(safe-area-inset-top));
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -1228,7 +1229,7 @@ html, body {
 
 /* ALSÓ FŐ NAVIGÁCIÓ */
 .bottom-nav-bar {
-  height: 60px;
+  min-height: 60px;
   background: var(--card-bg);
   border-top: 1px solid var(--border);
   display: flex;
@@ -1236,7 +1237,8 @@ html, body {
   justify-content: space-around;
   z-index: 500;
   flex-shrink: 0;
-  padding: 0 4px;
+  padding: 6px 4px 0 4px;
+  padding-bottom: max(8px, env(safe-area-inset-bottom));
 }
 
 .nav-tab-btn {
@@ -1272,7 +1274,7 @@ html, body {
   inset: 0;
   background: rgba(0, 0, 0, 0.75);
   backdrop-filter: blur(4px);
-  z-index: 1000;
+  z-index: 1600;
   display: none;
   flex-direction: column;
   justify-content: flex-end;
@@ -1581,7 +1583,7 @@ html, body {
   display: flex;
   align-items: center;
   gap: 10px;
-  z-index: 999;
+  z-index: 2000;
   transform: translateY(-100px);
   opacity: 0;
   transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1);
@@ -1735,6 +1737,7 @@ html, body {
   box-shadow: 0 6px 24px var(--accent-soft);
 }
 
+.coming-soon-card,
 .tour-card.coming-soon-card {
   cursor: default;
   user-select: auto;
@@ -1998,11 +2001,6 @@ html, body {
   margin-top: 6px;
 }
 
-.coming-soon-card {
-  opacity: 0.8;
-  border-style: dashed;
-}
-
 .tour-card-header-row {
   display: flex;
   align-items: flex-start;
@@ -2015,4 +2013,407 @@ html, body {
   border: 1px solid var(--border);
   color: var(--text-dim);
 }
+
+/* ══════════════════════════════════════════════════════════════
+   SOFT PAYWALL MODAL & LOCKED STOP STYLES
+   ══════════════════════════════════════════════════════════════ */
+.route-stop-line.locked {
+  opacity: 0.78;
+}
+
+.stop-num-pill.locked {
+  background: var(--card-elevated);
+  color: var(--text-dim);
+  border-color: var(--border);
+}
+
+.stop-status-icon.locked {
+  color: var(--text-dim);
+}
+
+.kitero-marker.locked {
+  background: var(--card-elevated);
+  color: var(--text-dim);
+  border-color: var(--border);
+  opacity: 0.85;
+}
+
+.paywall-modal-overlay {
+  position: absolute;
+  inset: 0;
+  background: rgba(18, 22, 18, 0.62);
+  backdrop-filter: blur(5px);
+  z-index: 2600;
+  display: none;
+  align-items: flex-end;
+  justify-content: center;
+  padding: 12px;
+}
+
+.paywall-modal-overlay.active {
+  display: flex;
+}
+
+.paywall-modal-sheet {
+  width: 100%;
+  max-height: 92%;
+  overflow-y: auto;
+  background: var(--card-bg);
+  border: 1px solid var(--border);
+  border-radius: 20px;
+  padding: 18px 16px 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  box-shadow: 0 18px 42px rgba(0, 0, 0, 0.28);
+}
+
+.paywall-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.paywall-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 10px;
+  border-radius: 999px;
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-size: 11px;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.paywall-hero-box {
+  background: var(--card-elevated);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  padding: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.paywall-title {
+  font-size: 18px;
+  font-weight: 800;
+  color: var(--text);
+  margin: 0;
+}
+
+.paywall-subtitle {
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--text);
+  margin: 0;
+}
+
+.paywall-price-highlight {
+  font-weight: 800;
+  color: var(--accent);
+  font-size: 15px;
+}
+
+.paywall-price-note {
+  font-size: 12px;
+  color: var(--text-dim);
+}
+
+.paywall-perks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 4px;
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--text-dim);
+}
+
+.paywall-perks > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.paywall-perks .material-symbols-outlined {
+  font-size: 15px;
+  color: var(--accent);
+}
+
+.paywall-form {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.paywall-label {
+  font-size: 11.5px;
+  font-weight: 700;
+  color: var(--text-dim);
+}
+
+.paywall-input {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 11px 12px;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  background: var(--bg);
+  color: var(--text);
+  font-family: inherit;
+  font-size: 14px;
+  outline: none;
+}
+
+.paywall-input:focus {
+  border-color: var(--accent);
+}
+
+.paywall-tos-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  font-size: 11.5px;
+  line-height: 1.4;
+  color: var(--text-dim);
+  cursor: pointer;
+}
+
+.paywall-tos-row input[type="checkbox"] {
+  margin-top: 2px;
+  accent-color: var(--accent);
+}
+
+.paywall-tos-row a {
+  color: var(--accent);
+  font-weight: 700;
+  text-decoration: underline;
+}
+
+.paywall-error-msg {
+  background: rgba(220, 38, 38, 0.1);
+  border: 1px solid rgba(220, 38, 38, 0.35);
+  color: #dc2626;
+  border-radius: 10px;
+  padding: 8px 10px;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.paywall-cta-btn {
+  width: 100%;
+  padding: 14px;
+  font-size: 13.5px;
+  font-weight: 800;
+}
+
+.paywall-restore-wrap {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding-top: 4px;
+  border-top: 1px solid var(--border);
+}
+
+.paywall-restore-toggle {
+  background: transparent;
+  border: none;
+  color: var(--text-dim);
+  font-size: 12px;
+  font-weight: 700;
+  text-decoration: underline;
+  cursor: pointer;
+  font-family: inherit;
+  padding: 4px;
+}
+
+.paywall-restore-section {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.paywall-test-bypass-btn {
+  width: 100%;
+  padding: 10px 12px;
+  border-radius: 10px;
+  border: 1px dashed #d97706;
+  background: rgba(217, 119, 6, 0.12);
+  color: #b45309;
+  font-family: inherit;
+  font-size: 12.5px;
+  font-weight: 800;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+}
+
+.paywall-account-bound {
+  font-size: 11.5px;
+  font-weight: 700;
+  color: var(--accent);
+  background: var(--accent-soft);
+  border: 1px solid var(--accent);
+  border-radius: 8px;
+  padding: 6px 10px;
+}
+
+/* ══════════════════════════════════════════════════════════════
+   FIÓKKEZELÉS (AUTH CARD — PROFIL KÉPERNYŐ)
+   ══════════════════════════════════════════════════════════════ */
+.auth-card {
+  background: var(--card-bg);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  padding: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.auth-tabs {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+  background: var(--card-elevated);
+  padding: 4px;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+}
+
+.auth-tab-btn {
+  border: none;
+  background: transparent;
+  color: var(--text-dim);
+  font-family: inherit;
+  font-size: 12.5px;
+  font-weight: 700;
+  padding: 8px 10px;
+  border-radius: 7px;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.auth-tab-btn.active {
+  background: var(--accent);
+  color: var(--accent-text);
+}
+
+.auth-form {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.auth-field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.auth-submit-btn {
+  width: 100%;
+  padding: 12px;
+  font-size: 13px;
+  font-weight: 800;
+}
+
+.auth-card-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.auth-card-eyebrow {
+  font-size: 10.5px;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--text-dim);
+}
+
+.auth-account-email {
+  font-size: 13.5px;
+  font-weight: 700;
+  color: var(--text);
+  word-break: break-all;
+}
+
+.auth-status-pill {
+  font-size: 10.5px;
+  font-weight: 800;
+  padding: 4px 9px;
+  border-radius: 999px;
+  background: var(--accent-soft);
+  color: var(--accent);
+  white-space: nowrap;
+}
+
+.auth-unlocked-section {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding-top: 8px;
+  border-top: 1px solid var(--border);
+}
+
+.auth-section-label {
+  font-size: 11px;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--text-dim);
+}
+
+.auth-unlocked-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.auth-unlocked-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  background: var(--card-elevated);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 8px 10px;
+}
+
+.auth-unlocked-title {
+  font-size: 12.5px;
+  font-weight: 700;
+  color: var(--text);
+}
+
+.auth-unlocked-badge {
+  font-size: 11px;
+  font-weight: 800;
+  color: var(--accent);
+  white-space: nowrap;
+}
+
+.auth-unlocked-empty {
+  font-size: 12px;
+  color: var(--text-dim);
+}
+
+.auth-logout-btn {
+  width: 100%;
+  border-color: rgba(220, 38, 38, 0.35);
+  color: #dc2626;
+}
+
+
 

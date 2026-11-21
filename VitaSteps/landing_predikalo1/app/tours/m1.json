@@ -1,4 +1,9 @@
 {
+  "id": "m1",
+  "short_title": "Kisföldalatti",
+  "audio_prefix": "poi_",
+  "distance": "4.9 km",
+  "duration": "1.5 – 2 óra",
   "title": "A Kisföldalatti Nyomában",
   "subtitle": "9 történelmi állomás a Mexikói úttól a Vörösmarty térig",
   "district": "Budapest VI. és XIV. kerület (Városliget és Andrássy út)",
@@ -13,7 +18,7 @@
     19.07
   ],
   "default_zoom": 14,
-  "speed_kmh": 4.0,
+  "speed_kmh": 4,
   "stop_minutes_per_poi": 6,
   "detour_factor": 1.25,
   "pois": [

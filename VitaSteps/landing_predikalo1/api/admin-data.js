@@ -17,6 +17,48 @@ const supabase = createClient(
     process.env.SUPABASE_SERVICE_ROLE_KEY
 );
 
+async function getKiteroPwaBiData() {
+    let events = [];
+    let entitlements = [];
+    let schemaReady = true;
+
+    try {
+        const { data: evData, error: evErr } = await supabase
+            .from('kitero_events')
+            .select('*')
+            .order('created_at', { ascending: false })
+            .limit(2000);
+        if (!evErr && evData) {
+            events = evData;
+        } else if (evErr) {
+            schemaReady = false;
+        }
+    } catch (e) {
+        schemaReady = false;
+    }
+
+    try {
+        const { data: entData, error: entErr } = await supabase
+            .from('kitero_entitlements')
+            .select('*')
+            .order('created_at', { ascending: false })
+            .limit(1000);
+        if (!entErr && entData) {
+            entitlements = entData;
+        } else if (entErr) {
+            schemaReady = false;
+        }
+    } catch (e) {
+        schemaReady = false;
+    }
+
+    return {
+        events,
+        entitlements,
+        schema_ready: schemaReady
+    };
+}
+
 module.exports = async (req, res) => {
     res.setHeader('Access-Control-Allow-Origin', '*');
     res.setHeader('Access-Control-Allow-Methods', 'GET, POST, OPTIONS');
@@ -98,10 +140,24 @@ module.exports = async (req, res) => {
             return res.status(200).json(result);
         }
 
-        // ── 4.6. VITASTEPS KITÉRŐ FUNNEL TRACKING DATA ─────────────────────────
+        // ── 4.6. VITASTEPS KITÉRŐ FUNNEL & PWA BI TRACKING DATA ──────────────
         if (type === 'kitero_funnel' || action === 'kitero_funnel') {
-            const funnelData = await getKiteroFunnelData();
-            return res.status(200).json(funnelData);
+            const [funnelData, pwaBi] = await Promise.all([
+                getKiteroFunnelData(),
+                getKiteroPwaBiData()
+            ]);
+            return res.status(200).json({
+                ...funnelData,
+                kitero_pwa_bi: pwaBi
+            });
+        }
+
+        if (type === 'kitero_pwa_bi' || action === 'kitero_pwa_bi') {
+            const pwaBi = await getKiteroPwaBiData();
+            return res.status(200).json({
+                success: true,
+                kitero_pwa_bi: pwaBi
+            });
         }
 
         // ── 5. MARKETING & ANALYTICS DATA ────────────────────────────────────

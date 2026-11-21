@@ -75,152 +75,8 @@
               <p class="tours-subtitle">Önvezetett városi történetek és élő GPS-es terepteszt a saját környékeden</p>
             </div>
 
-            <!-- 1. KÁRTYA: A KISFÖLDALATTI NYOMÁBAN -->
-            <div class="tour-card active-tour" id="card-tour-m1" data-tour="m1">
-              <div class="tour-card-media">
-                <img src="assets/pois/hero_m1.jpg" alt="A Kisföldalatti Nyomában" class="tour-card-img">
-                <div class="tour-card-badges">
-                  <span class="tour-badge badge-dest">Budapest</span>
-                  <span class="tour-badge badge-cat">Történelmi séta</span>
-                  <span class="tour-badge badge-status" id="badge-status-m1">Aktív Séta</span>
-                </div>
-              </div>
-              <div class="tour-card-body">
-                <h2 class="tour-card-title">A Kisföldalatti Nyomában</h2>
-                <p class="tour-card-sub">Mexikói úti járműteleptől a Vörösmarty térig</p>
-
-                <div class="tour-card-metrics">
-                  <div class="tour-metric-item">
-                    <span class="material-symbols-outlined metric-icon">pin_drop</span>
-                    <span class="metric-val">9 megálló</span>
-                  </div>
-                  <div class="tour-metric-item">
-                    <span class="material-symbols-outlined metric-icon">directions_walk</span>
-                    <span class="metric-val">3.4 km</span>
-                  </div>
-                  <div class="tour-metric-item">
-                    <span class="material-symbols-outlined metric-icon">schedule</span>
-                    <span class="metric-val">1.5 – 2 óra</span>
-                  </div>
-                  <div class="tour-metric-item">
-                    <span class="material-symbols-outlined metric-icon">record_voice_over</span>
-                    <span class="metric-val">Imre narráció</span>
-                  </div>
-                </div>
-
-                <p class="tour-card-desc">
-                  A kontinens első földalattijának rejtélyei, millenniumi kulisszatitkok és emberi sorsok.
-                </p>
-
-                <div class="tour-card-actions">
-                  <button class="btn-tour-cta primary" id="btn-tour-m1-open">
-                    <span class="material-symbols-outlined" style="font-size:18px;">explore</span>
-                    <span id="btn-text-tour-m1">Kisföldalatti Megnyitása</span>
-                  </button>
-                </div>
-              </div>
-            </div>
-
-            <!-- 2. KÁRTYA: ÉLŐ TEREPTESZT — SAJÁT KÖRNYÉK -->
-            <div class="tour-card test-tour-card" id="card-tour-test" data-tour="test">
-              <div class="tour-card-media test-media">
-                <div class="tour-test-pattern">
-                  <div class="test-radar-circle"></div>
-                  <span class="material-symbols-outlined test-hero-icon">near_me</span>
-                </div>
-                <div class="tour-card-badges">
-                  <span class="tour-badge badge-test">Terepteszt</span>
-                  <span class="tour-badge badge-loc">Saját Utcád</span>
-                  <span class="tour-badge badge-voice">Imre teszthangok</span>
-                  <span class="tour-badge badge-status" id="badge-status-test" style="display:none;">Aktív Teszt</span>
-                </div>
-              </div>
-              <div class="tour-card-body">
-                <h2 class="tour-card-title">Élő Terepteszt a Saját Környékeden</h2>
-                <p class="tour-card-sub">Próbáld ki a sétát a saját utcádban valós GPS-szel!</p>
-
-                <div class="tour-card-metrics">
-                  <div class="tour-metric-item">
-                    <span class="material-symbols-outlined metric-icon">scatter_plot</span>
-                    <span class="metric-val">2–9 megálló</span>
-                  </div>
-                  <div class="tour-metric-item">
-                    <span class="material-symbols-outlined metric-icon">route</span>
-                    <span class="metric-val">Egyedi táv</span>
-                  </div>
-                  <div class="tour-metric-item">
-                    <span class="material-symbols-outlined metric-icon">record_voice_over</span>
-                    <span class="metric-val">Imre tesztnarráció</span>
-                  </div>
-                </div>
-
-                <p class="tour-card-desc">
-                  Jelölj ki pontokat a térképen vagy rakj le automatikusan 3 pontot köréd. Imre valódi hangon köszönt és vezeti a lépteidet!
-                </p>
-
-                <div class="tour-test-quick-actions">
-                  <button class="btn-test-quick primary" id="btn-tour-test-around-me">
-                    <span class="material-symbols-outlined" style="font-size:16px;">bolt</span>
-                    <span>⚡ 3 megálló lerakása körém</span>
-                  </button>
-                  <button class="btn-test-quick" id="btn-tour-test-pick-map">
-                    <span class="material-symbols-outlined" style="font-size:16px;">edit_location_alt</span>
-                    <span>🗺️ Megállók kijelölése a térképen</span>
-                  </button>
-                  <button class="btn-test-quick subtle" id="btn-tour-test-open">
-                    <span class="material-symbols-outlined" style="font-size:16px;">play_circle</span>
-                    <span id="btn-text-tour-test">Teszt Séta Betöltése</span>
-                  </button>
-                </div>
-              </div>
-            </div>
-
-            <!-- 3. & 4. KÁRTYÁK: HAMAROSAN ÉRKEZŐ SÉTÁK -->
-            <div class="tours-section-heading">Hamarosan Érkező Séták</div>
-
-            <div class="tour-card coming-soon-card">
-              <div class="tour-card-body">
-                <div class="tour-card-header-row">
-                  <div>
-                    <h3 class="tour-card-title small">A Palotanegyed Titkai</h3>
-                    <p class="tour-card-sub">Nemesi paloták és a pesti arisztokrácia rejtett történetei</p>
-                  </div>
-                  <span class="tour-badge badge-soon">Hamarosan</span>
-                </div>
-                <div class="tour-card-metrics">
-                  <div class="tour-metric-item">
-                    <span class="material-symbols-outlined metric-icon">pin_drop</span>
-                    <span class="metric-val">8 megálló</span>
-                  </div>
-                  <div class="tour-metric-item">
-                    <span class="material-symbols-outlined metric-icon">directions_walk</span>
-                    <span class="metric-val">2.8 km</span>
-                  </div>
-                </div>
-              </div>
-            </div>
-
-            <div class="tour-card coming-soon-card">
-              <div class="tour-card-body">
-                <div class="tour-card-header-row">
-                  <div>
-                    <h3 class="tour-card-title small">A Budai Vár Rejtett Udvarai</h3>
-                    <p class="tour-card-sub">Középkori pincerendszerek és bástyák titkai</p>
-                  </div>
-                  <span class="tour-badge badge-soon">Hamarosan</span>
-                </div>
-                <div class="tour-card-metrics">
-                  <div class="tour-metric-item">
-                    <span class="material-symbols-outlined metric-icon">pin_drop</span>
-                    <span class="metric-val">7 megálló</span>
-                  </div>
-                  <div class="tour-metric-item">
-                    <span class="material-symbols-outlined metric-icon">directions_walk</span>
-                    <span class="metric-val">2.5 km</span>
-                  </div>
-                </div>
-              </div>
-            </div>
+            <!-- Dinamikusan betöltött sétakatalógus (tours/index.json) -->
+            <div id="tours-catalog-container" class="tours-list"></div>
 
           </div>
         </section>
@@ -246,11 +102,11 @@
             <!-- 3 részes specifikációs rács -->
             <div class="specs-grid-3">
               <div class="spec-card">
-                <div class="spec-val">3.4 km</div>
+                <div class="spec-val" id="brief-distance-val">4.9 km</div>
                 <div class="spec-lbl">Gyaloglás</div>
               </div>
               <div class="spec-card">
-                <div class="spec-val">1.5 – 2 óra</div>
+                <div class="spec-val" id="brief-duration-val">1.5 – 2 óra</div>
                 <div class="spec-lbl">Időtartam</div>
               </div>
               <div class="spec-card">
@@ -480,12 +336,12 @@
                 <span class="material-symbols-outlined" style="font-size:32px;">military_tech</span>
               </div>
               <h2 style="font-size:20px; font-weight:800; color:var(--text);">Városi Felfedező Oklevél</h2>
-              <p style="font-size:12px; color:var(--text-dim); margin-top:2px;">A Kisföldalatti Nyomában • 9 / 9 Megálló Bejárva</p>
+              <p id="diploma-subtitle" style="font-size:12px; color:var(--text-dim); margin-top:2px;">A Kisföldalatti Nyomában • 0 / 9 Megálló Bejárva</p>
             </div>
 
             <div class="summary-metrics">
               <div class="metric-brick">
-                <div class="metric-val">3.4 km</div>
+                <div class="metric-val" id="diploma-distance">4.9 km</div>
                 <div class="metric-sub">Gyaloglás</div>
               </div>
               <div class="metric-brick">
@@ -493,7 +349,7 @@
                 <div class="metric-sub">Időtartam</div>
               </div>
               <div class="metric-brick">
-                <div class="metric-val">9 / 9</div>
+                <div class="metric-val" id="diploma-secrets-count">0 / 9</div>
                 <div class="metric-sub">Feltárt Titok</div>
               </div>
             </div>
@@ -531,13 +387,16 @@
           <div class="profile-viewport">
             
             <div class="passport-badge">
-              <div class="passport-avatar" id="profile-avatar">KA</div>
+              <div class="passport-avatar" id="profile-avatar">KF</div>
               <div>
                 <div class="user-rank" id="profile-rank">Kezdő Városfelfedező</div>
-                <h3 style="font-size:16px; font-weight:800; color:var(--text);" id="profile-name">Kovács Anna</h3>
+                <h3 style="font-size:16px; font-weight:800; color:var(--text);" id="profile-name">Kitérő Felfedező (Vendég)</h3>
                 <p style="font-size:12px; color:var(--text-dim);" id="profile-stats-summary">1 teljesített séta • 9 titok a zsebben</p>
               </div>
             </div>
+
+            <!-- Fiókkezelés (Bejelentkezés / Regisztráció / Aktív Fiók) -->
+            <div id="profile-auth-container"></div>
 
             <div style="font-size:11px; font-weight:800; letter-spacing:0.06em; text-transform:uppercase; color:var(--text-dim);">
               Megszerzett Városi Kalauzok
@@ -548,10 +407,10 @@
                 <h4 style="font-size:15px; font-weight:700;">A Kisföldalatti Nyomában</h4>
                 <span style="font-size:11px; font-weight:800; color:var(--accent);" id="profile-guide-status">9 / 9 Kész</span>
               </div>
-              <p style="font-size:12px; color:var(--text-dim);">Mexikói út – Vörösmarty tér • 3.4 km • Budapest</p>
+              <p style="font-size:12px; color:var(--text-dim);">Mexikói út – Vörösmarty tér • 4.9 km • Budapest</p>
               
               <div class="archive-pills">
-                <span class="archive-pill">Gyaloglás: 3.4 km</span>
+                <span class="archive-pill">Gyaloglás: 4.9 km</span>
                 <span class="archive-pill">9 Audio fejezet</span>
                 <span class="archive-pill">Archív fotók</span>
                 <span class="archive-pill">Adatmátrix</span>
@@ -704,14 +563,77 @@
         </div>
       </div>
 
+      <!-- SOFT PAYWALL MODAL (2–9. MEGÁLLÓK FELOLDÁSA) -->
+      <div class="paywall-modal-overlay" id="paywall-modal-overlay">
+        <div class="paywall-modal-sheet">
+          <div class="paywall-header">
+            <div class="paywall-badge">
+              <span class="material-symbols-outlined" style="font-size:16px;">lock_open</span>
+              <span>Teljes Séta Feloldása</span>
+            </div>
+            <button class="icon-btn-header" id="btn-close-paywall" title="Bezárás" style="border:none;">
+              <span class="material-symbols-outlined" style="font-size:20px;">close</span>
+            </button>
+          </div>
+
+          <div class="paywall-hero-box">
+            <h2 class="paywall-title">Tetszett az 1. megálló?</h2>
+            <p class="paywall-subtitle">
+              Nyisd fel a maradék <strong>8 megállót és 24 titkot</strong> —
+              <span class="paywall-price-highlight">3 990 Ft</span>
+              <span class="paywall-price-note">(egyszeri díj, örök hozzáférés)</span>
+            </p>
+            <div class="paywall-perks">
+              <span><span class="material-symbols-outlined">headphones</span> 8 további hangos fejezet</span>
+              <span><span class="material-symbols-outlined">verified</span> Offline térkép & örök elérés</span>
+            </div>
+          </div>
+
+          <div class="paywall-form">
+            <label class="paywall-label" for="paywall-email-input">E-mail címed (ide küldjük a hozzáférési linket)</label>
+            <input type="email" id="paywall-email-input" class="paywall-input" placeholder="pelda@email.hu" autocomplete="email">
+            <div class="paywall-account-bound" id="paywall-account-bound" style="display:none;"></div>
+
+            <label class="paywall-tos-row">
+              <input type="checkbox" id="paywall-tos-checkbox">
+              <span>
+                Elfogadom az <a href="/aszf.html" target="_blank" rel="noopener">ÁSZF</a>-et és az
+                <a href="/adatvedelem.html" target="_blank" rel="noopener">Adatkezelési Tájékoztatót</a>.
+              </span>
+            </label>
+
+            <div class="paywall-error-msg" id="paywall-error-msg" style="display:none;"></div>
+
+            <button class="btn-inspect primary paywall-cta-btn" id="paywall-checkout-btn">
+              <span class="material-symbols-outlined" style="font-size:18px;">lock</span>
+              <span>Tovább a biztonságos fizetéshez (3 990 Ft)</span>
+            </button>
+          </div>
+
+          <div class="paywall-restore-wrap">
+            <button type="button" class="paywall-restore-toggle" id="paywall-toggle-restore">
+              Már megvettem (Belépés emaillel)
+            </button>
+            <div class="paywall-restore-section" id="paywall-restore-section" style="display:none;">
+              <input type="email" id="paywall-restore-email" class="paywall-input" placeholder="Vásárláskor használt e-mail">
+              <button type="button" class="btn-inspect" id="paywall-restore-btn">Hozzáférés visszaállítása</button>
+            </div>
+          </div>
+
+          <button type="button" class="paywall-test-bypass-btn" id="paywall-test-bypass-btn" style="display:none;">
+            🧪 Teszt Feloldás (Dev/Test Bypass)
+          </button>
+        </div>
+      </div>
+
     </div>
   </div>
 
   <!-- Leaflet Map JS -->
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
 
-  <!-- PWA Alkalmazás Logika -->
-  <script src="app.js"></script>
+  <!-- PWA Alkalmazás Logika (ES Modules) -->
+  <script type="module" src="js/main.js"></script>
 
   <!-- Service Worker Regisztráció -->
   <script>

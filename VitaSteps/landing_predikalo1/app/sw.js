@@ -1,10 +1,24 @@
-const CACHE_NAME = 'kitero-pwa-v4';
+const CACHE_NAME = 'kitero-pwa-v8';
+const AUDIO_CACHE = 'kitero-audio-v8';
+const pendingAudioCaches = new Set();
 const ASSETS_TO_CACHE = [
   './',
   './index.html',
   './style.css',
-  './app.js',
-  './tour_m1.json',
+  './js/main.js',
+  './js/state.js',
+  './js/ui.js',
+  './js/audio.js',
+  './js/map.js',
+  './js/gps.js',
+  './js/test-lab.js',
+  './js/tour-catalog.js',
+  './js/tracking.js',
+  './js/paywall.js',
+  './js/auth.js',
+  './tours/index.json',
+  './tours/m1.json',
+  './tours/test.json',
   './manifest.json',
   './assets/icon-192.png',
   './assets/icon-512.png',
@@ -41,7 +55,9 @@ self.addEventListener('activate', (event) => {
   event.waitUntil(
     caches.keys().then((keys) => {
       return Promise.all(
-        keys.filter((key) => key !== CACHE_NAME).map((key) => caches.delete(key))
+        keys
+          .filter((key) => key !== CACHE_NAME && key !== AUDIO_CACHE)
+          .map((key) => caches.delete(key))
       );
     })
   );
@@ -59,17 +75,17 @@ self.addEventListener('fetch', (event) => {
                   /\.(mp3|wav|ogg|m4a)$/i.test(url.pathname) || 
                   request.headers.has('range');
   if (isAudio) {
-    event.respondWith(handleAudioRequest(request));
+    event.respondWith(handleAudioRequest(request, event));
     return;
   }
 
   // 2. App Shell: Network-First (Offline Fallbackkel)
-  // tour_m1.json, index.html, app.js, style.css vagy navigáció
+  // tours/*.json, index.html, js/*.js, style.css vagy navigáció
   const isAppShell = request.mode === 'navigate' ||
                      url.pathname.endsWith('/index.html') ||
-                     url.pathname.endsWith('/app.js') ||
+                     url.pathname.includes('/js/') ||
+                     url.pathname.includes('/tours/') ||
                      url.pathname.endsWith('/style.css') ||
-                     url.pathname.endsWith('/tour_m1.json') ||
                      url.pathname.endsWith('/manifest.json') ||
                      url.pathname.endsWith('/app/') ||
                      url.pathname.endsWith('/app');
@@ -112,12 +128,14 @@ async function handleAppShell(request) {
 
 /**
  * Audio kérések kezelője:
- * A Range kérések nem akadhatnak el 206 Partial Content hibán.
- * A teljes fájl a cache-ben 200-ként tárolódik, és a range kéréseknél
- * az ArrayBuffer-ből szeletelünk érvényes 206 választ.
+ * - Ha már cache-ben van: kiszolgálás cache-ből (Range kérésnél 206 Partial Content szintézissel).
+ * - Ha még nincs cache-ben: NEM blokkoljuk a Range kérést teljes letöltéssel!
+ *   Azonnal átengedjük a natív fetch(request)-et (azonnali streaming), és párhuzamosan
+ *   a háttérben (event.waitUntil) egy tiszta, Range header nélküli fetch(url)-lel
+ *   elmentjük a teljes 200 OK választ az AUDIO_CACHE-be a későbbi offline lejátszáshoz.
  */
-async function handleAudioRequest(request) {
-  const cache = await caches.open(CACHE_NAME);
+async function handleAudioRequest(request, event) {
+  const cache = await caches.open(AUDIO_CACHE);
   const cachedResponse = await cache.match(request.url);
 
   if (cachedResponse) {
@@ -127,29 +145,27 @@ async function handleAudioRequest(request) {
     return cachedResponse;
   }
 
-  try {
-    // Tiszta GET kérés a teljes hanganyagra a cache-elhetőség érdekében
-    const networkResponse = await fetch(request.url);
-    if (networkResponse && networkResponse.status === 200) {
-      const cloneToCache = networkResponse.clone();
-      cache.put(request.url, cloneToCache).catch((err) => {
-        console.warn('[SW] Audio caching failed:', err);
+  if (!pendingAudioCaches.has(request.url)) {
+    pendingAudioCaches.add(request.url);
+    const bgCachePromise = fetch(request.url)
+      .then((fullResponse) => {
+        if (fullResponse && fullResponse.status === 200) {
+          return cache.put(request.url, fullResponse);
+        }
+      })
+      .catch((err) => {
+        console.warn('[SW] Background audio caching failed:', err);
+      })
+      .finally(() => {
+        pendingAudioCaches.delete(request.url);
       });
-      if (request.headers.has('range')) {
-        return createPartialResponse(request, networkResponse);
-      }
-      return networkResponse;
+
+    if (event && typeof event.waitUntil === 'function') {
+      event.waitUntil(bgCachePromise);
     }
-    return fetch(request);
-  } catch (err) {
-    if (cachedResponse) {
-      if (request.headers.has('range')) {
-        return createPartialResponse(request, cachedResponse);
-      }
-      return cachedResponse;
-    }
-    throw err;
   }
+
+  return fetch(request);
 }
 
 /**
