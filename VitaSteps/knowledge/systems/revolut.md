@@ -9,7 +9,7 @@ currency: HUF / EUR / USD
 code:
   - landing_predikalo1/api/admin-data.js
   - landing_predikalo1/admin.html
-  - landing_predikalo1/revolut_statement.csv
+  - data/exports/revolut_statement.csv
 related:
   - "[[stripe]]"
   - "[[fixed-costs|Fixed Costs]]"

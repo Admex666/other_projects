@@ -447,8 +447,9 @@
         <div class="route-segments">
             <!-- ODAÚT -->
             <div>
-                <div style="font-size: 11px; color: var(--text-muted); font-weight: 600; text-transform: uppercase; margin-bottom: 4px;">
-                    {{ (flight.out_dep_time.split('T')[0][5:].replace('-', '.') if 'T' in flight.out_dep_time else flight.out_dep_time[5:10]) }} • Odaút
+                <div style="display: flex; justify-content: space-between; align-items: center; font-size: 11px; color: var(--text-muted); font-weight: 600; text-transform: uppercase; margin-bottom: 4px;">
+                    <span>{{ (flight.out_dep_time.split('T')[0][5:].replace('-', '.') if 'T' in flight.out_dep_time else flight.out_dep_time[5:10]) }} • Odaút</span>
+                    <span style="color: var(--primary); font-weight: 700; text-transform: none;">✈️ {{ flight.out_carriers or flight.out_airline or 'Légitársaság' }}</span>
                 </div>
                 <div class="route-row">
                     <div class="route-loc-col">
@@ -473,8 +474,9 @@
 
             <!-- VISSZAÚT -->
             <div style="margin-top: 8px;">
-                <div style="font-size: 11px; color: var(--text-muted); font-weight: 600; text-transform: uppercase; margin-bottom: 4px;">
-                    {{ (flight.in_dep_time.split('T')[0][5:].replace('-', '.') if 'T' in flight.in_dep_time else flight.in_dep_time[5:10]) }} • Visszaút ({{ flight.stay_days }} éj)
+                <div style="display: flex; justify-content: space-between; align-items: center; font-size: 11px; color: var(--text-muted); font-weight: 600; text-transform: uppercase; margin-bottom: 4px;">
+                    <span>{{ (flight.in_dep_time.split('T')[0][5:].replace('-', '.') if 'T' in flight.in_dep_time else flight.in_dep_time[5:10]) }} • Visszaút ({{ flight.stay_days }} éj)</span>
+                    <span style="color: var(--primary); font-weight: 700; text-transform: none;">✈️ {{ flight.in_carriers or flight.in_airline or 'Légitársaság' }}</span>
                 </div>
                 <div class="route-row">
                     <div class="route-loc-col">
@@ -498,10 +500,19 @@
             </div>
         </div>
 
-        <!-- SCORE -->
-        <div class="score-display-box">
-            <span class="score-display-num">{{ "%.2f"|format(flight.phi_net * 100) }}%</span>
-            <span class="score-display-label">Relevancia</span>
+        <!-- SCORE & AIRHINT PREDICTION -->
+        <div class="score-display-box" style="display: flex; flex-direction: column; gap: 6px; align-items: center; justify-content: center;">
+            <div style="display: flex; flex-direction: column; align-items: center;">
+                <span class="score-display-num">{{ "%.2f"|format(flight.phi_net * 100) }}%</span>
+                <span class="score-display-label">Relevancia</span>
+            </div>
+            {% if flight.price_prediction %}
+            {% set pred = flight.price_prediction %}
+            <div style="font-size: 10px; font-weight: 800; padding: 3px 6px; border-radius: 6px; text-align: center; {% if pred.recommendation == 'BUY NOW' %}background: rgba(16, 185, 129, 0.15); color: #059669; border: 1px solid rgba(16, 185, 129, 0.3);{% else %}background: rgba(245, 158, 11, 0.15); color: #d97706; border: 1px solid rgba(245, 158, 11, 0.3);{% endif %}" title="{{ pred.advice_summary }}">
+                {{ pred.recommendation }}
+                <div style="font-size: 9px; opacity: 0.85; font-weight: 600;">{{ pred.price_drop_chance }}% esély</div>
+            </div>
+            {% endif %}
         </div>
 
         <!-- PRICE & ACTION -->

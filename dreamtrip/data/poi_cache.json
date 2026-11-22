@@ -20840,15 +20840,15 @@
     ]
   },
   "lisbon_pt": {
-    "timestamp": 1790253558.7126198,
+    "timestamp": 1795345207.9253864,
     "pois": [
       {
         "id": "mock_lisbon_pt_attraction_0",
         "city_id": "lisbon_pt",
         "name": "Főtér és Történelmi Városközpont",
         "type": "attraction",
-        "rating": 4.8,
-        "user_ratings_total": 14153,
+        "rating": 4.7,
+        "user_ratings_total": 2678,
         "price_level": 0,
         "opening_hours": {
           "open_now": true,
@@ -20935,19 +20935,19 @@
           ]
         },
         "location": {
-          "lat": 38.733133752211195,
-          "lng": -9.155256447449787
+          "lat": 38.73910236290554,
+          "lng": -9.131254368020143
         },
         "image_url": "https://images.unsplash.com/photo-1542314831-068cd1dbfeeb?w=400&q=80",
-        "address": "Lisszabon, Main Street 100."
+        "address": "Lisszabon, Main Street 37."
       },
       {
         "id": "mock_lisbon_pt_attraction_1",
         "city_id": "lisbon_pt",
         "name": "Királyi Palota és Vármúzeum",
         "type": "attraction",
-        "rating": 4.8,
-        "user_ratings_total": 10120,
+        "rating": 4.9,
+        "user_ratings_total": 20548,
         "price_level": 2,
         "opening_hours": {
           "open_now": true,
@@ -21034,19 +21034,19 @@
           ]
         },
         "location": {
-          "lat": 38.7348558259127,
-          "lng": -9.14337819867327
+          "lat": 38.736370540285606,
+          "lng": -9.137568814730729
         },
         "image_url": "https://images.unsplash.com/photo-1542314831-068cd1dbfeeb?w=400&q=80",
-        "address": "Lisszabon, Main Street 4."
+        "address": "Lisszabon, Main Street 60."
       },
       {
         "id": "mock_lisbon_pt_attraction_2",
         "city_id": "lisbon_pt",
         "name": "Modern Művészeti Galéria",
         "type": "attraction",
-        "rating": 4.3,
-        "user_ratings_total": 1348,
+        "rating": 4.6,
+        "user_ratings_total": 452,
         "price_level": 1,
         "opening_hours": {
           "open_now": true,
@@ -21133,19 +21133,19 @@
           ]
         },
         "location": {
-          "lat": 38.737698497411294,
-          "lng": -9.12897229795487
+          "lat": 38.73982398079594,
+          "lng": -9.141957552546733
         },
         "image_url": "https://images.unsplash.com/photo-1542314831-068cd1dbfeeb?w=400&q=80",
-        "address": "Lisszabon, Main Street 107."
+        "address": "Lisszabon, Main Street 100."
       },
       {
         "id": "mock_lisbon_pt_attraction_3",
         "city_id": "lisbon_pt",
         "name": "Botanikus Kert és Pálmaház",
         "type": "attraction",
-        "rating": 4.6,
-        "user_ratings_total": 1990,
+        "rating": 4.5,
+        "user_ratings_total": 2874,
         "price_level": 1,
         "opening_hours": {
           "open_now": true,
@@ -21232,11 +21232,11 @@
           ]
         },
         "location": {
-          "lat": 38.737930357718085,
-          "lng": -9.14868154203869
+          "lat": 38.71135439337839,
+          "lng": -9.135001760065071
         },
         "image_url": "https://images.unsplash.com/photo-1542314831-068cd1dbfeeb?w=400&q=80",
-        "address": "Lisszabon, Main Street 107."
+        "address": "Lisszabon, Main Street 150."
       },
       {
         "id": "mock_lisbon_pt_attraction_4",
@@ -21244,7 +21244,7 @@
         "name": "Szent Katedrális",
         "type": "attraction",
         "rating": 4.8,
-        "user_ratings_total": 7277,
+        "user_ratings_total": 12589,
         "price_level": 0,
         "opening_hours": {
           "open_now": true,
@@ -21331,19 +21331,19 @@
           ]
         },
         "location": {
-          "lat": 38.73804880201631,
-          "lng": -9.143234653053876
+          "lat": 38.70791468633146,
+          "lng": -9.153056944317186
         },
         "image_url": "https://images.unsplash.com/photo-1542314831-068cd1dbfeeb?w=400&q=80",
-        "address": "Lisszabon, Main Street 38."
+        "address": "Lisszabon, Main Street 74."
       },
       {
         "id": "mock_lisbon_pt_attraction_5",
         "city_id": "lisbon_pt",
         "name": "Néprajzi Szabadtéri Múzeum",
         "type": "attraction",
-        "rating": 4.5,
-        "user_ratings_total": 1721,
+        "rating": 4.3,
+        "user_ratings_total": 1954,
         "price_level": 1,
         "opening_hours": {
           "open_now": true,
@@ -21430,19 +21430,19 @@
           ]
         },
         "location": {
-          "lat": 38.70310811544005,
-          "lng": -9.142328344984792
+          "lat": 38.70445969598036,
+          "lng": -9.124865738867143
         },
         "image_url": "https://images.unsplash.com/photo-1542314831-068cd1dbfeeb?w=400&q=80",
-        "address": "Lisszabon, Main Street 139."
+        "address": "Lisszabon, Main Street 100."
       },
       {
         "id": "mock_lisbon_pt_attraction_6",
         "city_id": "lisbon_pt",
         "name": "Városi Népkert és Csónakázótó",
         "type": "attraction",
-        "rating": 4.6,
-        "user_ratings_total": 7452,
+        "rating": 4.5,
+        "user_ratings_total": 5785,
         "price_level": 0,
         "opening_hours": {
           "open_now": true,
@@ -21529,19 +21529,19 @@
           ]
         },
         "location": {
-          "lat": 38.738196569444234,
-          "lng": -9.143969988337883
+          "lat": 38.72900278729292,
+          "lng": -9.145973665646999
         },
         "image_url": "https://images.unsplash.com/photo-1542314831-068cd1dbfeeb?w=400&q=80",
-        "address": "Lisszabon, Main Street 108."
+        "address": "Lisszabon, Main Street 9."
       },
       {
         "id": "mock_lisbon_pt_attraction_7",
         "city_id": "lisbon_pt",
         "name": "Tudományos és Technológiai Központ",
         "type": "attraction",
-        "rating": 4.5,
-        "user_ratings_total": 1954,
+        "rating": 4.6,
+        "user_ratings_total": 2655,
         "price_level": 2,
         "opening_hours": {
           "open_now": true,
@@ -21628,11 +21628,11 @@
           ]
         },
         "location": {
-          "lat": 38.72396410092093,
-          "lng": -9.131083937099842
+          "lat": 38.728232985226775,
+          "lng": -9.12450854148917
         },
         "image_url": "https://images.unsplash.com/photo-1542314831-068cd1dbfeeb?w=400&q=80",
-        "address": "Lisszabon, Main Street 37."
+        "address": "Lisszabon, Main Street 55."
       },
       {
         "id": "mock_lisbon_pt_restaurant_0",
@@ -21640,7 +21640,7 @@
         "name": "Bistro Lisszabon - Helyi Ízek",
         "type": "restaurant",
         "rating": 4.7,
-        "user_ratings_total": 1345,
+        "user_ratings_total": 580,
         "price_level": 2,
         "opening_hours": {
           "open_now": true,
@@ -21727,19 +21727,19 @@
           ]
         },
         "location": {
-          "lat": 38.7182007485509,
-          "lng": -9.138250877687408
+          "lat": 38.74088312148849,
+          "lng": -9.119955112470759
         },
         "image_url": "https://images.unsplash.com/photo-1542314831-068cd1dbfeeb?w=400&q=80",
-        "address": "Lisszabon, Main Street 3."
+        "address": "Lisszabon, Main Street 78."
       },
       {
         "id": "mock_lisbon_pt_restaurant_1",
         "city_id": "lisbon_pt",
         "name": "La Piazza Trattoria",
         "type": "restaurant",
-        "rating": 4.6,
-        "user_ratings_total": 868,
+        "rating": 4.5,
+        "user_ratings_total": 1642,
         "price_level": 2,
         "opening_hours": {
           "open_now": true,
@@ -21826,19 +21826,19 @@
           ]
         },
         "location": {
-          "lat": 38.72814789890511,
-          "lng": -9.138070136128457
+          "lat": 38.71714330205594,
+          "lng": -9.155160635747595
         },
         "image_url": "https://images.unsplash.com/photo-1542314831-068cd1dbfeeb?w=400&q=80",
-        "address": "Lisszabon, Main Street 74."
+        "address": "Lisszabon, Main Street 130."
       },
       {
         "id": "mock_lisbon_pt_restaurant_2",
         "city_id": "lisbon_pt",
         "name": "Gourmet Garden Fine Dining",
         "type": "restaurant",
-        "rating": 4.7,
-        "user_ratings_total": 426,
+        "rating": 4.9,
+        "user_ratings_total": 125,
         "price_level": 3,
         "opening_hours": {
           "open_now": true,
@@ -21925,19 +21925,19 @@
           ]
         },
         "location": {
-          "lat": 38.71180472517345,
-          "lng": -9.13717876080196
+          "lat": 38.71724247058046,
+          "lng": -9.13916750565704
         },
         "image_url": "https://images.unsplash.com/photo-1542314831-068cd1dbfeeb?w=400&q=80",
-        "address": "Lisszabon, Main Street 20."
+        "address": "Lisszabon, Main Street 46."
       },
       {
         "id": "mock_lisbon_pt_restaurant_3",
         "city_id": "lisbon_pt",
         "name": "The Rusty Anchor Fish & Chips",
         "type": "restaurant",
-        "rating": 4.3,
-        "user_ratings_total": 956,
+        "rating": 4.1,
+        "user_ratings_total": 445,
         "price_level": 1,
         "opening_hours": {
           "open_now": true,
@@ -22024,19 +22024,19 @@
           ]
         },
         "location": {
-          "lat": 38.73759731247649,
-          "lng": -9.14361572342534
+          "lat": 38.72897291756347,
+          "lng": -9.14063099247788
         },
         "image_url": "https://images.unsplash.com/photo-1542314831-068cd1dbfeeb?w=400&q=80",
-        "address": "Lisszabon, Main Street 97."
+        "address": "Lisszabon, Main Street 7."
       },
       {
         "id": "mock_lisbon_pt_restaurant_4",
         "city_id": "lisbon_pt",
         "name": "Burger & Craft Beer House",
         "type": "restaurant",
-        "rating": 4.4,
-        "user_ratings_total": 507,
+        "rating": 4.5,
+        "user_ratings_total": 410,
         "price_level": 2,
         "opening_hours": {
           "open_now": true,
@@ -22123,11 +22123,11 @@
           ]
         },
         "location": {
-          "lat": 38.70622636427373,
-          "lng": -9.140181414885387
+          "lat": 38.70685353641839,
+          "lng": -9.133117429666163
         },
         "image_url": "https://images.unsplash.com/photo-1542314831-068cd1dbfeeb?w=400&q=80",
-        "address": "Lisszabon, Main Street 29."
+        "address": "Lisszabon, Main Street 143."
       },
       {
         "id": "mock_lisbon_pt_restaurant_5",
@@ -22135,7 +22135,7 @@
         "name": "Zöld Kert Vegetáriánus Étterem",
         "type": "restaurant",
         "rating": 4.6,
-        "user_ratings_total": 632,
+        "user_ratings_total": 700,
         "price_level": 2,
         "opening_hours": {
           "open_now": true,
@@ -22222,19 +22222,19 @@
           ]
         },
         "location": {
-          "lat": 38.715644746549735,
-          "lng": -9.121971350458098
+          "lat": 38.7402262925794,
+          "lng": -9.155593265014845
         },
         "image_url": "https://images.unsplash.com/photo-1542314831-068cd1dbfeeb?w=400&q=80",
-        "address": "Lisszabon, Main Street 40."
+        "address": "Lisszabon, Main Street 72."
       },
       {
         "id": "mock_lisbon_pt_cafe_0",
         "city_id": "lisbon_pt",
         "name": "The Daily Grind Specialty Cafe",
         "type": "cafe",
-        "rating": 4.8,
-        "user_ratings_total": 370,
+        "rating": 4.7,
+        "user_ratings_total": 552,
         "price_level": 1,
         "opening_hours": {
           "open_now": true,
@@ -22321,19 +22321,19 @@
           ]
         },
         "location": {
-          "lat": 38.734003099908875,
-          "lng": -9.13757230162604
+          "lat": 38.70432687794425,
+          "lng": -9.120845061716459
         },
         "image_url": "https://images.unsplash.com/photo-1542314831-068cd1dbfeeb?w=400&q=80",
-        "address": "Lisszabon, Main Street 13."
+        "address": "Lisszabon, Main Street 6."
       },
       {
         "id": "mock_lisbon_pt_cafe_1",
         "city_id": "lisbon_pt",
         "name": "Vintage Coffee & Bookshop",
         "type": "cafe",
-        "rating": 4.7,
-        "user_ratings_total": 331,
+        "rating": 4.6,
+        "user_ratings_total": 1127,
         "price_level": 1,
         "opening_hours": {
           "open_now": true,
@@ -22420,19 +22420,19 @@
           ]
         },
         "location": {
-          "lat": 38.70233842952213,
-          "lng": -9.14276787118559
+          "lat": 38.71910843311201,
+          "lng": -9.134243070712262
         },
         "image_url": "https://images.unsplash.com/photo-1542314831-068cd1dbfeeb?w=400&q=80",
-        "address": "Lisszabon, Main Street 47."
+        "address": "Lisszabon, Main Street 95."
       },
       {
         "id": "mock_lisbon_pt_cafe_2",
         "city_id": "lisbon_pt",
         "name": "Central Park Espresso Bar",
         "type": "cafe",
-        "rating": 4.5,
-        "user_ratings_total": 317,
+        "rating": 4.6,
+        "user_ratings_total": 245,
         "price_level": 1,
         "opening_hours": {
           "open_now": true,
@@ -22519,19 +22519,19 @@
           ]
         },
         "location": {
-          "lat": 38.72598396446764,
-          "lng": -9.145081493541968
+          "lat": 38.7344955266722,
+          "lng": -9.1257341455826
         },
         "image_url": "https://images.unsplash.com/photo-1542314831-068cd1dbfeeb?w=400&q=80",
-        "address": "Lisszabon, Main Street 57."
+        "address": "Lisszabon, Main Street 42."
       },
       {
         "id": "mock_lisbon_pt_cafe_3",
         "city_id": "lisbon_pt",
         "name": "Grand Patisserie és Kávéház",
         "type": "cafe",
-        "rating": 4.6,
-        "user_ratings_total": 962,
+        "rating": 4.5,
+        "user_ratings_total": 533,
         "price_level": 2,
         "opening_hours": {
           "open_now": true,
@@ -22618,11 +22618,11 @@
           ]
         },
         "location": {
-          "lat": 38.71431108964311,
-          "lng": -9.123262869075536
+          "lat": 38.72601658466347,
+          "lng": -9.129301388561258
         },
         "image_url": "https://images.unsplash.com/photo-1542314831-068cd1dbfeeb?w=400&q=80",
-        "address": "Lisszabon, Main Street 101."
+        "address": "Lisszabon, Main Street 104."
       },
       {
         "id": "mock_lisbon_pt_viewpoint_0",
@@ -22630,7 +22630,7 @@
         "name": "Lisszabon Panoráma Kilátóterasz",
         "type": "viewpoint",
         "rating": 4.7,
-        "user_ratings_total": 4344,
+        "user_ratings_total": 2930,
         "price_level": 0,
         "opening_hours": {
           "open_now": true,
@@ -22717,19 +22717,19 @@
           ]
         },
         "location": {
-          "lat": 38.71581998282015,
-          "lng": -9.13024858463372
+          "lat": 38.73584644905449,
+          "lng": -9.15473432128862
         },
         "image_url": "https://images.unsplash.com/photo-1542314831-068cd1dbfeeb?w=400&q=80",
-        "address": "Lisszabon, Main Street 86."
+        "address": "Lisszabon, Main Street 63."
       },
       {
         "id": "mock_lisbon_pt_viewpoint_1",
         "city_id": "lisbon_pt",
         "name": "Várhegy Kilátópont",
         "type": "viewpoint",
-        "rating": 4.8,
-        "user_ratings_total": 3450,
+        "rating": 4.7,
+        "user_ratings_total": 2726,
         "price_level": 0,
         "opening_hours": {
           "open_now": true,
@@ -22816,19 +22816,19 @@
           ]
         },
         "location": {
-          "lat": 38.70620780956645,
-          "lng": -9.145676823604463
+          "lat": 38.739279516722526,
+          "lng": -9.148842774163155
         },
         "image_url": "https://images.unsplash.com/photo-1542314831-068cd1dbfeeb?w=400&q=80",
-        "address": "Lisszabon, Main Street 10."
+        "address": "Lisszabon, Main Street 134."
       },
       {
         "id": "mock_lisbon_pt_viewpoint_2",
         "city_id": "lisbon_pt",
         "name": "TV-Torony SkyBar",
         "type": "viewpoint",
-        "rating": 4.3,
-        "user_ratings_total": 483,
+        "rating": 4.6,
+        "user_ratings_total": 968,
         "price_level": 2,
         "opening_hours": {
           "open_now": true,
@@ -22915,11 +22915,11 @@
           ]
         },
         "location": {
-          "lat": 38.712930177361685,
-          "lng": -9.12103323366009
+          "lat": 38.732873402590236,
+          "lng": -9.135534793938996
         },
         "image_url": "https://images.unsplash.com/photo-1542314831-068cd1dbfeeb?w=400&q=80",
-        "address": "Lisszabon, Main Street 79."
+        "address": "Lisszabon, Main Street 63."
       }
     ]
   },
@@ -83360,7 +83360,7 @@
     ]
   },
   "barcelona": {
-    "timestamp": 1790415495.3466096,
+    "timestamp": 1795345255.914218,
     "pois": [
       {
         "id": "mock_barcelona_es_attraction_0",
@@ -85444,7 +85444,7 @@
     ]
   },
   "funchal": {
-    "timestamp": 1790415498.1454322,
+    "timestamp": 1795345264.0102494,
     "pois": [
       {
         "id": "mock_funchal_attraction_0",
@@ -87528,7 +87528,7 @@
     ]
   },
   "rome": {
-    "timestamp": 1790415501.9410026,
+    "timestamp": 1795345266.8293862,
     "pois": [
       {
         "id": "mock_rome_attraction_0",
@@ -89612,7 +89612,7 @@
     ]
   },
   "dubaj": {
-    "timestamp": 1790415498.4393537,
+    "timestamp": 1795345264.4460697,
     "pois": [
       {
         "id": "mock_dubai_ae_attraction_0",
@@ -91696,7 +91696,7 @@
     ]
   },
   "tokió": {
-    "timestamp": 1790415498.7639966,
+    "timestamp": 1795345264.7673144,
     "pois": [
       {
         "id": "mock_tokyo_jp_attraction_0",
@@ -93780,7 +93780,7 @@
     ]
   },
   "vienna": {
-    "timestamp": 1790415502.217842,
+    "timestamp": 1795345267.1464803,
     "pois": [
       {
         "id": "mock_vienna_attraction_0",
@@ -97948,7 +97948,7 @@
     ]
   },
   "nice": {
-    "timestamp": 1790255634.484152,
+    "timestamp": 1795345253.0586734,
     "pois": [
       {
         "id": "mock_nice_attraction_0",
@@ -99340,7 +99340,7 @@
         "id": "mock_nice_cafe_0",
         "city_id": "nice",
         "name": "The Daily Grind Specialty Cafe",
-        "type": "cafe",
+        "type": "restaurant",
         "rating": 4.6,
         "user_ratings_total": 238,
         "price_level": 1,
@@ -99350,82 +99350,82 @@
             {
               "close": {
                 "day": 0,
-                "time": "2000"
+                "time": "2200"
               },
               "open": {
                 "day": 0,
-                "time": "0730"
+                "time": "1130"
               }
             },
             {
               "close": {
                 "day": 1,
-                "time": "2000"
+                "time": "2200"
               },
               "open": {
                 "day": 1,
-                "time": "0730"
+                "time": "1130"
               }
             },
             {
               "close": {
                 "day": 2,
-                "time": "2000"
+                "time": "2200"
               },
               "open": {
                 "day": 2,
-                "time": "0730"
+                "time": "1130"
               }
             },
             {
               "close": {
                 "day": 3,
-                "time": "2000"
+                "time": "2200"
               },
               "open": {
                 "day": 3,
-                "time": "0730"
+                "time": "1130"
               }
             },
             {
               "close": {
                 "day": 4,
-                "time": "2000"
+                "time": "2200"
               },
               "open": {
                 "day": 4,
-                "time": "0730"
+                "time": "1130"
               }
             },
             {
               "close": {
                 "day": 5,
-                "time": "2000"
+                "time": "2200"
               },
               "open": {
                 "day": 5,
-                "time": "0730"
+                "time": "1130"
               }
             },
             {
               "close": {
                 "day": 6,
-                "time": "2000"
+                "time": "2200"
               },
               "open": {
                 "day": 6,
-                "time": "0730"
+                "time": "1130"
               }
             }
           ],
           "weekday_text": [
-            "Monday: 7:30 AM – 8:00 PM",
-            "Tuesday: 7:30 AM – 8:00 PM",
-            "Wednesday: 7:30 AM – 8:00 PM",
-            "Thursday: 7:30 AM – 8:00 PM",
-            "Friday: 7:30 AM – 8:00 PM",
-            "Saturday: 8:00 AM – 8:00 PM",
-            "Sunday: 8:00 AM – 8:00 PM"
+            "Monday: 11:30 AM – 10:00 PM",
+            "Tuesday: 11:30 AM – 10:00 PM",
+            "Wednesday: 11:30 AM – 10:00 PM",
+            "Thursday: 11:30 AM – 10:00 PM",
+            "Friday: 11:30 AM – 10:00 PM",
+            "Saturday: 11:30 AM – 10:00 PM",
+            "Sunday: 11:30 AM – 10:00 PM"
           ]
         },
         "location": {
@@ -99439,7 +99439,7 @@
         "id": "mock_nice_cafe_1",
         "city_id": "nice",
         "name": "Vintage Coffee & Bookshop",
-        "type": "cafe",
+        "type": "restaurant",
         "rating": 4.5,
         "user_ratings_total": 489,
         "price_level": 1,
@@ -99449,82 +99449,82 @@
             {
               "close": {
                 "day": 0,
-                "time": "2000"
+                "time": "2200"
               },
               "open": {
                 "day": 0,
-                "time": "0730"
+                "time": "1130"
               }
             },
             {
               "close": {
                 "day": 1,
-                "time": "2000"
+                "time": "2200"
               },
               "open": {
                 "day": 1,
-                "time": "0730"
+                "time": "1130"
               }
             },
             {
               "close": {
                 "day": 2,
-                "time": "2000"
+                "time": "2200"
               },
               "open": {
                 "day": 2,
-                "time": "0730"
+                "time": "1130"
               }
             },
             {
               "close": {
                 "day": 3,
-                "time": "2000"
+                "time": "2200"
               },
               "open": {
                 "day": 3,
-                "time": "0730"
+                "time": "1130"
               }
             },
             {
               "close": {
                 "day": 4,
-                "time": "2000"
+                "time": "2200"
               },
               "open": {
                 "day": 4,
-                "time": "0730"
+                "time": "1130"
               }
             },
             {
               "close": {
                 "day": 5,
-                "time": "2000"
+                "time": "2200"
               },
               "open": {
                 "day": 5,
-                "time": "0730"
+                "time": "1130"
               }
             },
             {
               "close": {
                 "day": 6,
-                "time": "2000"
+                "time": "2200"
               },
               "open": {
                 "day": 6,
-                "time": "0730"
+                "time": "1130"
               }
             }
           ],
           "weekday_text": [
-            "Monday: 7:30 AM – 8:00 PM",
-            "Tuesday: 7:30 AM – 8:00 PM",
-            "Wednesday: 7:30 AM – 8:00 PM",
-            "Thursday: 7:30 AM – 8:00 PM",
-            "Friday: 7:30 AM – 8:00 PM",
-            "Saturday: 8:00 AM – 8:00 PM",
-            "Sunday: 8:00 AM – 8:00 PM"
+            "Monday: 11:30 AM – 10:00 PM",
+            "Tuesday: 11:30 AM – 10:00 PM",
+            "Wednesday: 11:30 AM – 10:00 PM",
+            "Thursday: 11:30 AM – 10:00 PM",
+            "Friday: 11:30 AM – 10:00 PM",
+            "Saturday: 11:30 AM – 10:00 PM",
+            "Sunday: 11:30 AM – 10:00 PM"
           ]
         },
         "location": {
@@ -99538,7 +99538,7 @@
         "id": "mock_nice_cafe_2",
         "city_id": "nice",
         "name": "Central Park Espresso Bar",
-        "type": "cafe",
+        "type": "restaurant",
         "rating": 4.3,
         "user_ratings_total": 626,
         "price_level": 1,
@@ -99548,82 +99548,82 @@
             {
               "close": {
                 "day": 0,
-                "time": "2000"
+                "time": "2200"
               },
               "open": {
                 "day": 0,
-                "time": "0730"
+                "time": "1130"
               }
             },
             {
               "close": {
                 "day": 1,
-                "time": "2000"
+                "time": "2200"
               },
               "open": {
                 "day": 1,
-                "time": "0730"
+                "time": "1130"
               }
             },
             {
               "close": {
                 "day": 2,
-                "time": "2000"
+                "time": "2200"
               },
               "open": {
                 "day": 2,
-                "time": "0730"
+                "time": "1130"
               }
             },
             {
               "close": {
                 "day": 3,
-                "time": "2000"
+                "time": "2200"
               },
               "open": {
                 "day": 3,
-                "time": "0730"
+                "time": "1130"
               }
             },
             {
               "close": {
                 "day": 4,
-                "time": "2000"
+                "time": "2200"
               },
               "open": {
                 "day": 4,
-                "time": "0730"
+                "time": "1130"
               }
             },
             {
               "close": {
                 "day": 5,
-                "time": "2000"
+                "time": "2200"
               },
               "open": {
                 "day": 5,
-                "time": "0730"
+                "time": "1130"
               }
             },
             {
               "close": {
                 "day": 6,
-                "time": "2000"
+                "time": "2200"
               },
               "open": {
                 "day": 6,
-                "time": "0730"
+                "time": "1130"
               }
             }
           ],
           "weekday_text": [
-            "Monday: 7:30 AM – 8:00 PM",
-            "Tuesday: 7:30 AM – 8:00 PM",
-            "Wednesday: 7:30 AM – 8:00 PM",
-            "Thursday: 7:30 AM – 8:00 PM",
-            "Friday: 7:30 AM – 8:00 PM",
-            "Saturday: 8:00 AM – 8:00 PM",
-            "Sunday: 8:00 AM – 8:00 PM"
+            "Monday: 11:30 AM – 10:00 PM",
+            "Tuesday: 11:30 AM – 10:00 PM",
+            "Wednesday: 11:30 AM – 10:00 PM",
+            "Thursday: 11:30 AM – 10:00 PM",
+            "Friday: 11:30 AM – 10:00 PM",
+            "Saturday: 11:30 AM – 10:00 PM",
+            "Sunday: 11:30 AM – 10:00 PM"
           ]
         },
         "location": {
@@ -99637,7 +99637,7 @@
         "id": "mock_nice_cafe_3",
         "city_id": "nice",
         "name": "Grand Patisserie és Kávéház",
-        "type": "cafe",
+        "type": "restaurant",
         "rating": 4.5,
         "user_ratings_total": 1535,
         "price_level": 2,
@@ -99647,82 +99647,82 @@
             {
               "close": {
                 "day": 0,
-                "time": "2000"
+                "time": "2200"
               },
               "open": {
                 "day": 0,
-                "time": "0730"
+                "time": "1130"
               }
             },
             {
               "close": {
                 "day": 1,
-                "time": "2000"
+                "time": "2200"
               },
               "open": {
                 "day": 1,
-                "time": "0730"
+                "time": "1130"
               }
             },
             {
               "close": {
                 "day": 2,
-                "time": "2000"
+                "time": "2200"
               },
               "open": {
                 "day": 2,
-                "time": "0730"
+                "time": "1130"
               }
             },
             {
               "close": {
                 "day": 3,
-                "time": "2000"
+                "time": "2200"
               },
               "open": {
                 "day": 3,
-                "time": "0730"
+                "time": "1130"
               }
             },
             {
               "close": {
                 "day": 4,
-                "time": "2000"
+                "time": "2200"
               },
               "open": {
                 "day": 4,
-                "time": "0730"
+                "time": "1130"
               }
             },
             {
               "close": {
                 "day": 5,
-                "time": "2000"
+                "time": "2200"
               },
               "open": {
                 "day": 5,
-                "time": "0730"
+                "time": "1130"
               }
             },
             {
               "close": {
                 "day": 6,
-                "time": "2000"
+                "time": "2200"
               },
               "open": {
                 "day": 6,
-                "time": "0730"
+                "time": "1130"
               }
             }
           ],
           "weekday_text": [
-            "Monday: 7:30 AM – 8:00 PM",
-            "Tuesday: 7:30 AM – 8:00 PM",
-            "Wednesday: 7:30 AM – 8:00 PM",
-            "Thursday: 7:30 AM – 8:00 PM",
-            "Friday: 7:30 AM – 8:00 PM",
-            "Saturday: 8:00 AM – 8:00 PM",
-            "Sunday: 8:00 AM – 8:00 PM"
+            "Monday: 11:30 AM – 10:00 PM",
+            "Tuesday: 11:30 AM – 10:00 PM",
+            "Wednesday: 11:30 AM – 10:00 PM",
+            "Thursday: 11:30 AM – 10:00 PM",
+            "Friday: 11:30 AM – 10:00 PM",
+            "Saturday: 11:30 AM – 10:00 PM",
+            "Sunday: 11:30 AM – 10:00 PM"
           ]
         },
         "location": {
@@ -100032,7 +100032,7 @@
     ]
   },
   "nizza": {
-    "timestamp": 1790256312.632262,
+    "timestamp": 1795345151.2790756,
     "pois": [
       {
         "id": "mock_nizza_attraction_0",
@@ -101424,7 +101424,7 @@
         "id": "mock_nizza_cafe_0",
         "city_id": "nizza",
         "name": "The Daily Grind Specialty Cafe",
-        "type": "cafe",
+        "type": "restaurant",
         "rating": 4.6,
         "user_ratings_total": 600,
         "price_level": 1,
@@ -101434,82 +101434,82 @@
             {
               "close": {
                 "day": 0,
-                "time": "2000"
+                "time": "2200"
               },
               "open": {
                 "day": 0,
-                "time": "0730"
+                "time": "1130"
               }
             },
             {
               "close": {
                 "day": 1,
-                "time": "2000"
+                "time": "2200"
               },
               "open": {
                 "day": 1,
-                "time": "0730"
+                "time": "1130"
               }
             },
             {
               "close": {
                 "day": 2,
-                "time": "2000"
+                "time": "2200"
               },
               "open": {
                 "day": 2,
-                "time": "0730"
+                "time": "1130"
               }
             },
             {
               "close": {
                 "day": 3,
-                "time": "2000"
+                "time": "2200"
               },
               "open": {
                 "day": 3,
-                "time": "0730"
+                "time": "1130"
               }
             },
             {
               "close": {
                 "day": 4,
-                "time": "2000"
+                "time": "2200"
               },
               "open": {
                 "day": 4,
-                "time": "0730"
+                "time": "1130"
               }
             },
             {
               "close": {
                 "day": 5,
-                "time": "2000"
+                "time": "2200"
               },
               "open": {
                 "day": 5,
-                "time": "0730"
+                "time": "1130"
               }
             },
             {
               "close": {
                 "day": 6,
-                "time": "2000"
+                "time": "2200"
               },
               "open": {
                 "day": 6,
-                "time": "0730"
+                "time": "1130"
               }
             }
           ],
           "weekday_text": [
-            "Monday: 7:30 AM – 8:00 PM",
-            "Tuesday: 7:30 AM – 8:00 PM",
-            "Wednesday: 7:30 AM – 8:00 PM",
-            "Thursday: 7:30 AM – 8:00 PM",
-            "Friday: 7:30 AM – 8:00 PM",
-            "Saturday: 8:00 AM – 8:00 PM",
-            "Sunday: 8:00 AM – 8:00 PM"
+            "Monday: 11:30 AM – 10:00 PM",
+            "Tuesday: 11:30 AM – 10:00 PM",
+            "Wednesday: 11:30 AM – 10:00 PM",
+            "Thursday: 11:30 AM – 10:00 PM",
+            "Friday: 11:30 AM – 10:00 PM",
+            "Saturday: 11:30 AM – 10:00 PM",
+            "Sunday: 11:30 AM – 10:00 PM"
           ]
         },
         "location": {
@@ -101523,7 +101523,7 @@
         "id": "mock_nizza_cafe_1",
         "city_id": "nizza",
         "name": "Vintage Coffee & Bookshop",
-        "type": "cafe",
+        "type": "restaurant",
         "rating": 4.7,
         "user_ratings_total": 852,
         "price_level": 1,
@@ -101533,82 +101533,82 @@
             {
               "close": {
                 "day": 0,
-                "time": "2000"
+                "time": "2200"
               },
               "open": {
                 "day": 0,
-                "time": "0730"
+                "time": "1130"
               }
             },
             {
               "close": {
                 "day": 1,
-                "time": "2000"
+                "time": "2200"
               },
               "open": {
                 "day": 1,
-                "time": "0730"
+                "time": "1130"
               }
             },
             {
               "close": {
                 "day": 2,
-                "time": "2000"
+                "time": "2200"
               },
               "open": {
                 "day": 2,
-                "time": "0730"
+                "time": "1130"
               }
             },
             {
               "close": {
                 "day": 3,
-                "time": "2000"
+                "time": "2200"
               },
               "open": {
                 "day": 3,
-                "time": "0730"
+                "time": "1130"
               }
             },
             {
               "close": {
                 "day": 4,
-                "time": "2000"
+                "time": "2200"
               },
               "open": {
                 "day": 4,
-                "time": "0730"
+                "time": "1130"
               }
             },
             {
               "close": {
                 "day": 5,
-                "time": "2000"
+                "time": "2200"
               },
               "open": {
                 "day": 5,
-                "time": "0730"
+                "time": "1130"
               }
             },
             {
               "close": {
                 "day": 6,
-                "time": "2000"
+                "time": "2200"
               },
               "open": {
                 "day": 6,
-                "time": "0730"
+                "time": "1130"
               }
             }
           ],
           "weekday_text": [
-            "Monday: 7:30 AM – 8:00 PM",
-            "Tuesday: 7:30 AM – 8:00 PM",
-            "Wednesday: 7:30 AM – 8:00 PM",
-            "Thursday: 7:30 AM – 8:00 PM",
-            "Friday: 7:30 AM – 8:00 PM",
-            "Saturday: 8:00 AM – 8:00 PM",
-            "Sunday: 8:00 AM – 8:00 PM"
+            "Monday: 11:30 AM – 10:00 PM",
+            "Tuesday: 11:30 AM – 10:00 PM",
+            "Wednesday: 11:30 AM – 10:00 PM",
+            "Thursday: 11:30 AM – 10:00 PM",
+            "Friday: 11:30 AM – 10:00 PM",
+            "Saturday: 11:30 AM – 10:00 PM",
+            "Sunday: 11:30 AM – 10:00 PM"
           ]
         },
         "location": {
@@ -101622,7 +101622,7 @@
         "id": "mock_nizza_cafe_2",
         "city_id": "nizza",
         "name": "Central Park Espresso Bar",
-        "type": "cafe",
+        "type": "restaurant",
         "rating": 4.3,
         "user_ratings_total": 158,
         "price_level": 1,
@@ -101632,82 +101632,82 @@
             {
               "close": {
                 "day": 0,
-                "time": "2000"
+                "time": "2200"
               },
               "open": {
                 "day": 0,
-                "time": "0730"
+                "time": "1130"
               }
             },
             {
               "close": {
                 "day": 1,
-                "time": "2000"
+                "time": "2200"
               },
               "open": {
                 "day": 1,
-                "time": "0730"
+                "time": "1130"
               }
             },
             {
               "close": {
                 "day": 2,
-                "time": "2000"
+                "time": "2200"
               },
               "open": {
                 "day": 2,
-                "time": "0730"
+                "time": "1130"
               }
             },
             {
               "close": {
                 "day": 3,
-                "time": "2000"
+                "time": "2200"
               },
               "open": {
                 "day": 3,
-                "time": "0730"
+                "time": "1130"
               }
             },
             {
               "close": {
                 "day": 4,
-                "time": "2000"
+                "time": "2200"
               },
               "open": {
                 "day": 4,
-                "time": "0730"
+                "time": "1130"
               }
             },
             {
               "close": {
                 "day": 5,
-                "time": "2000"
+                "time": "2200"
               },
               "open": {
                 "day": 5,
-                "time": "0730"
+                "time": "1130"
               }
             },
             {
               "close": {
                 "day": 6,
-                "time": "2000"
+                "time": "2200"
               },
               "open": {
                 "day": 6,
-                "time": "0730"
+                "time": "1130"
               }
             }
           ],
           "weekday_text": [
-            "Monday: 7:30 AM – 8:00 PM",
-            "Tuesday: 7:30 AM – 8:00 PM",
-            "Wednesday: 7:30 AM – 8:00 PM",
-            "Thursday: 7:30 AM – 8:00 PM",
-            "Friday: 7:30 AM – 8:00 PM",
-            "Saturday: 8:00 AM – 8:00 PM",
-            "Sunday: 8:00 AM – 8:00 PM"
+            "Monday: 11:30 AM – 10:00 PM",
+            "Tuesday: 11:30 AM – 10:00 PM",
+            "Wednesday: 11:30 AM – 10:00 PM",
+            "Thursday: 11:30 AM – 10:00 PM",
+            "Friday: 11:30 AM – 10:00 PM",
+            "Saturday: 11:30 AM – 10:00 PM",
+            "Sunday: 11:30 AM – 10:00 PM"
           ]
         },
         "location": {
@@ -101721,7 +101721,7 @@
         "id": "mock_nizza_cafe_3",
         "city_id": "nizza",
         "name": "Grand Patisserie és Kávéház",
-        "type": "cafe",
+        "type": "restaurant",
         "rating": 4.5,
         "user_ratings_total": 1729,
         "price_level": 2,
@@ -101731,82 +101731,82 @@
             {
               "close": {
                 "day": 0,
-                "time": "2000"
+                "time": "2200"
               },
               "open": {
                 "day": 0,
-                "time": "0730"
+                "time": "1130"
               }
             },
             {
               "close": {
                 "day": 1,
-                "time": "2000"
+                "time": "2200"
               },
               "open": {
                 "day": 1,
-                "time": "0730"
+                "time": "1130"
               }
             },
             {
               "close": {
                 "day": 2,
-                "time": "2000"
+                "time": "2200"
               },
               "open": {
                 "day": 2,
-                "time": "0730"
+                "time": "1130"
               }
             },
             {
               "close": {
                 "day": 3,
-                "time": "2000"
+                "time": "2200"
               },
               "open": {
                 "day": 3,
-                "time": "0730"
+                "time": "1130"
               }
             },
             {
               "close": {
                 "day": 4,
-                "time": "2000"
+                "time": "2200"
               },
               "open": {
                 "day": 4,
-                "time": "0730"
+                "time": "1130"
               }
             },
             {
               "close": {
                 "day": 5,
-                "time": "2000"
+                "time": "2200"
               },
               "open": {
                 "day": 5,
-                "time": "0730"
+                "time": "1130"
               }
             },
             {
               "close": {
                 "day": 6,
-                "time": "2000"
+                "time": "2200"
               },
               "open": {
                 "day": 6,
-                "time": "0730"
+                "time": "1130"
               }
             }
           ],
           "weekday_text": [
-            "Monday: 7:30 AM – 8:00 PM",
-            "Tuesday: 7:30 AM – 8:00 PM",
-            "Wednesday: 7:30 AM – 8:00 PM",
-            "Thursday: 7:30 AM – 8:00 PM",
-            "Friday: 7:30 AM – 8:00 PM",
-            "Saturday: 8:00 AM – 8:00 PM",
-            "Sunday: 8:00 AM – 8:00 PM"
+            "Monday: 11:30 AM – 10:00 PM",
+            "Tuesday: 11:30 AM – 10:00 PM",
+            "Wednesday: 11:30 AM – 10:00 PM",
+            "Thursday: 11:30 AM – 10:00 PM",
+            "Friday: 11:30 AM – 10:00 PM",
+            "Saturday: 11:30 AM – 10:00 PM",
+            "Sunday: 11:30 AM – 10:00 PM"
           ]
         },
         "location": {

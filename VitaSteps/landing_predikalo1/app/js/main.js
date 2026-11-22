@@ -2,7 +2,7 @@
  * VitaSteps Kitérő — PWA Alkalmazás Belépési Pont (ES Module)
  */
 
-import { state, CUSTOM_TEST_ROUTE_KEY, loadSavedProgress } from './state.js';
+import { state, loadSavedProgress } from './state.js';
 import { setupAudioDeck, unlockMobileAudio } from './audio.js';
 import { initMap } from './map.js';
 import { startGeolocationTracking, setupWakeLock, requestWakeLock } from './gps.js';
@@ -18,17 +18,11 @@ import {
   updateProfileScreen,
   setupDiplomaActions
 } from './ui.js';
-import {
-  setupTestMode,
-  updateTestButtonsVisibility,
-  ensureTestTemplateLoaded,
-  applySavedCustomTestRoute,
-  openTestPanel
-} from './test-lab.js';
+import { selectStop } from './map.js';
 import { loadTourCatalog, loadTourById, renderTourSelector, updateTourSelectorUI } from './tour-catalog.js';
 import { trackKiteroEvent } from './tracking.js';
-import { setupPaywall, checkPaymentReturn } from './paywall.js';
-import { setupAuth, syncAccountSession } from './auth.js';
+import { setupPaywall, checkPaymentReturn, isTourUnlocked } from './paywall.js';
+import { setupAuth, syncAccountSession, isLoggedIn } from './auth.js';
 
 function setupNavigation() {
   // Alsó fülek
@@ -93,7 +87,6 @@ function setupNavigation() {
 async function bootstrapApp() {
   initTheme();
   setupNavigation();
-  setupTestMode();
   setupWakeLock();
   setupAudioDeck();
   setupDiplomaActions();
@@ -106,13 +99,6 @@ async function bootstrapApp() {
 
     // Alapértelmezett éles túra (m1) betöltése
     await loadTourById('m1');
-
-    // Ha van mentett helyi terepteszt útvonal, töltsük be a test.json sablont és alkalmazzuk
-    const hasCustomRoute = Boolean(localStorage.getItem(CUSTOM_TEST_ROUTE_KEY));
-    if (hasCustomRoute) {
-      await ensureTestTemplateLoaded();
-      applySavedCustomTestRoute();
-    }
 
     loadSavedProgress();
     renderBriefScreen();
@@ -131,17 +117,82 @@ async function bootstrapApp() {
 
     startGeolocationTracking();
 
-    const params = new URLSearchParams(window.location.search);
-    const isTestUrl = params.get('test_mode') === '1';
-    updateTestButtonsVisibility(isTestUrl || hasCustomRoute);
+    // iOS A2HS banner inicializálása
+    setupIosInstallPrompt();
 
-    if (isTestUrl) {
-      openTestPanel();
-    }
+    // Vendég üdvözlő modal inicializálása
+    setupGuestWelcomeModal();
   } catch (err) {
     console.error('Hiba a túraadatok betöltésekor:', err);
     showToast('Hiba a túraadatok betöltésekor', 'error');
   }
+}
+
+/**
+ * iOS Add to Homescreen (A2HS) útmutató banner
+ * Észleli, ha iOS Safariban fut és még nincs hozzáadva a főképernyőhöz (nem standalone)
+ */
+function setupIosInstallPrompt() {
+  const ua = window.navigator.userAgent || '';
+  const isIos = /iPad|iPhone|iPod/.test(ua) && !window.MSStream;
+  const isSafari = isIos && /Safari/i.test(ua) && !/CriOS|FxiOS|OPiOS|EdgiOS/i.test(ua);
+  const isStandalone = window.navigator.standalone === true || window.matchMedia('(display-mode: standalone)').matches;
+  const dismissed = localStorage.getItem('kitero_ios_a2hs_dismissed');
+
+  const banner = document.getElementById('ios-a2hs-banner');
+  const closeBtn = document.getElementById('btn-close-ios-a2hs');
+
+  if (isIos && isSafari && !isStandalone && !dismissed && banner) {
+    // 2.5 másodperc késleltetéssel finoman jelenítjük meg, hogy ne zavarja az indító élményt
+    setTimeout(() => {
+      banner.style.display = 'block';
+    }, 2500);
+  }
+
+  if (closeBtn && banner) {
+    closeBtn.addEventListener('click', () => {
+      banner.style.display = 'none';
+      localStorage.setItem('kitero_ios_a2hs_dismissed', 'true');
+    });
+  }
+}
+
+/**
+ * Üdvözlő modal nem regisztrált látogatóknak (#guest-welcome-overlay)
+ * Ha !isLoggedIn() ÉS !isTourUnlocked(), felugrik az üdvözlő modal
+ */
+function setupGuestWelcomeModal() {
+  const overlay = document.getElementById('guest-welcome-overlay');
+  const btnPreview = document.getElementById('btn-guest-preview-walk');
+  const btnLogin = document.getElementById('btn-guest-login');
+
+  if (!overlay || !btnPreview || !btnLogin) return;
+
+  // Csak akkor jelenítjük meg, ha a felhasználó nincs belépve ÉS a túra nincs feloldva
+  if (!isLoggedIn() && !isTourUnlocked()) {
+    overlay.style.display = 'flex';
+  }
+
+  // Fő CTA: "Nézd meg, hogyan néz ki egy séta"
+  btnPreview.addEventListener('click', () => {
+    overlay.style.display = 'none';
+    state.guestPreviewSeenStop1 = true;
+    try {
+      sessionStorage.setItem('kitero_guest_preview_seen_stop1', 'true');
+    } catch (e) {}
+
+    trackKiteroEvent('guest_preview_started', { stop_id: 1 });
+    unlockMobileAudio();
+    selectStop(0);
+    showScreen('screen-story');
+    showToast('Íme az 1. megálló története és hanganyaga! Próbáld ki a narrációt.');
+  });
+
+  // Másodlagos gomb: "Már van fiókom / Belépés"
+  btnLogin.addEventListener('click', () => {
+    overlay.style.display = 'none';
+    showScreen('screen-profile');
+  });
 }
 
 document.addEventListener('DOMContentLoaded', bootstrapApp);

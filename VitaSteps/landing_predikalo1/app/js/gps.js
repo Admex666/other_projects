@@ -6,7 +6,6 @@ import { state, GEOFENCE_RADIUS_METERS } from './state.js';
 import { updateUserMarker } from './map.js';
 import { playAudio } from './audio.js';
 import { showToast, updateHUD } from './ui.js';
-import { updateTestTelemetry } from './test-lab.js';
 
 export function startGeolocationTracking() {
   if (!('geolocation' in navigator)) {
@@ -57,7 +56,6 @@ export function updateUserPosition(lat, lng, accuracy) {
   updateUserMarker(lat, lng, state.userAccuracy);
   checkGeofence();
   updateHUD();
-  updateTestTelemetry();
 }
 
 export function checkGeofence() {

@@ -271,7 +271,11 @@
                     const pDur = state.intake.promethee_params.duration;
                     const qPStr = pPrice.type === 5 ? `≤${(pPrice.q / 1000)}k Ft közömbös` : `Lineáris`;
                     const qDStr = pDur.type === 5 ? `≤${Math.round(pDur.q * 60)}p tűrés` : `Lineáris`;
-                    promEl.innerHTML = `Ár: ${qPStr} · Menetidő: ${qDStr}`;
+                    const wf = state.intake.flight_ahp_weights;
+                    const fwStr = wf
+                        ? `<div style="font-size: 11px; color: var(--text-muted); font-weight: 600; margin-top: 3px;">Ár: ${wf.price ?? 0}% · Menetidő: ${wf.duration ?? 0}% · Átszállás: ${wf.stops ?? 0}%${wf.schedule !== undefined ? ` · Időpont: ${wf.schedule}%` : ''}</div>`
+                        : '';
+                    promEl.innerHTML = `Ár: ${qPStr} · Menetidő: ${qDStr}${fwStr}`;
                 }
 
                 const stayEl = document.getElementById('dna_card_stay_summary');
@@ -310,9 +314,60 @@
                     initialIntake: state.intake,
                     onSave: function (savedDNA) {
                         if (savedDNA.ahp_weights) state.intake.ahp_weights = savedDNA.ahp_weights;
-                        if (savedDNA.flight_ahp_weights) state.intake.flight_ahp_weights = savedDNA.flight_ahp_weights;
+                        if (savedDNA.flight_ahp_weights) {
+                            state.intake.flight_ahp_weights = savedDNA.flight_ahp_weights;
+                            const fw = savedDNA.flight_ahp_weights;
+                            state.intake.flight_weights = {
+                                price: fw.price ?? 35,
+                                duration: fw.duration ?? 25,
+                                stops: fw.stops ?? 20,
+                                schedule: fw.schedule ?? 20,
+                                stay: state.intake.flight_weights?.stay ?? 10
+                            };
+                            const weightInputMap = {
+                                mod_fw_price: state.intake.flight_weights.price,
+                                mod_fw_duration: state.intake.flight_weights.duration,
+                                mod_fw_stops: state.intake.flight_weights.stops,
+                                mod_fw_schedule: state.intake.flight_weights.schedule
+                            };
+                            Object.entries(weightInputMap).forEach(([id, val]) => {
+                                const el = document.getElementById(id);
+                                if (el) el.value = val;
+                            });
+                        }
+                        if (savedDNA.flight_schedule) {
+                            const fs = savedDNA.flight_schedule;
+                            if (fs.preferred_out_time) state.intake.preferred_out_time = fs.preferred_out_time;
+                            if (fs.preferred_in_time) state.intake.preferred_in_time = fs.preferred_in_time;
+                            if (fs.out_time_min) state.intake.out_time_min = fs.out_time_min;
+                            if (fs.out_time_max) state.intake.out_time_max = fs.out_time_max;
+                            if (fs.in_time_min) state.intake.in_time_min = fs.in_time_min;
+                            if (fs.in_time_max) state.intake.in_time_max = fs.in_time_max;
+
+                            const scheduleInputMap = {
+                                mod_flight_out_time: state.intake.preferred_out_time,
+                                mod_flight_in_time: state.intake.preferred_in_time,
+                                mod_out_time_min: state.intake.out_time_min,
+                                mod_out_time_max: state.intake.out_time_max,
+                                mod_in_time_min: state.intake.in_time_min,
+                                mod_in_time_max: state.intake.in_time_max
+                            };
+                            Object.entries(scheduleInputMap).forEach(([id, val]) => {
+                                const el = document.getElementById(id);
+                                if (el && val) el.value = val;
+                            });
+                        }
+                        window.PlannerFlights?.updateFlightWeightLabels?.();
                         if (savedDNA.stay_ahp_weights) state.intake.stay_ahp_weights = savedDNA.stay_ahp_weights;
-                        if (savedDNA.promethee_params) state.intake.promethee_params = savedDNA.promethee_params;
+                        if (savedDNA.promethee_params) {
+                            state.intake.promethee_params = savedDNA.promethee_params;
+                            if (savedDNA.promethee_params.direct_only !== undefined) {
+                                state.intake.flight_direct_only = Boolean(savedDNA.promethee_params.direct_only);
+                                state.intake.flight_max_stops = state.intake.flight_direct_only ? 0 : 1;
+                                const cb = document.getElementById('mod_direct_only');
+                                if (cb) cb.checked = state.intake.flight_direct_only;
+                            }
+                        }
                         if (savedDNA.dest_promethee) state.intake.dest_promethee = savedDNA.dest_promethee;
                         if (savedDNA.stay_promethee) state.intake.stay_promethee = savedDNA.stay_promethee;
                         if (savedDNA.stay) {

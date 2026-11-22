@@ -16,38 +16,51 @@
     "narrator": "Imre narráció"
   },
   {
-    "id": "test",
-    "type": "test",
-    "title": "Élő Terepteszt a Saját Környékeden",
-    "short_title": "Terepteszt",
-    "subtitle": "Próbáld ki a sétát a saját utcádban valós GPS-szel!",
-    "description": "Jelölj ki pontokat a térképen vagy rakj le automatikusan 3 pontot köréd. Imre valódi hangon köszönt és vezeti a lépteidet!",
-    "data_file": "tours/test.json",
-    "audio_prefix": "test_",
-    "distance": "Egyedi táv",
-    "duration": "10 – 20 perc",
-    "stops_count": "2–9",
-    "badges": ["Terepteszt", "Saját Utcád", "Imre teszthangok"],
-    "narrator": "Imre tesztnarráció"
-  },
-  {
     "id": "palotanegyed",
     "type": "coming_soon",
     "title": "A Palotanegyed Titkai",
     "short_title": "Palotanegyed",
     "subtitle": "Nemesi paloták és a pesti arisztokrácia rejtett történetei",
-    "description": "Nemesi paloták és a pesti arisztokrácia rejtett történetei.",
+    "description": "Nemesi paloták és a pesti arisztokrácia rejtett történetei a Nemzeti Múzeum mögött.",
     "distance": "2.8 km",
-    "stops_count": 8
+    "duration": "1 – 1.5 óra",
+    "stops_count": 8,
+    "badges": ["VIII. kerület", "Arisztokrácia"]
   },
   {
     "id": "budaivar",
     "type": "coming_soon",
     "title": "A Budai Vár Rejtett Udvarai",
     "short_title": "Budai Vár",
-    "subtitle": "Középkori pincerendszerek és bástyák titkai",
-    "description": "Középkori pincerendszerek és bástyák titkai.",
-    "distance": "2.5 km",
-    "stops_count": 7
+    "subtitle": "Középkori pincerendszerek és elfeledett bástyák",
+    "description": "Középkori pincerendszerek, elzárt sikátorok és a várhegy titkos ostromtörténetei.",
+    "distance": "3.2 km",
+    "duration": "1.5 – 2 óra",
+    "stops_count": 7,
+    "badges": ["Várnegyed", "Középkor"]
+  },
+  {
+    "id": "zsido-negyed",
+    "type": "coming_soon",
+    "title": "Erzsébetvárosi Időutazás",
+    "short_title": "Zsidónegyed",
+    "subtitle": "Múlt és jelen találkozása: zsinagógák, romkocsmák és rejtett udvarok",
+    "description": "A Kazinczy utca és környékének páratlan kulturális öröksége, iparosok és művészek lábnyomai.",
+    "distance": "2.6 km",
+    "duration": "1 – 1.5 óra",
+    "stops_count": 8,
+    "badges": ["VII. kerület", "Kultúra & Történelem"]
+  },
+  {
+    "id": "gellerthegy",
+    "type": "coming_soon",
+    "title": "A Gellért-hegy Misztikuma",
+    "short_title": "Gellért-hegy",
+    "subtitle": "Boszorkánylegendák, sziklatemplom és a Duna panorámája",
+    "description": "Pagan legendák, filozófusok kertje és a Citadella titkai magaslati panorámával.",
+    "distance": "3.5 km",
+    "duration": "2 óra",
+    "stops_count": 6,
+    "badges": ["Panoráma séta", "Természet & Város"]
   }
 ]

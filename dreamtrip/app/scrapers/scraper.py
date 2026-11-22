@@ -177,9 +177,9 @@ def _perform_single_search(
     
     # Átszállások szűrése
     if direct_flights_only:
-        graphql_payload["variables"]["filter"]["maxStopovers"] = 0
+        graphql_payload["variables"]["filter"]["maxStopsCount"] = 0
     elif max_stopovers is not None:
-        graphql_payload["variables"]["filter"]["maxStopovers"] = max_stopovers
+        graphql_payload["variables"]["filter"]["maxStopsCount"] = max_stopovers
     
     if debug:
         print(f"[DEBUG] Request payload: {json.dumps(graphql_payload['variables'], indent=2, ensure_ascii=False)}")
@@ -507,6 +507,8 @@ def create_return_combinations(
                 "out_duration_h": out_flight["duration_h"],
                 "out_stops": out_flight["stops"],
                 "out_carriers": out_flight["carriers"],
+                "out_carrier_codes": out_flight.get("carrier_codes", ""),
+                "out_airline": out_flight["carriers"],
                 "out_price_huf": out_flight["price_huf"],
                 "out_booking_url": out_flight["booking_url"],
                 
@@ -521,6 +523,8 @@ def create_return_combinations(
                 "in_duration_h": in_flight["duration_h"],
                 "in_stops": in_flight["stops"],
                 "in_carriers": in_flight["carriers"],
+                "in_carrier_codes": in_flight.get("carrier_codes", ""),
+                "in_airline": in_flight["carriers"],
                 "in_price_huf": in_flight["price_huf"],
                 "in_booking_url": in_flight["booking_url"],
                 
@@ -553,6 +557,12 @@ def get_city_id_api(city_name: str) -> Optional[str]:
     match = re.search(r'\(([A-Z]{3})\)', clean)
     term = match.group(1) if match else clean
     HU_CITY_ALIASES = {
+        "varsó": "Warsaw",
+        "warso": "Warsaw",
+        "krakkó": "Krakow",
+        "krakow": "Krakow",
+        "milánó": "Milan",
+        "milan": "Milan",
         "bécs": "Vienna",
         "róma": "Rome",
         "párizs": "Paris",
@@ -570,7 +580,11 @@ def get_city_id_api(city_name: str) -> Optional[str]:
         "madeira": "Funchal",
         "lisszabon": "Lisbon",
         "athén": "Athens",
-        "szantorini": "Santorini"
+        "szantorini": "Santorini",
+        "szófia": "Sofia",
+        "bukarest": "Bucharest",
+        "belgrád": "Belgrade",
+        "szarajevó": "Sarajevo"
     }
 
     clean_lower = clean.lower()

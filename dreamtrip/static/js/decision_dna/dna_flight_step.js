@@ -1,7 +1,7 @@
 /**
  * Optivoya — Decision DNA Flight Steps Module
- * Step 2: Flight Pairwise Matrix (Price, Duration, Stops)
- * Step 3: Flight Scenarios (Price, Duration, Stops A/B + statements)
+ * Step 2: Flight Pairwise Matrix (Price, Duration, Stops, Schedule)
+ * Step 3: Flight Scenarios (Price, Duration, Stops A/B + Schedule Time Constraints)
  */
 
 (function () {
@@ -10,12 +10,16 @@
             const pairs = [
                 { id: 'price_vs_duration', c1: 'price', c2: 'duration', name1: 'Repjegy Ár', name2: 'Menetidő (Időtartam)', desc: 'Olcsóbb repjegy vagy lényegesen rövidebb utazási idő?' },
                 { id: 'price_vs_stops', c1: 'price', c2: 'stops', name1: 'Repjegy Ár', name2: 'Közvetlen Járat (0 átszállás)', desc: 'Spórolás egy átszállással vagy ragaszkodás a közvetlen járathoz?' },
-                { id: 'duration_vs_stops', c1: 'duration', c2: 'stops', name1: 'Menetidő', name2: 'Átszállások Száma', desc: 'Rövidebb menetidő vagy kényelmes, átszállásmentes út?' }
+                { id: 'price_vs_schedule', c1: 'price', c2: 'schedule', name1: 'Repjegy Ár', name2: 'Indulási Időpont', desc: 'Olcsóbb repjegy (akár hajnalban/késő este) vagy kényelmes indulási időpont?' },
+                { id: 'duration_vs_stops', c1: 'duration', c2: 'stops', name1: 'Menetidő', name2: 'Átszállások Száma', desc: 'Rövidebb menetidő vagy kényelmes, átszállásmentes út?' },
+                { id: 'duration_vs_schedule', c1: 'duration', c2: 'schedule', name1: 'Menetidő', name2: 'Indulási Időpont', desc: 'Rövidebb utazási idő vagy ideálisabb indulási/érkezési idősáv?' },
+                { id: 'stops_vs_schedule', c1: 'stops', c2: 'schedule', name1: 'Átszállások Száma', name2: 'Indulási Időpont', desc: 'Közvetlen járat kevésbé ideális időpontban, vagy jobb időpont átszállással?' }
             ];
             const criteriaList = [
                 { key: 'price', label: '💰 Repjegy Ár' },
                 { key: 'duration', label: '⏱️ Menetidő' },
-                { key: 'stops', label: '🔄 Átszállások Száma' }
+                { key: 'stops', label: '🔄 Átszállások Száma' },
+                { key: 'schedule', label: '🕒 Indulási Időpont (Menetrend)' }
             ];
             wizard.renderPairwiseMatrix(container, '3. Lépés: Repülőjárat Súlyozás (Páros Összehasonlítás)', 'Válaszd ki a releváns szempontokat, majd határozd meg az arányokat:', pairs, 'flight_ahp', 'flight', criteriaList);
         },
@@ -29,16 +33,27 @@
             const pDurQ = durCfg.q < 1 ? `${Math.round(durCfg.q * 60)} perc` : `${durCfg.q} óra`;
             const pDurP = `${durCfg.p} óra`;
 
-            const active = state.active_criteria?.flight || ['price', 'duration', 'stops'];
+            const active = state.active_criteria?.flight || ['price', 'duration', 'stops', 'schedule'];
             const isPriceActive = active.includes('price');
             const isDurActive = active.includes('duration');
             const isStopsActive = active.includes('stops');
+            const isScheduleActive = active.includes('schedule');
 
             const isPriceChosen = state.chosen_cards.flight_price !== null;
             const isDurUnlocked = state.unlocked.flight_dur || (!isPriceActive || isPriceChosen);
             const isDurChosen = state.chosen_cards.flight_dur !== null;
             const isStopsUnlocked = state.unlocked.flight_stops || (isDurUnlocked && (!isDurActive || isDurChosen));
             const isStopsChosen = state.chosen_cards.flight_stops !== null;
+            const isScheduleUnlocked = state.unlocked.flight_schedule || (isStopsUnlocked && (!isStopsActive || isStopsChosen));
+
+            const sched = state.flight_schedule || {
+                preferred_out_time: '10:00',
+                preferred_in_time: '18:00',
+                out_time_min: '00:00',
+                out_time_max: '23:59',
+                in_time_min: '00:00',
+                in_time_max: '23:59'
+            };
 
             container.innerHTML = `
                 <div style="margin-bottom: 18px;">
@@ -123,7 +138,7 @@
 
                 <!-- 3. ÁTSZÁLLÁSOK SZITUÁCIÓ -->
                 ${isStopsActive ? `
-                <div style="background: var(--bg-surface); border: 1px solid var(--border-subtle); border-radius: 18px; padding: 18px; opacity: ${isStopsUnlocked ? '1.0' : '0.45'}; pointer-events: ${isStopsUnlocked ? 'auto' : 'none'}; filter: ${isStopsUnlocked ? 'none' : 'grayscale(30%)'}; transition: all 0.3s ease;">
+                <div style="background: var(--bg-surface); border: 1px solid var(--border-subtle); border-radius: 18px; padding: 18px; margin-bottom: ${isScheduleActive ? '16px' : '0'}; opacity: ${isStopsUnlocked ? '1.0' : '0.45'}; pointer-events: ${isStopsUnlocked ? 'auto' : 'none'}; filter: ${isStopsUnlocked ? 'none' : 'grayscale(30%)'}; transition: all 0.3s ease;">
                     <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px;">
                         <div style="font-size: 13px; font-weight: 800; color: var(--text-main);">3. Hogyan viszonyulsz az átszálláshoz?</div>
                         ${!isStopsUnlocked ? '<span style="font-size: 11px; font-weight: 700; color: var(--text-muted);">Válaszd ki az előző pontot a feloldáshoz</span>' : ''}
@@ -152,6 +167,71 @@
                             `}
                         </div>
                     ` : ''}
+                </div>
+                ` : ''}
+
+                <!-- 4. INDULÁSI IDŐPONT / MENETREND SZITUÁCIÓ -->
+                ${isScheduleActive ? `
+                <div style="background: var(--bg-surface); border: 1px solid var(--border-subtle); border-radius: 18px; padding: 18px; opacity: ${isScheduleUnlocked ? '1.0' : '0.45'}; pointer-events: ${isScheduleUnlocked ? 'auto' : 'none'}; filter: ${isScheduleUnlocked ? 'none' : 'grayscale(30%)'}; transition: all 0.3s ease;">
+                    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; gap: 8px; flex-wrap: wrap;">
+                        <div style="font-size: 13px; font-weight: 800; color: var(--text-main);">4. Hogyan viszonyulsz az oda- és visszaúti indulási időpontokhoz?</div>
+                        ${!isScheduleUnlocked ? '<span style="font-size: 11px; font-weight: 700; color: var(--text-muted);">Válaszd ki az előző pontot a feloldáshoz</span>' : ''}
+                    </div>
+                    <p style="margin: 0 0 12px 0; font-size: 11.5px; color: var(--text-muted);">
+                        Add meg az ideális indulási időpontot (rangsorolási cél), valamint opcionálisan a kötelező időablakot (ezen kívüli járatokat kiszűrjük).
+                    </p>
+
+                    <div class="dna-scenario-grid">
+                        <!-- Odaút -->
+                        <div style="padding: 14px; border-radius: 12px; border: 1.5px solid var(--border-subtle); background: var(--bg-card); display: flex; flex-direction: column; gap: 10px;">
+                            <div style="font-weight: 800; font-size: 12.5px; color: var(--primary); display: flex; align-items: center; gap: 6px;">
+                                <span>🛫 Odaút</span>
+                            </div>
+                            <label style="display: flex; justify-content: space-between; align-items: center; gap: 8px; font-size: 12px; color: var(--text-main); font-weight: 600;">
+                                <span>Ideális indulás</span>
+                                <input type="time" value="${sched.preferred_out_time || '10:00'}"
+                                       onchange="window.DecisionDNAInstance.updateFlightScheduleField('preferred_out_time', this.value)"
+                                       style="padding: 5px 8px; border-radius: 8px; border: 1px solid var(--border-subtle); background: var(--bg-surface); color: var(--text-main); font-family: var(--font-mono); font-weight: 700; font-size: 12.5px;">
+                            </label>
+                            <div style="display: flex; flex-direction: column; gap: 5px;">
+                                <span style="font-size: 11px; font-weight: 700; color: var(--text-muted);">Kötelező időablak (Hard constraint)</span>
+                                <div style="display: flex; align-items: center; gap: 6px;">
+                                    <input type="time" value="${sched.out_time_min || '00:00'}"
+                                           onchange="window.DecisionDNAInstance.updateFlightScheduleField('out_time_min', this.value)"
+                                           style="flex: 1; padding: 5px 8px; border-radius: 8px; border: 1px solid var(--border-subtle); background: var(--bg-surface); color: var(--text-main); font-family: var(--font-mono); font-weight: 700; font-size: 12px;">
+                                    <span style="font-size: 12px; color: var(--text-muted); font-weight: 700;">–</span>
+                                    <input type="time" value="${sched.out_time_max || '23:59'}"
+                                           onchange="window.DecisionDNAInstance.updateFlightScheduleField('out_time_max', this.value)"
+                                           style="flex: 1; padding: 5px 8px; border-radius: 8px; border: 1px solid var(--border-subtle); background: var(--bg-surface); color: var(--text-main); font-family: var(--font-mono); font-weight: 700; font-size: 12px;">
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Visszaút -->
+                        <div style="padding: 14px; border-radius: 12px; border: 1.5px solid var(--border-subtle); background: var(--bg-card); display: flex; flex-direction: column; gap: 10px;">
+                            <div style="font-weight: 800; font-size: 12.5px; color: var(--primary); display: flex; align-items: center; gap: 6px;">
+                                <span>🛬 Visszaút</span>
+                            </div>
+                            <label style="display: flex; justify-content: space-between; align-items: center; gap: 8px; font-size: 12px; color: var(--text-main); font-weight: 600;">
+                                <span>Ideális hazaindulás</span>
+                                <input type="time" value="${sched.preferred_in_time || '18:00'}"
+                                       onchange="window.DecisionDNAInstance.updateFlightScheduleField('preferred_in_time', this.value)"
+                                       style="padding: 5px 8px; border-radius: 8px; border: 1px solid var(--border-subtle); background: var(--bg-surface); color: var(--text-main); font-family: var(--font-mono); font-weight: 700; font-size: 12.5px;">
+                            </label>
+                            <div style="display: flex; flex-direction: column; gap: 5px;">
+                                <span style="font-size: 11px; font-weight: 700; color: var(--text-muted);">Kötelező időablak (Hard constraint)</span>
+                                <div style="display: flex; align-items: center; gap: 6px;">
+                                    <input type="time" value="${sched.in_time_min || '00:00'}"
+                                           onchange="window.DecisionDNAInstance.updateFlightScheduleField('in_time_min', this.value)"
+                                           style="flex: 1; padding: 5px 8px; border-radius: 8px; border: 1px solid var(--border-subtle); background: var(--bg-surface); color: var(--text-main); font-family: var(--font-mono); font-weight: 700; font-size: 12px;">
+                                    <span style="font-size: 12px; color: var(--text-muted); font-weight: 700;">–</span>
+                                    <input type="time" value="${sched.in_time_max || '23:59'}"
+                                           onchange="window.DecisionDNAInstance.updateFlightScheduleField('in_time_max', this.value)"
+                                           style="flex: 1; padding: 5px 8px; border-radius: 8px; border: 1px solid var(--border-subtle); background: var(--bg-surface); color: var(--text-main); font-family: var(--font-mono); font-weight: 700; font-size: 12px;">
+                                </div>
+                            </div>
+                        </div>
+                    </div>
                 </div>
                 ` : ''}
             `;

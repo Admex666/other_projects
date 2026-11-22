@@ -47,6 +47,9 @@ export const state = {
   wakeLockSentinel: null,
   isWakeLockDesired: false,
 
+  // Vendég előnézet állapot
+  guestPreviewSeenStop1: typeof sessionStorage !== 'undefined' && sessionStorage.getItem('kitero_guest_preview_seen_stop1') === 'true',
+
   // Audio lejátszó
   audioMode: 'hook', // 'hook' | 'story'
   isAudioPlaying: false,

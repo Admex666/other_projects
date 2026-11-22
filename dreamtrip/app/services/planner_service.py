@@ -246,6 +246,21 @@ def calculate_planner_destinations_sync(
 
     return ranked
 
+def _parse_hhmm_to_hours(val: Optional[str]) -> Optional[float]:
+    """Parse 'HH:MM' string into fractional hours [0.0, 24.0), or None if invalid/empty."""
+    if not val or ":" not in str(val):
+        return None
+    try:
+        parts = str(val).strip().split(":")
+        h = int(parts[0])
+        m = int(parts[1])
+        if 0 <= h <= 23 and 0 <= m <= 59:
+            return float(h) + float(m) / 60.0
+    except Exception:
+        pass
+    return None
+
+
 def search_and_rank_planner_flights(
     origin: str,
     destination: str,
@@ -272,7 +287,12 @@ def search_and_rank_planner_flights(
     preferred_out_days: Optional[List[int]] = None,
     preferred_in_days: Optional[List[int]] = None,
     preferred_out_time: Optional[str] = None,
-    preferred_in_time: Optional[str] = None
+    preferred_in_time: Optional[str] = None,
+    out_time_min: Optional[str] = None,
+    out_time_max: Optional[str] = None,
+    in_time_min: Optional[str] = None,
+    in_time_max: Optional[str] = None,
+    flight_weights: Optional[Dict[str, float]] = None
 ) -> List[Dict[str, Any]]:
     """
     Lekéri és PROMETHEE II szerint rangsorolja a járatokat az összes dátummód (exact/interval/month) támogatásával,
@@ -374,7 +394,16 @@ def search_and_rank_planner_flights(
         actual_max_stay = max_stay or (duration_days + 2)
 
     # 0. Backend gyorsítótár ellenőrzése (30 perc TTL)
-    cache_key = f"{origin_clean}_{dest_clean}_{date_mode}_{date_out_start}_{date_out_end}_{date_in_start}_{date_in_end}_{actual_min_stay}_{actual_max_stay}_{adults}_{children}_{direct_only}_{max_stops}_{departure_pref}_{max_duration_h}_{json.dumps(weights or {}, sort_keys=True)}_{json.dumps(promethee_params or {}, sort_keys=True)}"
+    cache_key = (
+        f"{origin_clean}_{dest_clean}_{date_mode}_{date_out_start}_{date_out_end}_"
+        f"{date_in_start}_{date_in_end}_{actual_min_stay}_{actual_max_stay}_{adults}_{children}_"
+        f"{direct_only}_{max_stops}_{departure_pref}_{max_duration_h}_"
+        f"{preferred_out_days}_{preferred_in_days}_{preferred_out_time}_{preferred_in_time}_"
+        f"{out_time_min}_{out_time_max}_{in_time_min}_{in_time_max}_"
+        f"{json.dumps(weights or {}, sort_keys=True)}_"
+        f"{json.dumps(flight_weights or {}, sort_keys=True)}_"
+        f"{json.dumps(promethee_params or {}, sort_keys=True)}"
+    )
     if cache_key in _FLIGHTS_CACHE:
         entry = _FLIGHTS_CACHE[cache_key]
         if time.time() - entry["ts"] < 1800:
@@ -408,7 +437,9 @@ def search_and_rank_planner_flights(
         date_to=date_out_end,
         adults=adults,
         children=children,
-        limit=out_limit
+        limit=out_limit,
+        max_stopovers=(0 if direct_only else max_stops),
+        direct_flights_only=bool(direct_only),
     )
 
     inbound = scraper.search_flights_by_city_name_v2(
@@ -419,7 +450,9 @@ def search_and_rank_planner_flights(
         date_to=date_in_end,
         adults=adults,
         children=children,
-        limit=in_limit
+        limit=in_limit,
+        max_stopovers=(0 if direct_only else max_stops),
+        direct_flights_only=bool(direct_only),
     )
 
     if outbound.empty or inbound.empty:
@@ -434,37 +467,85 @@ def search_and_rank_planner_flights(
 
     df = combinations.copy() if isinstance(combinations, pd.DataFrame) else pd.DataFrame(combinations)
 
-    # Szűrések alkalmazása
+    # Szűrések alkalmazása (Strict Hard Constraints)
+    has_hard_constraint = False
+
     if direct_only:
+        has_hard_constraint = True
         df = df[(df['out_stops'] == 0) & (df['in_stops'] == 0)]
     elif max_stops is not None and max_stops < 3:
+        has_hard_constraint = True
         df = df[(df['out_stops'] <= max_stops) & (df['in_stops'] <= max_stops)]
 
     if max_duration_h and max_duration_h > 0:
+        has_hard_constraint = True
         df = df[(df['out_duration_h'] <= max_duration_h) & (df['in_duration_h'] <= max_duration_h)]
 
     # HARD CONSTRAINT: Preferált utazási napok szűrése odaútra (0=Hétfő ... 6=Vasárnap)
     if preferred_out_days and len(preferred_out_days) > 0 and 'out_dep_time' in df.columns:
+        has_hard_constraint = True
         try:
             out_weekdays = pd.to_datetime(df['out_dep_time']).dt.weekday
-            filtered_out = df[out_weekdays.isin(preferred_out_days)]
-            if not filtered_out.empty:
-                df = filtered_out
+            df = df[out_weekdays.isin(preferred_out_days)]
         except Exception as ex:
             print(f"[PREF OUT DAYS FILTER WARN] {ex}")
 
     # HARD CONSTRAINT: Preferált utazási napok szűrése visszaútra (0=Hétfő ... 6=Vasárnap)
     if preferred_in_days and len(preferred_in_days) > 0 and 'in_dep_time' in df.columns:
+        has_hard_constraint = True
         try:
             in_weekdays = pd.to_datetime(df['in_dep_time']).dt.weekday
-            filtered_in = df[in_weekdays.isin(preferred_in_days)]
-            if not filtered_in.empty:
-                df = filtered_in
+            df = df[in_weekdays.isin(preferred_in_days)]
         except Exception as ex:
             print(f"[PREF IN DAYS FILTER WARN] {ex}")
 
-    # Indulási napszak szűrés ha meg van adva
-    if departure_pref in ["morning", "afternoon", "evening"] and 'out_dep_time' in df.columns:
+    # HARD CONSTRAINT: Szigorú odaút indulási időablak (out_time_min .. out_time_max)
+    out_min_h = _parse_hhmm_to_hours(out_time_min)
+    out_max_h = _parse_hhmm_to_hours(out_time_max)
+    full_day_max_h = 23.0 + 59.0 / 60.0
+    out_window_active = (
+        (out_min_h is not None and out_min_h > 0.0)
+        or (out_max_h is not None and out_max_h < full_day_max_h)
+    )
+    if out_window_active and 'out_dep_time' in df.columns:
+        has_hard_constraint = True
+        if not df.empty:
+            try:
+                out_dt = pd.to_datetime(df['out_dep_time'])
+                out_h = out_dt.dt.hour + out_dt.dt.minute / 60.0
+                mask = pd.Series(True, index=df.index)
+                if out_min_h is not None:
+                    mask &= (out_h >= out_min_h)
+                if out_max_h is not None:
+                    mask &= (out_h <= out_max_h)
+                df = df[mask]
+            except Exception as ex:
+                print(f"[OUT TIME WINDOW FILTER WARN] {ex}")
+
+    # HARD CONSTRAINT: Szigorú visszaút indulási időablak (in_time_min .. in_time_max)
+    in_min_h = _parse_hhmm_to_hours(in_time_min)
+    in_max_h = _parse_hhmm_to_hours(in_time_max)
+    in_window_active = (
+        (in_min_h is not None and in_min_h > 0.0)
+        or (in_max_h is not None and in_max_h < full_day_max_h)
+    )
+    if in_window_active and 'in_dep_time' in df.columns:
+        has_hard_constraint = True
+        if not df.empty:
+            try:
+                in_dt = pd.to_datetime(df['in_dep_time'])
+                in_h = in_dt.dt.hour + in_dt.dt.minute / 60.0
+                mask = pd.Series(True, index=df.index)
+                if in_min_h is not None:
+                    mask &= (in_h >= in_min_h)
+                if in_max_h is not None:
+                    mask &= (in_h <= in_max_h)
+                df = df[mask]
+            except Exception as ex:
+                print(f"[IN TIME WINDOW FILTER WARN] {ex}")
+
+    # Indulási napszak szűrés ha meg van adva (soft preference)
+    if not df.empty and departure_pref in ["morning", "afternoon", "evening"] and 'out_dep_time' in df.columns:
         try:
             hours = pd.to_datetime(df['out_dep_time']).dt.hour
             if departure_pref == "morning":
@@ -475,10 +556,12 @@ def search_and_rank_planner_flights(
                 filtered_df = df[(hours >= 18) | (hours < 6)]
             if not filtered_df.empty:
                 df = filtered_df
-        except:
+        except Exception:
             pass
 
     if df.empty:
+        if has_hard_constraint:
+            return []
         df = combinations.copy() if isinstance(combinations, pd.DataFrame) else pd.DataFrame(combinations)
 
     # =========================================================================
@@ -551,41 +634,58 @@ def search_and_rank_planner_flights(
             pass
 
     # 2. Súlyok dinamikus felépítése az AHP és felhasználói preferenciákból
-    # Konkrét dátumok esetén w_stay = 0, intervallum esetén w_stay aktív
-    w_stay = 0.0 if date_mode == "exact" else 0.20
-    w_price = 0.40 if date_mode == "exact" else 0.35
-    w_time = 0.35 if date_mode == "exact" else 0.25
-    w_stops = 0.25 if date_mode == "exact" else 0.15
-    has_target_dep = (target_out_hour is not None or target_in_hour is not None)
-    w_dep = 0.05 if has_target_dep else 0.0
+    # Ha a felhasználó dedikált Járat AHP súlyokat (flight_weights) adott meg, azokat közvetlenül normalizáljuk
+    if flight_weights and isinstance(flight_weights, dict):
+        w_price = max(0.0, float(flight_weights.get("price", 35.0)))
+        w_time = max(0.0, float(flight_weights.get("duration", 20.0)))
+        w_stops = max(0.0, float(flight_weights.get("stops", 15.0)))
+        w_stay = 0.0 if date_mode == "exact" else max(0.0, float(flight_weights.get("stay", 10.0)))
+        w_dep = max(0.0, float(flight_weights.get("schedule", 20.0)))
+        total_w = w_price + w_time + w_stops + w_stay + w_dep
+        if total_w <= 0.0:
+            w_price = 0.35
+            w_time = 0.25
+            w_stops = 0.15
+            w_stay = 0.0 if date_mode == "exact" else 0.10
+            w_dep = 0.15
+            total_w = w_price + w_time + w_stops + w_stay + w_dep
+    else:
+        # Konkrét dátumok esetén w_stay = 0, intervallum esetén w_stay aktív
+        w_stay = 0.0 if date_mode == "exact" else 0.20
+        w_price = 0.40 if date_mode == "exact" else 0.35
+        w_time = 0.35 if date_mode == "exact" else 0.25
+        w_stops = 0.25 if date_mode == "exact" else 0.15
+        has_target_dep = (target_out_hour is not None or target_in_hour is not None)
+        w_dep = 0.05 if has_target_dep else 0.0
 
-    if weights:
-        cost_weight = float(weights.get("total_cost", weights.get("cost", weights.get("flight", 34)))) / 100.0
-        w_price = max(0.20, min(0.65, cost_weight * 1.1))
-        rem = max(0.20, 1.0 - w_price)
-        if date_mode == "exact":
-            w_stay = 0.0
-            if has_target_dep:
-                w_time = rem * 0.50
-                w_stops = rem * 0.35
-                w_dep = rem * 0.15
+        if weights:
+            cost_weight = float(weights.get("total_cost", weights.get("cost", weights.get("flight", 34)))) / 100.0
+            w_price = max(0.20, min(0.65, cost_weight * 1.1))
+            rem = max(0.20, 1.0 - w_price)
+            if date_mode == "exact":
+                w_stay = 0.0
+                if has_target_dep:
+                    w_time = rem * 0.50
+                    w_stops = rem * 0.35
+                    w_dep = rem * 0.15
+                else:
+                    w_time = rem * 0.58
+                    w_stops = rem * 0.42
+                    w_dep = 0.0
             else:
-                w_time = rem * 0.58
-                w_stops = rem * 0.42
-                w_dep = 0.0
-        else:
-            if has_target_dep:
-                w_time = rem * 0.35
-                w_stops = rem * 0.25
-                w_stay = rem * 0.25
-                w_dep = rem * 0.15
-            else:
-                w_time = rem * 0.40
-                w_stops = rem * 0.30
-                w_stay = rem * 0.30
-                w_dep = 0.0
+                if has_target_dep:
+                    w_time = rem * 0.35
+                    w_stops = rem * 0.25
+                    w_stay = rem * 0.25
+                    w_dep = rem * 0.15
+                else:
+                    w_time = rem * 0.40
+                    w_stops = rem * 0.30
+                    w_stay = rem * 0.30
+                    w_dep = 0.0
 
-    total_w = w_price + w_time + w_stops + w_stay + w_dep
+        total_w = w_price + w_time + w_stops + w_stay + w_dep
+
     w_vec = np.array([w_price / total_w, w_time / total_w, w_stops / total_w, w_stay / total_w, w_dep / total_w])
 
 
@@ -609,7 +709,8 @@ def search_and_rank_planner_flights(
             (df['g1_price'] / min_p) * w_vec[0] +
             (df['g2_duration'] / min_d) * w_vec[1] +
             (df['g3_stops'] + 1.0) * w_vec[2] +
-            (df['g4_stay_diff'] + 1.0) * w_vec[3]
+            (df['g4_stay_diff'] + 1.0) * w_vec[3] +
+            (df['g5_dep_diff'] / 6.0 + 1.0) * w_vec[4]
         )
         df = df.sort_values('quick_score').head(200).copy()
         n = len(df)
@@ -682,10 +783,18 @@ def search_and_rank_planner_flights(
     df_sorted = df.sort_values('phi_net', ascending=False)
     results_list = df_sorted.head(25).to_dict(orient='records')
     
+    # AirHint & Price Prediction integráció és légitársaság adatok normalizálása
+    from app.services.price_prediction_service import price_prediction_service
     for idx, r in enumerate(results_list):
         r["rank"] = idx + 1
         r["stay_diff_days"] = int(round(abs(float(r.get("stay_days", target_dur)) - target_dur)))
         r["total_duration_h"] = round(float(r.get("g2_duration", 0)), 1)
+
+    if hasattr(price_prediction_service, "enrich_flights_batch"):
+        price_prediction_service.enrich_flights_batch(results_list)
+    else:
+        for r in results_list:
+            price_prediction_service.enrich_flight_with_prediction(r)
 
     print(f"\n[PROMETHEE II FLIGHT ENGINE] {n} járatkombináció kiértékelve. Súlyok: Ár={w_vec[0]:.2f}, Idő={w_vec[1]:.2f}, Átszállás={w_vec[2]:.2f}, Tartózkodás={w_vec[3]:.2f}, Napszak={w_vec[4]:.2f}")
     if results_list:

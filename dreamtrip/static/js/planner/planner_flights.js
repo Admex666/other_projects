@@ -85,8 +85,19 @@
             const prefInDays = state.intake.preferred_in_days || [];
             const prefOutTime = state.intake.preferred_out_time || document.getElementById('mod_flight_out_time')?.value || null;
             const prefInTime = state.intake.preferred_in_time || document.getElementById('mod_flight_in_time')?.value || null;
+            const outTimeMin = state.intake.out_time_min || document.getElementById('mod_out_time_min')?.value || "00:00";
+            const outTimeMax = state.intake.out_time_max || document.getElementById('mod_out_time_max')?.value || "23:59";
+            const inTimeMin = state.intake.in_time_min || document.getElementById('mod_in_time_min')?.value || "00:00";
+            const inTimeMax = state.intake.in_time_max || document.getElementById('mod_in_time_max')?.value || "23:59";
+            const flightWeights = state.intake.flight_weights || {
+                price: Number(document.getElementById('mod_fw_price')?.value ?? 35),
+                duration: Number(document.getElementById('mod_fw_duration')?.value ?? 20),
+                stops: Number(document.getElementById('mod_fw_stops')?.value ?? 15),
+                schedule: Number(document.getElementById('mod_fw_schedule')?.value ?? 20),
+                stay: Number(document.getElementById('mod_fw_stay')?.value ?? 10)
+            };
 
-            const cacheKey = `fl_${destName}_${state.intake.origin}_${state.intake.date_mode}_${state.intake.exact_out_date}_${state.intake.exact_in_date}_${state.intake.out_from}_${state.intake.out_to}_${state.intake.in_to}_${state.intake.min_stay}_${state.intake.max_stay}_${state.intake.adults}_${state.intake.flight_direct_only}_${state.intake.flight_max_stops}_${state.intake.preferred_departure_time}_${prefOutDays.join(',')}_${prefInDays.join(',')}_${prefOutTime}_${prefInTime}_${JSON.stringify(state.intake.ahp_weights || {})}_${JSON.stringify(state.intake.promethee_params || {})}`;
+            const cacheKey = `fl_${destName}_${state.intake.origin}_${state.intake.date_mode}_${state.intake.exact_out_date}_${state.intake.exact_in_date}_${state.intake.out_from}_${state.intake.out_to}_${state.intake.in_to}_${state.intake.min_stay}_${state.intake.max_stay}_${state.intake.adults}_${state.intake.flight_direct_only}_${state.intake.flight_max_stops}_${state.intake.preferred_departure_time}_${prefOutDays.join(',')}_${prefInDays.join(',')}_${prefOutTime}_${prefInTime}_${outTimeMin}_${outTimeMax}_${inTimeMin}_${inTimeMax}_${JSON.stringify(flightWeights)}_${JSON.stringify(state.intake.ahp_weights || {})}_${JSON.stringify(state.intake.promethee_params || {})}`;
 
             if (!forceRefresh) {
                 const cached = state.getSessionCache(cacheKey);
@@ -136,6 +147,11 @@
                         preferred_in_days: prefInDays,
                         preferred_out_time: prefOutTime,
                         preferred_in_time: prefInTime,
+                        out_time_min: outTimeMin,
+                        out_time_max: outTimeMax,
+                        in_time_min: inTimeMin,
+                        in_time_max: inTimeMax,
+                        flight_weights: flightWeights,
                         weights: state.intake.ahp_weights,
                         promethee_params: state.intake.promethee_params,
                         dummy_mode: Boolean(state.dummy_mode)
@@ -147,7 +163,7 @@
                     state.flights = data.flights || [];
                     state.setSessionCache(cacheKey, state.flights);
                     this.renderFlights();
-                    state.setStep(2);
+                    state.setStep(2, true);
                 } else {
                     alert("Nem sikerült járatokat találni: " + (data.error || 'Hiba'));
                     state.setStep(1);
@@ -164,7 +180,7 @@
             if (!container || !state) return;
 
             if (state.flights.length === 0) {
-                container.innerHTML = `<div style="text-align: center; padding: 40px; color: var(--text-secondary); background: var(--bg-surface); border-radius: 16px; border: 1px dashed var(--border-subtle);">Nem találtunk járatot a megadott szigorú feltételekkel. Kérlek módosíts az átszállás tolerancián a fenti menüben!</div>`;
+                container.innerHTML = `<div style="text-align: center; padding: 40px; color: var(--text-secondary); background: var(--bg-surface); border-radius: 16px; border: 1px dashed var(--border-subtle);">Nem találtunk járatot a megadott szigorú feltételekkel. Kérlek módosíts az időablakon, a preferált napokon vagy az átszállás tolerancián a fenti menüben!</div>`;
                 return;
             }
 
@@ -197,7 +213,15 @@
                 const inDepAirport = fl.in_dep_airport || outArrAirport;
                 const inArrAirport = fl.in_arr_airport || outDepAirport;
 
-                const airline = fl.out_carriers || fl.out_airline || fl.in_carriers || fl.in_airline || 'Légitársaság';
+                const outAirline = fl.out_airline || fl.out_carriers || 'Légitársaság';
+                const inAirline = fl.in_airline || fl.in_carriers || outAirline;
+                const isMixed = fl.is_mixed_airline || (outAirline !== inAirline);
+                const airlineDisplay = fl.airline_display || (isMixed ? `${outAirline} + ${inAirline}` : outAirline);
+
+                const pred = fl.price_prediction || null;
+                const isBuyNow = pred && pred.recommendation === 'BUY NOW';
+                const isWait = pred && pred.recommendation === 'WAIT';
+
                 const nights = calculateExactFlightNights(fl, state.intake.duration || 7);
                 fl.stay_days = nights;
                 fl.exact_stay_nights = nights;
@@ -219,13 +243,22 @@
                     <div class="planner-flight-card ${isTop ? 'top-match' : ''}">
                         <div class="flight-card-header">
                             <div class="flight-carrier-badge-wrap">
-                                <span class="flight-carrier-name">✈️ ${airline}</span>
+                                <span class="flight-carrier-name" title="Odaút: ${outAirline} | Visszaút: ${inAirline}">
+                                    ✈️ ${airlineDisplay} ${isMixed ? '<span style="font-size: 10px; background: rgba(59, 130, 246, 0.15); color: #2563eb; padding: 2px 5px; border-radius: 4px; font-weight: 700; margin-left: 4px;">Kombinált</span>' : ''}
+                                </span>
                                 <span class="flight-rank-badge ${isTop ? 'top-rank' : ''}">
                                     #${fl.rank || (idx + 1)} Ajánlat
                                 </span>
                                 <span class="flight-relevance-pill" style="background: ${relevanceHeatmap.bg}; color: ${relevanceHeatmap.text}; border: 1px solid ${relevanceHeatmap.border}; font-weight: 800;">
                                     ⭐ ${relevancePct}% Prioritás Illeszkedés
                                 </span>
+                                ${pred ? `
+                                    <span class="airhint-prediction-pill" style="display: inline-flex; align-items: center; gap: 5px; font-size: 11px; font-weight: 800; padding: 3px 8px; border-radius: 6px; ${isBuyNow ? 'background: rgba(16, 185, 129, 0.15); color: #059669; border: 1px solid rgba(16, 185, 129, 0.3);' : 'background: rgba(245, 158, 11, 0.15); color: #d97706; border: 1px solid rgba(245, 158, 11, 0.3);'}" title="${pred.provider || 'Ártrend becslés'}: ${pred.advice_summary || ''}">
+                                        ${pred.is_estimated !== false ? '<span style="font-size: 9.5px; background: rgba(100, 116, 139, 0.18); color: inherit; padding: 1px 4px; border-radius: 4px; font-weight: 700;">[Becsült]</span>' : ''}
+                                        <span>${isBuyNow ? '🎯 MOST VEDD MEG' : '⏳ ÉRDEMES VÁRNI'}</span>
+                                        <span style="font-size: 9.5px; opacity: 0.85; font-weight: 600;">(${pred.is_estimated !== false ? 'Becsült árcsökkenés' : 'Árcsökkenés esélye'}: ${pred.price_drop_chance}%)</span>
+                                    </span>
+                                ` : ''}
                             </div>
                             <div class="flight-stay-badge" title="${stayFitText}">
                                 🌙 <strong>${nights} éjszaka</strong> · ${destCity} <span style="opacity: 0.75; font-size: 11px;">(${stayFitText})</span>
@@ -236,8 +269,9 @@
                             <div class="flight-segments-container">
                                 <!-- ODAÚT -->
                                 <div class="flight-segment-row">
-                                    <div class="segment-tag tag-outbound">
+                                    <div class="segment-tag tag-outbound" style="display: flex; flex-direction: column; align-items: flex-start; gap: 2px;">
                                         <span>🛫 Odaút</span>
+                                        <span style="font-size: 10px; font-weight: 700; color: var(--primary);">${outAirline}</span>
                                     </div>
                                     <div class="segment-times-grid">
                                         <div class="flight-time-col dep">
@@ -270,8 +304,9 @@
 
                                 <!-- VISSZAÚT -->
                                 <div class="flight-segment-row">
-                                    <div class="segment-tag tag-inbound">
+                                    <div class="segment-tag tag-inbound" style="display: flex; flex-direction: column; align-items: flex-start; gap: 2px;">
                                         <span>🛬 Visszaút</span>
+                                        <span style="font-size: 10px; font-weight: 700; color: var(--primary);">${inAirline}</span>
                                     </div>
                                     <div class="segment-times-grid">
                                         <div class="flight-time-col dep">
@@ -388,6 +423,30 @@
             }
         },
 
+        updateFlightWeightLabels() {
+            const state = window.PlannerState;
+            const keys = ['price', 'duration', 'stops', 'schedule', 'stay'];
+            const raw = {};
+            let total = 0;
+            keys.forEach(k => {
+                const el = document.getElementById(`mod_fw_${k}`);
+                const val = el ? Math.max(0, Number(el.value) || 0) : (state?.intake?.flight_weights?.[k] ?? 20);
+                raw[k] = val;
+                total += val;
+            });
+            keys.forEach(k => {
+                const badge = document.getElementById(`mod_fw_${k}_val`);
+                if (badge) {
+                    const pct = total > 0 ? Math.round((raw[k] / total) * 100) : 0;
+                    badge.innerText = `${pct}%`;
+                }
+            });
+            if (state && state.intake) {
+                state.intake.flight_weights = raw;
+            }
+            return raw;
+        },
+
         recalculateFlights() {
             const state = window.PlannerState;
             if (!state) return;
@@ -397,6 +456,17 @@
             if (outTimeInp && outTimeInp.value) state.intake.preferred_out_time = outTimeInp.value;
             const inTimeInp = document.getElementById('mod_flight_in_time');
             if (inTimeInp && inTimeInp.value) state.intake.preferred_in_time = inTimeInp.value;
+
+            const outMinInp = document.getElementById('mod_out_time_min');
+            if (outMinInp && outMinInp.value) state.intake.out_time_min = outMinInp.value;
+            const outMaxInp = document.getElementById('mod_out_time_max');
+            if (outMaxInp && outMaxInp.value) state.intake.out_time_max = outMaxInp.value;
+            const inMinInp = document.getElementById('mod_in_time_min');
+            if (inMinInp && inMinInp.value) state.intake.in_time_min = inMinInp.value;
+            const inMaxInp = document.getElementById('mod_in_time_max');
+            if (inMaxInp && inMaxInp.value) state.intake.in_time_max = inMaxInp.value;
+
+            this.updateFlightWeightLabels();
 
             state.selectedFlight = null;
             state.stays = [];

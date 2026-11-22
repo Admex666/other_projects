@@ -84,7 +84,17 @@
                 durationVal = Math.max(1, Math.round((d2 - d1) / (1000 * 60 * 60 * 24)));
             }
 
+            const stopsEl = document.getElementById('intake_flight_stops');
+            const parsedStops = stopsEl ? parseInt(stopsEl.value, 10) : NaN;
+            const resolvedDirectOnly = stopsEl
+                ? parsedStops === 0
+                : Boolean(state.intake.flight_direct_only || state.intake.promethee_params?.direct_only);
+            const resolvedMaxStops = stopsEl
+                ? (Number.isNaN(parsedStops) ? 1 : parsedStops)
+                : (resolvedDirectOnly ? 0 : (state.intake.flight_max_stops ?? 1));
+
             state.intake = {
+                ...state.intake,
                 origin: document.getElementById('origin')?.value || "Budapest (BUD)",
                 adults: parseInt(document.getElementById('adults_count')?.value || 2, 10),
                 children: parseInt(document.getElementById('children_count')?.value || 0, 10),
@@ -103,8 +113,8 @@
                 target_temp: 24.0,
                 min_safety: 50,
                 preferred_regions: ["europe_south", "europe_west", "europe_central"],
-                flight_direct_only: parseInt(document.getElementById('intake_flight_stops')?.value, 10) === 0,
-                flight_max_stops: parseInt(document.getElementById('intake_flight_stops')?.value, 10) || 1,
+                flight_direct_only: resolvedDirectOnly,
+                flight_max_stops: resolvedMaxStops,
                 preferred_departure_time: state.intake.has_departure_pref ? (state.intake.departure_hour < 12 ? 'morning' : (state.intake.departure_hour < 18 ? 'afternoon' : 'evening')) : 'any',
                 max_flight_duration_h: parseFloat(document.getElementById('intake_max_flight_duration')?.value) || 0,
                 hotel_min_stars: parseInt(document.getElementById('intake_hotel_stars')?.value, 10) || 3,

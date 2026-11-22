@@ -5,7 +5,6 @@
 import { state, saveProgress } from './state.js';
 import { stopAudio, hideGlobalPlayer } from './audio.js';
 import { updateHUD, updateStoryScreen, renderBriefScreen } from './ui.js';
-import { handleMapPickClick, openTestPanel } from './test-lab.js';
 import { isStopLocked, openPaywallModal } from './paywall.js';
 import { trackKiteroEvent } from './tracking.js';
 
@@ -55,17 +54,6 @@ export function initMap() {
       }
     });
   }
-
-  const btnOpenTest = document.getElementById('btn-open-test');
-  if (btnOpenTest) {
-    btnOpenTest.addEventListener('click', openTestPanel);
-  }
-
-  // Térképes megálló-kijelölő kattintás esemény (Helyi Terepteszt)
-  state.map.on('click', (e) => {
-    if (!state.isMapPickingMode) return;
-    handleMapPickClick([e.latlng.lat, e.latlng.lng]);
-  });
 
   centerMapOnActive();
 }

@@ -78,6 +78,17 @@
             flight_direct_only: false,
             flight_max_stops: 1,
             max_flight_duration_h: 0,
+            out_time_min: "00:00",
+            out_time_max: "23:59",
+            in_time_min: "00:00",
+            in_time_max: "23:59",
+            flight_weights: {
+                price: 35,
+                duration: 20,
+                stops: 15,
+                schedule: 20,
+                stay: 10
+            },
             hotel_min_stars: 3,
             hotel_min_rating: 7.5,
             hotel_types: ["hotel", "apartment", "resort", "guesthouse"],

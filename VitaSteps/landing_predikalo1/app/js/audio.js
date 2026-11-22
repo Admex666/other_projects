@@ -104,15 +104,14 @@ export function setupAudioDeck() {
     globalBtnStory.addEventListener('click', () => showScreen('screen-story'));
   }
 
-  // HTML5 nativeAudio eseménykezelők (MP3, hiba esetén egyszeri WebSpeech fallback)
+  // HTML5 nativeAudio eseménykezelők (kizárólag Imre MP3, robotikus WebSpeech nélkül)
   if (state.nativeAudio) {
     state.nativeAudio.addEventListener('ended', onAudioFinished);
     state.nativeAudio.addEventListener('error', (e) => {
-      console.warn('Helyi Piper MP3 hiba, fallback WebSpeech-re', e);
-      if (!state.fallbackTriggered) {
-        state.fallbackTriggered = true;
-        fallbackWebSpeech(state.audioMode);
-      }
+      console.warn('Audio betöltési hiba:', e);
+      state.isAudioPlaying = false;
+      updateAudioPlayIcons();
+      showToast('A hangfájl betöltése sikertelen. Próbáld újra!', 'error');
     });
     state.nativeAudio.addEventListener('timeupdate', () => {
       if (state.nativeAudio.duration) {
@@ -159,34 +158,57 @@ export function unlockMobileAudio() {
 export function updateMediaSession(poi) {
   if (!('mediaSession' in navigator) || !poi || !state.tourData) return;
   try {
+    const modeLabel = state.audioMode === 'hook' ? 'Felütés' : 'Történet';
+    const artworkSrc = poi.photo
+      ? new URL(poi.photo, window.location.href).href
+      : new URL('assets/icon-512.png', window.location.href).href;
+    const iconSrc = new URL('assets/icon-192.png', window.location.href).href;
+
     navigator.mediaSession.metadata = new MediaMetadata({
-      title: poi.name,
-      artist: 'Imre • VitaSteps Kitérő',
-      album: state.tourData.title,
+      title: `${poi.name} (${modeLabel})`,
+      artist: 'VitaSteps Kitérő - Imre narráció',
+      album: state.tourData.title || 'A Kisföldalatti Nyomában',
       artwork: [
-        { src: poi.photo || 'assets/icon-192.png', sizes: '512x512', type: 'image/jpeg' },
-        { src: 'assets/icon-192.png', sizes: '192x192', type: 'image/png' }
+        { src: artworkSrc, sizes: '512x512', type: 'image/jpeg' },
+        { src: iconSrc, sizes: '192x192', type: 'image/png' }
       ]
     });
+
+    navigator.mediaSession.playbackState = state.isAudioPlaying ? 'playing' : 'paused';
+
     navigator.mediaSession.setActionHandler('play', () => {
       if (!state.isAudioPlaying) playAudio(state.audioMode);
     });
     navigator.mediaSession.setActionHandler('pause', () => {
       if (state.isAudioPlaying) pauseAudio();
     });
-    navigator.mediaSession.setActionHandler('seekbackward', () => {
-      state.audioElapsedSec = Math.max(0, state.audioElapsedSec - 10);
+    navigator.mediaSession.setActionHandler('seekbackward', (details) => {
+      const skipSec = details && details.seekOffset ? details.seekOffset : 10;
+      state.audioElapsedSec = Math.max(0, state.audioElapsedSec - skipSec);
       if (state.nativeAudio && state.nativeAudio.src) {
         state.nativeAudio.currentTime = state.audioElapsedSec;
       }
       updateAudioProgressUI();
     });
-    navigator.mediaSession.setActionHandler('seekforward', () => {
-      state.audioElapsedSec = Math.min(state.audioTotalSec, state.audioElapsedSec + 10);
+    navigator.mediaSession.setActionHandler('seekforward', (details) => {
+      const skipSec = details && details.seekOffset ? details.seekOffset : 10;
+      state.audioElapsedSec = Math.min(state.audioTotalSec, state.audioElapsedSec + skipSec);
       if (state.nativeAudio && state.nativeAudio.src) {
         state.nativeAudio.currentTime = state.audioElapsedSec;
       }
       updateAudioProgressUI();
+    });
+    navigator.mediaSession.setActionHandler('previoustrack', () => {
+      if (state.audioMode === 'story') {
+        state.audioMode = 'hook';
+        playAudio('hook');
+      }
+    });
+    navigator.mediaSession.setActionHandler('nexttrack', () => {
+      if (state.audioMode === 'hook') {
+        state.audioMode = 'story';
+        playAudio('story');
+      }
     });
   } catch (e) {
     console.warn('MediaSession beállítási hiba:', e);
@@ -249,6 +271,10 @@ export function playAudio(mode) {
     return;
   }
 
+  if ('speechSynthesis' in window) {
+    window.speechSynthesis.cancel();
+  }
+
   state.nativeAudio.pause();
   state.nativeAudio.muted = false;
   state.nativeAudio.src = audioUrl;
@@ -260,14 +286,13 @@ export function playAudio(mode) {
       state.isAudioPlaying = true;
       updateAudioPlayIcons();
       updateMediaSession(poi);
-      showToast('Imre narrációja elindult.');
     })
     .catch((err) => {
-      console.warn('Audio play elutasítva vagy sikertelen, fallback speechre:', err);
-      if (!state.fallbackTriggered) {
-        state.fallbackTriggered = true;
-        fallbackWebSpeech(mode);
-      }
+      if (err && err.name === 'AbortError') return;
+      console.warn('Audio play elutasítva vagy sikertelen:', err);
+      state.isAudioPlaying = false;
+      updateAudioPlayIcons();
+      showToast('Koppints újra a lejátszás elindításához.');
     });
 }
 
@@ -314,6 +339,9 @@ export function fallbackWebSpeech(mode) {
 
 export function pauseAudio() {
   state.isAudioPlaying = false;
+  if ('mediaSession' in navigator) {
+    navigator.mediaSession.playbackState = 'paused';
+  }
   clearInterval(state.audioTimer);
   if (state.nativeAudio) {
     state.nativeAudio.pause();

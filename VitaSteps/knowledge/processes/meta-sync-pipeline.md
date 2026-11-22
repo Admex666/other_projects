@@ -11,7 +11,7 @@ source:
 code:
   - landing_predikalo1/scripts/fetch_meta_daily.py
   - .github/workflows/daily_meta_sync.yml
-  - landing_predikalo1/meta_kreativ_napi_riport.csv
+  - data/exports/meta_kreativ_napi_riport.csv
 related:
   - "[[meta-ads|Meta Ads]]"
   - "[[cac]]"

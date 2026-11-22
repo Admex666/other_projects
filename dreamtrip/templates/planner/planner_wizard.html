@@ -606,7 +606,16 @@
                         </div>
 
                         <label style="font-size: 11.5px; font-weight: 700; color: var(--text-secondary); display: block; margin-bottom: 4px;">
-                            Preferált indulási időpont:
+                            Kötelező indulási időablak (Hard constraint): <span style="font-weight: 500; opacity: 0.8;">(pl. 06:00 – 13:00)</span>
+                        </label>
+                        <div style="display: flex; align-items: center; gap: 6px; margin-bottom: 10px;">
+                            <input type="time" id="mod_out_time_min" class="form-control" style="padding: 5px 8px; font-size: 12px; border-radius: 8px; width: 105px;" onchange="Wizard.recalculateFlights()" value="00:00">
+                            <span style="font-size: 12px; color: var(--text-muted); font-weight: 700;">–</span>
+                            <input type="time" id="mod_out_time_max" class="form-control" style="padding: 5px 8px; font-size: 12px; border-radius: 8px; width: 105px;" onchange="Wizard.recalculateFlights()" value="23:59">
+                        </div>
+
+                        <label style="font-size: 11.5px; font-weight: 700; color: var(--text-secondary); display: block; margin-bottom: 4px;">
+                            Ideális indulási időpont (AHP cél):
                         </label>
                         <input type="time" id="mod_flight_out_time" class="form-control" style="padding: 6px 10px; font-size: 12.5px; border-radius: 8px; width: 100%; max-width: 140px;" onchange="Wizard.recalculateFlights()" value="10:00">
                     </div>
@@ -632,9 +641,66 @@
                         </div>
 
                         <label style="font-size: 11.5px; font-weight: 700; color: var(--text-secondary); display: block; margin-bottom: 4px;">
-                            Preferált indulási időpont:
+                            Kötelező hazaindulási időablak (Hard constraint): <span style="font-weight: 500; opacity: 0.8;">(pl. 16:00 – 23:00)</span>
+                        </label>
+                        <div style="display: flex; align-items: center; gap: 6px; margin-bottom: 10px;">
+                            <input type="time" id="mod_in_time_min" class="form-control" style="padding: 5px 8px; font-size: 12px; border-radius: 8px; width: 105px;" onchange="Wizard.recalculateFlights()" value="00:00">
+                            <span style="font-size: 12px; color: var(--text-muted); font-weight: 700;">–</span>
+                            <input type="time" id="mod_in_time_max" class="form-control" style="padding: 5px 8px; font-size: 12px; border-radius: 8px; width: 105px;" onchange="Wizard.recalculateFlights()" value="23:59">
+                        </div>
+
+                        <label style="font-size: 11.5px; font-weight: 700; color: var(--text-secondary); display: block; margin-bottom: 4px;">
+                            Ideális hazaindulási időpont (AHP cél):
                         </label>
                         <input type="time" id="mod_flight_in_time" class="form-control" style="padding: 6px 10px; font-size: 12.5px; border-radius: 8px; width: 100%; max-width: 140px;" onchange="Wizard.recalculateFlights()" value="18:00">
+                    </div>
+                </div>
+
+                <!-- JÁRAT AHP SÚLYOZÁS (PROMETHEE II) -->
+                <div style="background: var(--bg-surface-subtle); border: 1px solid var(--border-subtle); border-radius: 12px; padding: 14px;">
+                    <div style="font-size: 12.5px; font-weight: 800; color: var(--primary); margin-bottom: 10px; display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap;">
+                        <span style="display: flex; align-items: center; gap: 6px;">
+                            <span class="material-symbols-outlined" style="font-size: 16px;">tune</span>
+                            <span>Járat AHP Súlyozás (PROMETHEE II)</span>
+                        </span>
+                        <span style="font-size: 11px; font-weight: 600; color: var(--text-muted);">Automatikusan 100%-ra normalizálva</span>
+                    </div>
+                    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px;">
+                        <div>
+                            <div style="display: flex; justify-content: space-between; font-size: 11.5px; font-weight: 700; margin-bottom: 4px;">
+                                <span>Ár</span>
+                                <span id="mod_fw_price_val" style="color: var(--primary);">35%</span>
+                            </div>
+                            <input type="range" id="mod_fw_price" min="0" max="100" step="5" value="35" style="width: 100%;" oninput="Wizard.updateFlightWeightLabels()" onchange="Wizard.recalculateFlights()">
+                        </div>
+                        <div>
+                            <div style="display: flex; justify-content: space-between; font-size: 11.5px; font-weight: 700; margin-bottom: 4px;">
+                                <span>Menetidő</span>
+                                <span id="mod_fw_duration_val" style="color: var(--primary);">20%</span>
+                            </div>
+                            <input type="range" id="mod_fw_duration" min="0" max="100" step="5" value="20" style="width: 100%;" oninput="Wizard.updateFlightWeightLabels()" onchange="Wizard.recalculateFlights()">
+                        </div>
+                        <div>
+                            <div style="display: flex; justify-content: space-between; font-size: 11.5px; font-weight: 700; margin-bottom: 4px;">
+                                <span>Átszállás</span>
+                                <span id="mod_fw_stops_val" style="color: var(--primary);">15%</span>
+                            </div>
+                            <input type="range" id="mod_fw_stops" min="0" max="100" step="5" value="15" style="width: 100%;" oninput="Wizard.updateFlightWeightLabels()" onchange="Wizard.recalculateFlights()">
+                        </div>
+                        <div>
+                            <div style="display: flex; justify-content: space-between; font-size: 11.5px; font-weight: 700; margin-bottom: 4px;">
+                                <span>Indulási időpont</span>
+                                <span id="mod_fw_schedule_val" style="color: var(--primary);">20%</span>
+                            </div>
+                            <input type="range" id="mod_fw_schedule" min="0" max="100" step="5" value="20" style="width: 100%;" oninput="Wizard.updateFlightWeightLabels()" onchange="Wizard.recalculateFlights()">
+                        </div>
+                        <div>
+                            <div style="display: flex; justify-content: space-between; font-size: 11.5px; font-weight: 700; margin-bottom: 4px;">
+                                <span>Tartózkodás</span>
+                                <span id="mod_fw_stay_val" style="color: var(--primary);">10%</span>
+                            </div>
+                            <input type="range" id="mod_fw_stay" min="0" max="100" step="5" value="10" style="width: 100%;" oninput="Wizard.updateFlightWeightLabels()" onchange="Wizard.recalculateFlights()">
+                        </div>
                     </div>
                 </div>
 

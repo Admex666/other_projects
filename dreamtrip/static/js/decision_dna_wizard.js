@@ -19,6 +19,7 @@
                     dest_safety: false,
                     flight_dur: false,
                     flight_stops: false,
+                    flight_schedule: false,
                     stay_rating: false,
                     stay_filters: false
                 },
@@ -51,13 +52,24 @@
                 flight_ahp: {
                     price_vs_duration: 4,
                     price_vs_stops: 4,
-                    duration_vs_stops: 4
+                    price_vs_schedule: 4,
+                    duration_vs_stops: 4,
+                    duration_vs_schedule: 4,
+                    stops_vs_schedule: 4
                 },
                 flight_promethee: {
                     price: { type: 5, q: 5000, p: 35000, stepQ: 1000, stepP: 5000, unit: 'Ft' },
                     duration: { type: 5, q: 0.5, p: 3.0, stepQ: 0.25, stepP: 0.5, unit: 'óra' },
                     stops_saving_needed: 15000,
                     direct_only: false
+                },
+                flight_schedule: {
+                    preferred_out_time: '10:00',
+                    preferred_in_time: '18:00',
+                    out_time_min: '00:00',
+                    out_time_max: '23:59',
+                    in_time_min: '00:00',
+                    in_time_max: '23:59'
                 },
                 stay_ahp: {
                     price_vs_rating: 4,
@@ -81,7 +93,7 @@
                 },
                 active_criteria: {
                     dest: ['total_cost', 'weather', 'safety', 'experience'],
-                    flight: ['price', 'duration', 'stops'],
+                    flight: ['price', 'duration', 'stops', 'schedule'],
                     stay: ['price', 'rating', 'location', 'amenities']
                 },
                 criteria_confirmed: {
@@ -91,7 +103,7 @@
                 },
                 calculated_weights: {
                     dest: { total_cost: 25, weather: 25, safety: 25, experience: 25 },
-                    flight: { price: 40, duration: 35, stops: 25 },
+                    flight: { price: 35, duration: 25, stops: 20, schedule: 20 },
                     stay: { price: 35, rating: 30, location: 20, amenities: 15 }
                 }
             };
@@ -110,6 +122,7 @@
                         if (saved.dest_promethee) Object.assign(this.state.dest_promethee, saved.dest_promethee);
                         if (saved.flight_ahp) Object.assign(this.state.flight_ahp, saved.flight_ahp);
                         if (saved.flight_promethee) Object.assign(this.state.flight_promethee, saved.flight_promethee);
+                        if (saved.flight_schedule) Object.assign(this.state.flight_schedule, saved.flight_schedule);
                         if (saved.stay_ahp) Object.assign(this.state.stay_ahp, saved.stay_ahp);
                         if (saved.stay_promethee) Object.assign(this.state.stay_promethee, saved.stay_promethee);
                         if (saved.stay_filters) Object.assign(this.state.stay_filters, saved.stay_filters);
@@ -123,6 +136,12 @@
                 if (init.ahp_weights) Object.assign(this.state.calculated_weights.dest, init.ahp_weights);
                 if (init.flight_ahp_weights) Object.assign(this.state.calculated_weights.flight, init.flight_ahp_weights);
                 if (init.stay_ahp_weights) Object.assign(this.state.calculated_weights.stay, init.stay_ahp_weights);
+                if (init.preferred_out_time) this.state.flight_schedule.preferred_out_time = init.preferred_out_time;
+                if (init.preferred_in_time) this.state.flight_schedule.preferred_in_time = init.preferred_in_time;
+                if (init.out_time_min) this.state.flight_schedule.out_time_min = init.out_time_min;
+                if (init.out_time_max) this.state.flight_schedule.out_time_max = init.out_time_max;
+                if (init.in_time_min) this.state.flight_schedule.in_time_min = init.in_time_min;
+                if (init.in_time_max) this.state.flight_schedule.in_time_max = init.in_time_max;
                 if (init.hotel_min_stars !== undefined) this.state.stay_filters.hotel_min_stars = init.hotel_min_stars;
                 if (init.hotel_min_rating !== undefined) this.state.stay_filters.hotel_min_rating = init.hotel_min_rating;
                 if (init.breakfast !== undefined) this.state.stay_filters.breakfast = init.breakfast;
@@ -251,11 +270,27 @@
                     dest_promethee: this.state.dest_promethee,
                     flight_ahp: this.state.flight_ahp,
                     flight_promethee: this.state.flight_promethee,
+                    flight_schedule: this.state.flight_schedule,
                     stay_ahp: this.state.stay_ahp,
                     stay_promethee: this.state.stay_promethee,
                     stay_filters: this.state.stay_filters
                 }));
             } catch (e) { }
+        }
+
+        updateFlightScheduleField(field, value) {
+            if (!this.state.flight_schedule) {
+                this.state.flight_schedule = {
+                    preferred_out_time: '10:00',
+                    preferred_in_time: '18:00',
+                    out_time_min: '00:00',
+                    out_time_max: '23:59',
+                    in_time_min: '00:00',
+                    in_time_max: '23:59'
+                };
+            }
+            this.state.flight_schedule[field] = value || '';
+            this.persistState();
         }
 
         confirmCriteria(pillar) {
@@ -282,7 +317,7 @@
             if (!this.state.active_criteria) {
                 this.state.active_criteria = {
                     dest: ['total_cost', 'weather', 'safety', 'experience'],
-                    flight: ['price', 'duration', 'stops'],
+                    flight: ['price', 'duration', 'stops', 'schedule'],
                     stay: ['price', 'rating', 'location', 'amenities']
                 };
             }
@@ -310,6 +345,7 @@
                 flight_ahp_weights: this.state.calculated_weights.flight,
                 stay_ahp_weights: this.state.calculated_weights.stay,
                 promethee_params: this.state.flight_promethee,
+                flight_schedule: { ...this.state.flight_schedule },
                 dest_promethee: this.state.dest_promethee,
                 stay_promethee: this.state.stay_promethee,
                 stay: this.state.stay_filters
@@ -391,6 +427,7 @@
                 this.state.unlocked.flight_stops = true;
             } else if (groupKey === 'flight_stops') {
                 this.state.flight_promethee.direct_only = (chosenCard === 'B');
+                this.state.unlocked.flight_schedule = true;
             } else if (groupKey === 'stay_price') {
                 this.state.stay_promethee.price.type = typeNum;
                 this.state.unlocked.stay_rating = true;
@@ -620,7 +657,7 @@
                     '1/3. Célállomás Súlyok (Páros Összehasonlítás)',
                     '1/3. Célállomás Döntések (Költség, Klíma, Biztonság)',
                     '2/3. Repülőjárat Súlyok (Páros Összehasonlítás)',
-                    '2/3. Repülőjárat Döntések (Ár, Menetidő, Átszállás)',
+                    '2/3. Repülőjárat Döntések (Ár, Menetidő, Átszállás, Időpont)',
                     '3/3. Szállás Súlyok (Páros Összehasonlítás)',
                     '3/3. Szállás Döntések (Ár, Értékelés, Elhelyezkedés)',
                     'Profil Összefoglaló'

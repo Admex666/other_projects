@@ -53,11 +53,6 @@
           <button class="icon-btn-header" id="theme-toggle-btn" title="Téma váltása">
             <span class="material-symbols-outlined" id="theme-icon" style="font-size:18px;">dark_mode</span>
           </button>
-
-          <!-- Teszt üzemmód gomb -->
-          <button class="icon-btn-header" id="test-mode-toggle-btn" title="Teszt üzemmód és GPS szimulátor" style="display: none;">
-            <span class="material-symbols-outlined" style="font-size:18px;">science</span>
-          </button>
         </div>
       </header>
 
@@ -72,7 +67,7 @@
             <div class="tours-header-wrap">
               <div class="tours-eyebrow">Kitérő Séták</div>
               <h1 class="tours-title">Válassz élményt és indulj útnak</h1>
-              <p class="tours-subtitle">Önvezetett városi történetek és élő GPS-es terepteszt a saját környékeden</p>
+              <p class="tours-subtitle">Önvezetett városi történetek Budapest rejtett helyszínein</p>
             </div>
 
             <!-- Dinamikusan betöltött sétakatalógus (tours/index.json) -->
@@ -143,21 +138,6 @@
             <!-- Térkép Konténer -->
             <div id="map-container"></div>
 
-            <!-- Lebegő Megálló-kijelölő Banner (Helyi Terepteszthez) -->
-            <div class="map-picker-banner" id="map-picker-banner" style="display: none;">
-              <div class="map-picker-text" id="map-picker-text">
-                📍 Bökj a térképre az 1. megálló lerakásához! (0 kijelölve)
-              </div>
-              <div class="map-picker-actions">
-                <button class="picker-btn primary" id="btn-save-picked-route" disabled>
-                  ✅ Mentés & Teszt Indítása
-                </button>
-                <button class="picker-btn cancel" id="btn-cancel-picked-route">
-                  ❌ Mégse
-                </button>
-              </div>
-            </div>
-
             <!-- Lebegő Térkép Vezérlők -->
             <div class="map-floating-controls">
               <button class="floating-btn" id="btn-recenter-gps" title="Saját GPS helyzet központosítása">
@@ -165,9 +145,6 @@
               </button>
               <button class="floating-btn" id="btn-wakelock" title="Képernyő ébrentartása séta közben">
                 <span class="material-symbols-outlined" id="wakelock-icon" style="font-size:20px;">screen_lock_portrait</span>
-              </button>
-              <button class="floating-btn" id="btn-open-test" title="GPS szimulátor teszt panel" style="display: none;">
-                <span class="material-symbols-outlined" style="font-size:20px;">tune</span>
               </button>
             </div>
 
@@ -205,6 +182,14 @@
                   <span class="material-symbols-outlined" style="font-size:16px;">lock_open</span>
                 </button>
               </div>
+
+              <!-- Diszkrét SOS Manuális feloldás (árnyékolt bérházak vagy GPS pontatlanság esetén) -->
+              <div class="hud-manual-unlock-wrap">
+                <button type="button" class="btn-manual-unlock-link" id="hud-btn-manual-unlock">
+                  <span class="material-symbols-outlined" style="font-size:14px;">pin_drop</span>
+                  <span>Itt vagyok a megállónál (Manuális feloldás)</span>
+                </button>
+              </div>
             </div>
 
           </div>
@@ -240,7 +225,7 @@
               <div class="audio-header-tabs">
                 <button class="audio-tab-btn active" id="tab-audio-hook">
                   <span class="material-symbols-outlined" style="font-size:14px;">bolt</span>
-                  Audio Hook (20mp)
+                  Rövid kedvcsináló
                 </button>
                 <button class="audio-tab-btn" id="tab-audio-story">
                   <span class="material-symbols-outlined" style="font-size:14px;">headphones</span>
@@ -319,6 +304,10 @@
               <button class="btn-inspect" id="btn-back-to-map">
                 <span class="material-symbols-outlined" style="font-size:16px;">map</span>
                 <span>Vissza a térképhez</span>
+              </button>
+              <button type="button" class="btn-manual-unlock-link" id="story-btn-manual-unlock" style="margin-top:4px;">
+                <span class="material-symbols-outlined" style="font-size:14px;">pin_drop</span>
+                <span>Itt vagyok a megállónál (Manuális feloldás)</span>
               </button>
             </div>
 
@@ -497,72 +486,6 @@
         <span class="toast-text" id="toast-text">Értesítés szövege</span>
       </div>
 
-      <!-- TESZT ÜZEMMÓD DRAWER & SZIMULÁTOR -->
-      <div class="test-panel-overlay" id="test-panel-overlay">
-        <div class="test-panel-sheet">
-          <div class="test-header">
-            <div class="test-title">
-              <span class="material-symbols-outlined">science</span>
-              <span>Kitérő GPS Szimulátor & Teszt Mód</span>
-            </div>
-            <button class="icon-btn-header" id="btn-close-test" style="border:none;">
-              <span class="material-symbols-outlined" style="font-size:20px;">close</span>
-            </button>
-          </div>
-
-          <p style="font-size:12px; color:var(--text-dim);">
-            Kattints bármelyik megállóra a virtuális GPS pozíció 10 méteres körzetbe teleportálásához és a Geofence beérés teszteléséhez!
-          </p>
-
-          <div class="test-grid-buttons" id="test-stops-grid">
-            <!-- 9 teleport gomb -->
-          </div>
-
-          <div class="test-row-actions">
-            <button class="test-btn primary" id="test-btn-next">
-              <span class="material-symbols-outlined" style="font-size:16px;">fast_forward</span>
-              <span>Következő (+1)</span>
-            </button>
-            <button class="test-btn" id="test-btn-unlock-all">
-              <span class="material-symbols-outlined" style="font-size:16px;">done_all</span>
-              <span>Mindet Felold (9/9)</span>
-            </button>
-          </div>
-
-          <div class="test-row-actions">
-            <button class="test-btn" id="test-btn-real-gps">
-              <span class="material-symbols-outlined" style="font-size:16px;">gps_fixed</span>
-              <span>Valós GPS visszaállítása</span>
-            </button>
-            <button class="test-btn" id="test-btn-reset-data">
-              <span class="material-symbols-outlined" style="font-size:16px;">restart_alt</span>
-              <span>Nullázás</span>
-            </button>
-          </div>
-
-          <!-- ÉLŐ TEREPTESZT A SAJÁT KÖRNYÉKEDEN -->
-          <div class="field-test-section">
-            <div class="field-test-heading">📍 Élő Terepteszt a Saját Környékeden</div>
-            <p class="field-test-desc">
-              Jelölj ki megállókat a saját utcádban, sétálj el hozzájuk élőben a telefonoddal, és teszteld a 35m-es geofence hang-aktiválást!
-            </p>
-            <button class="test-btn primary" id="test-btn-pick-map" style="width:100%;">
-              <span>🗺️ Megállók kijelölése a térképen</span>
-            </button>
-            <button class="test-btn" id="test-btn-around-me" style="width:100%;">
-              <span>⚡ 3 megálló automatikus lerakása körém (~50m-enként)</span>
-            </button>
-            <button class="test-btn" id="test-btn-restore-original" style="width:100%;">
-              <span>🔄 Eredeti Kisföldalatti útvonal visszaállítása</span>
-            </button>
-          </div>
-
-          <div style="background:var(--card-elevated); padding:8px 10px; border-radius:8px; font-size:11px; font-family:monospace; color:var(--text-dim);" id="test-telemetry-dump">
-            GPS: Kész | Cél: 1. Megálló | Geofence: 35m
-          </div>
-        </div>
-      </div>
-
       <!-- SOFT PAYWALL MODAL (2–9. MEGÁLLÓK FELOLDÁSA) -->
       <div class="paywall-modal-overlay" id="paywall-modal-overlay">
         <div class="paywall-modal-sheet">
@@ -578,14 +501,52 @@
 
           <div class="paywall-hero-box">
             <h2 class="paywall-title">Tetszett az 1. megálló?</h2>
+            <div class="paywall-forever-pill">
+              <span class="material-symbols-outlined" style="font-size:15px;">all_inclusive</span>
+              <span>EGYSZERI DÍJ • ÖRÖK HOZZÁFÉRÉS • NINCS ELŐFIZETÉS</span>
+            </div>
             <p class="paywall-subtitle">
-              Nyisd fel a maradék <strong>8 megállót és 24 titkot</strong> —
-              <span class="paywall-price-highlight">3 990 Ft</span>
-              <span class="paywall-price-note">(egyszeri díj, örök hozzáférés)</span>
+              Nyisd fel a teljes sétát (<strong>mind a 9 megálló és 24 rejtett történet</strong>) mindössze
+              <span class="paywall-price-highlight">3 990 Ft</span>-ért!
             </p>
             <div class="paywall-perks">
               <span><span class="material-symbols-outlined">headphones</span> 8 további hangos fejezet</span>
-              <span><span class="material-symbols-outlined">verified</span> Offline térkép & örök elérés</span>
+              <span><span class="material-symbols-outlined">verified</span> Örök hozzáférés, bármikor újrajárható</span>
+            </div>
+
+            <!-- Összehasonlító táblázat: Idegenvezetős séta vs. VitaSteps Kitérő -->
+            <div class="paywall-compare-wrap">
+              <table class="paywall-compare-table">
+                <thead>
+                  <tr>
+                    <th></th>
+                    <th class="col-trad">Idegenvezetős</th>
+                    <th class="col-kitero">VitaSteps Kitérő</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <td class="col-label">Ár</td>
+                    <td class="col-trad">6–9 000 Ft / fő</td>
+                    <td class="col-kitero"><strong>3 990 Ft (egyszeri)</strong></td>
+                  </tr>
+                  <tr>
+                    <td class="col-label">Tempó</td>
+                    <td class="col-trad">Fix időpont, rohanás</td>
+                    <td class="col-kitero"><strong>Bármikor, saját tempó</strong></td>
+                  </tr>
+                  <tr>
+                    <td class="col-label">Hozzáférés</td>
+                    <td class="col-trad">Csak 1 alkalom</td>
+                    <td class="col-kitero"><strong>Örök hozzáférés</strong></td>
+                  </tr>
+                  <tr>
+                    <td class="col-label">Szünet</td>
+                    <td class="col-trad">Nem állhatsz meg</td>
+                    <td class="col-kitero"><strong>Bármikor kávézhatsz</strong></td>
+                  </tr>
+                </tbody>
+              </table>
             </div>
           </div>
 
@@ -625,6 +586,61 @@
           </button>
         </div>
       </div>
+
+      <!-- GUEST WELCOME ONBOARDING OVERLAY -->
+      <div class="guest-welcome-overlay" id="guest-welcome-overlay" style="display: none;">
+        <div class="guest-welcome-sheet">
+          <div class="guest-welcome-badge">
+            <span class="material-symbols-outlined">explore</span>
+            <span>VitaSteps Kitérő Élmény</span>
+          </div>
+
+          <h2 class="guest-welcome-title">Üdv a VitaSteps Kitérőben!</h2>
+          <p class="guest-welcome-desc">
+            Fedezd fel Budapest rejtett történeteit a saját tempódban, interaktív térképpel és hangos történetmeséléssel.
+          </p>
+
+          <div class="guest-welcome-highlights">
+            <div class="guest-highlight-item">
+              <span class="material-symbols-outlined">headphones</span>
+              <span>Hangos narráció &amp; rejtett helyszíni történetek</span>
+            </div>
+            <div class="guest-highlight-item">
+              <span class="material-symbols-outlined">pin_drop</span>
+              <span>A történetek automatikusan megnyílnak, ahogy odaérsz</span>
+            </div>
+          </div>
+
+          <div class="guest-welcome-actions">
+            <button class="btn-inspect primary guest-preview-btn" id="btn-guest-preview-walk">
+              <span class="material-symbols-outlined" style="font-size:18px;">play_circle</span>
+              <span>Nézd meg, hogyan néz ki egy séta</span>
+            </button>
+
+            <button type="button" class="btn-guest-login-link" id="btn-guest-login">
+              Már van fiókom / Belépés
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- iOS Add to Homescreen (A2HS) Banner -->
+      <aside class="ios-a2hs-banner" id="ios-a2hs-banner" style="display: none;" aria-label="Telepítési javaslat">
+        <div class="ios-a2hs-content">
+          <div class="ios-a2hs-icon">
+            <span class="material-symbols-outlined">install_mobile</span>
+          </div>
+          <div class="ios-a2hs-text">
+            <div class="ios-a2hs-title">Használd teljes képernyős élményként!</div>
+            <div class="ios-a2hs-desc">
+              Érintsd meg a <span class="ios-share-glyph"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"></path><polyline points="16 6 12 2 8 6"></polyline><line x1="12" y1="2" x2="12" y2="15"></line></svg></span> <strong>Megosztás</strong> gombot, majd válaszd a <strong>„Főképernyőhöz adás”</strong> lehetőséget.
+            </div>
+          </div>
+          <button type="button" class="ios-a2hs-close" id="btn-close-ios-a2hs" aria-label="Értesítés bezárása">
+            <span class="material-symbols-outlined" style="font-size:18px;">close</span>
+          </button>
+        </div>
+      </aside>
 
     </div>
   </div>

@@ -116,11 +116,14 @@
         'safety:experience': 'safety_vs_experience'
     };
 
-    const flightKeys = ['price', 'duration', 'stops'];
+    const flightKeys = ['price', 'duration', 'stops', 'schedule'];
     const flightPairMap = {
         'price:duration': 'price_vs_duration',
         'price:stops': 'price_vs_stops',
-        'duration:stops': 'duration_vs_stops'
+        'price:schedule': 'price_vs_schedule',
+        'duration:stops': 'duration_vs_stops',
+        'duration:schedule': 'duration_vs_schedule',
+        'stops:schedule': 'stops_vs_schedule'
     };
 
     const stayKeys = ['price', 'rating', 'location', 'amenities'];

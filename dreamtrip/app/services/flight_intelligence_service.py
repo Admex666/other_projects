@@ -128,10 +128,19 @@ class FlightIntelligenceService:
         # Weights
         weights = ahp_weights or {"total_price_huf": 40.0, "total_duration_h": 35.0, "stops": 25.0}
 
+        from app.services.price_prediction_service import price_prediction_service
+
         ranked_flights = PrometheeEngine.rank_alternatives(
             alternatives=filtered_candidates,
             criteria_configs=criteria_configs,
             criteria_weights=weights
         )
 
-        return ranked_flights[:limit]
+        final_flights = ranked_flights[:limit]
+        if hasattr(price_prediction_service, "enrich_flights_batch"):
+            price_prediction_service.enrich_flights_batch(final_flights)
+        else:
+            for fl in final_flights:
+                price_prediction_service.enrich_flight_with_prediction(fl)
+
+        return final_flights

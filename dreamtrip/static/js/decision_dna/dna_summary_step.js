@@ -47,6 +47,7 @@
                             <div style="display: flex; justify-content: space-between; font-size: 12.5px;"><span>Repjegy Ár:</span><strong style="font-family:var(--font-mono); color:var(--primary);">${wFlight.price}%</strong></div>
                             <div style="display: flex; justify-content: space-between; font-size: 12.5px;"><span>Menetidő:</span><strong style="font-family:var(--font-mono); color:var(--primary);">${wFlight.duration}%</strong></div>
                             <div style="display: flex; justify-content: space-between; font-size: 12.5px;"><span>Átszállásszám:</span><strong style="font-family:var(--font-mono); color:var(--primary);">${wFlight.stops}%</strong></div>
+                            <div style="display: flex; justify-content: space-between; font-size: 12.5px;"><span>Indulási Időpont:</span><strong style="font-family:var(--font-mono); color:var(--primary);">${wFlight.schedule || 0}%</strong></div>
                         </div>
                     </div>
 

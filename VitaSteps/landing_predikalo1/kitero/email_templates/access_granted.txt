@@ -1,0 +1,16 @@
+Szia {{first_name}}!
+
+Köszönjük a vásárlásodat! A fizetésed sikeresen beérkezett, így a(z) {{tour_name}} séta mostantól teljes egészében, korlátlanul nyitva áll előtted.
+
+A séta elindításához kattints az alábbi linkre:
+{{access_url}}
+
+A séta bármikor elérhető erről a linkről, vagy a vásárláskor megadott e-mail címeddel: {{email}}.
+
+A vásárlásodról kiállított elektronikus számlát külön e-mailben küldtük el a Számlázz.hu rendszerén keresztül.
+
+Jó barangolást és felejthetetlen felfedezéseket kívánunk!
+
+A VitaSteps Kitérő csapata
+vitastepsss.vercel.app
+vitasteps.team@gmail.com

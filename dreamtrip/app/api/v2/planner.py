@@ -112,6 +112,11 @@ class PlannerFlightSearchRequest(BaseModel):
     preferred_in_days: Optional[List[int]] = None
     preferred_out_time: Optional[str] = None
     preferred_in_time: Optional[str] = None
+    out_time_min: Optional[str] = None
+    out_time_max: Optional[str] = None
+    in_time_min: Optional[str] = None
+    in_time_max: Optional[str] = None
+    flight_weights: Optional[Dict[str, float]] = None
     dummy_mode: Optional[bool] = False
 
 class PlannerStaySearchRequest(BaseModel):
@@ -241,7 +246,12 @@ async def api_planner_search_flights(req: PlannerFlightSearchRequest, request: R
             preferred_out_days=req.preferred_out_days,
             preferred_in_days=req.preferred_in_days,
             preferred_out_time=req.preferred_out_time,
-            preferred_in_time=req.preferred_in_time
+            preferred_in_time=req.preferred_in_time,
+            out_time_min=req.out_time_min,
+            out_time_max=req.out_time_max,
+            in_time_min=req.in_time_min,
+            in_time_max=req.in_time_max,
+            flight_weights=req.flight_weights
         )
 
         return JSONResponse({"status": "ok", "count": len(flights), "flights": flights})

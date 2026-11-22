@@ -1,5 +1,5 @@
-const CACHE_NAME = 'kitero-pwa-v8';
-const AUDIO_CACHE = 'kitero-audio-v8';
+const CACHE_NAME = 'kitero-pwa-v10';
+const AUDIO_CACHE = 'kitero-audio-v10';
 const pendingAudioCaches = new Set();
 const ASSETS_TO_CACHE = [
   './',
@@ -11,14 +11,12 @@ const ASSETS_TO_CACHE = [
   './js/audio.js',
   './js/map.js',
   './js/gps.js',
-  './js/test-lab.js',
   './js/tour-catalog.js',
   './js/tracking.js',
   './js/paywall.js',
   './js/auth.js',
   './tours/index.json',
   './tours/m1.json',
-  './tours/test.json',
   './manifest.json',
   './assets/icon-192.png',
   './assets/icon-512.png',
@@ -32,21 +30,29 @@ const ASSETS_TO_CACHE = [
   './assets/pois/poi_7.jpg',
   './assets/pois/poi_8.jpg',
   './assets/pois/poi_9.jpg',
+  './audio/poi_1_hook.mp3',
+  './audio/poi_1_story.mp3',
+  'https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&display=swap',
+  'https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200',
   'https://unpkg.com/leaflet@1.9.4/dist/leaflet.css',
   'https://unpkg.com/leaflet@1.9.4/dist/leaflet.js'
 ];
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
-    caches.open(CACHE_NAME).then(async (cache) => {
+    (async () => {
+      const appCache = await caches.open(CACHE_NAME);
+      const audioCache = await caches.open(AUDIO_CACHE);
+
       for (const url of ASSETS_TO_CACHE) {
         try {
-          await cache.add(url);
+          const targetCache = url.includes('/audio/') ? audioCache : appCache;
+          await targetCache.add(url);
         } catch (err) {
           console.warn(`[SW] Pre-caching failed for ${url}:`, err);
         }
       }
-    })
+    })()
   );
   self.skipWaiting();
 });

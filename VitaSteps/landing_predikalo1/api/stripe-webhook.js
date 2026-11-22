@@ -3,6 +3,9 @@ const { createClient } = require('@supabase/supabase-js');
 const nodemailer = require('nodemailer');
 const fs = require('fs');
 const path = require('path');
+const crypto = require('crypto');
+require('dotenv').config({ path: path.resolve(__dirname, '../.env') });
+require('dotenv').config();
 const campaigns = require('../config/campaigns.json');
 
 function parseDistanceKm(dist) {
@@ -33,13 +36,19 @@ module.exports = async (req, res) => {
 
     try {
         let rawBody = req.body;
-        if (typeof req.body !== 'string' && !Buffer.isBuffer(req.body)) {
-            rawBody = JSON.stringify(req.body);
+        if (rawBody === undefined || rawBody === null) {
+            const chunks = [];
+            for await (const chunk of req) {
+                chunks.push(typeof chunk === 'string' ? Buffer.from(chunk) : chunk);
+            }
+            rawBody = Buffer.concat(chunks);
+        } else if (typeof rawBody !== 'string' && !Buffer.isBuffer(rawBody)) {
+            rawBody = Buffer.from(JSON.stringify(rawBody));
         }
 
         // Detect test mode by peeking at raw body before signature verification
         // (livemode:false appears in the event JSON for test events)
-        const rawBodyStr = Buffer.isBuffer(rawBody) ? rawBody.toString('utf8') : rawBody;
+        const rawBodyStr = Buffer.isBuffer(rawBody) ? rawBody.toString('utf8') : String(rawBody);
         const isTestEvent = rawBodyStr.includes('"livemode":false') || rawBodyStr.includes('IsTest":"true');
 
         const stripeKey = isTestEvent
@@ -55,7 +64,7 @@ module.exports = async (req, res) => {
         if (webhookSecret && sig) {
             event = stripe.webhooks.constructEvent(rawBody, sig, webhookSecret);
         } else {
-            event = typeof req.body === 'string' ? JSON.parse(req.body) : req.body;
+            event = JSON.parse(rawBodyStr);
         }
     } catch (err) {
         console.error('Webhook signature verification failed:', err.message);
@@ -69,7 +78,253 @@ module.exports = async (req, res) => {
         const metadata = session.metadata || {};
         console.log('Session metadata:', metadata);
 
-        // ── PARSE METADATA (new multi-medal format) ────────────────────────
+        const isKiteroCheckout = Boolean(
+            metadata.tour_id ||
+            metadata.access_token ||
+            (metadata.campaign && String(metadata.campaign).toLowerCase().includes('kitero')) ||
+            (metadata.product_type === 'kitero')
+        );
+
+        if (isKiteroCheckout) {
+            console.log('Detected VitaSteps Kitérő checkout. Processing entitlement, access email & invoice...');
+            const kiteroEmail = (
+                session.customer_details?.email ||
+                session.customer_email ||
+                metadata.email ||
+                metadata.Email ||
+                ''
+            ).trim().toLowerCase();
+
+            const tourId = (metadata.tour_id || 'm1').trim();
+            const tourTitle = metadata.tour_title || (tourId === 'm1' ? 'A Kisföldalatti Nyomában' : tourId);
+            const isTestTx = (metadata.is_test === 'true' || metadata.IsTest === 'true' || session.livemode === false);
+            const totalPaidHuf = session.amount_total ? Math.round(session.amount_total / 100) : 3990;
+            const customerName = (session.customer_details?.name || metadata.name || metadata.Name || 'Túrázó').trim();
+            const firstName = customerName.split(/\s+/)[0] || 'Túrázó';
+            const billingAddress = metadata.Szamlazasi_cim || metadata.Számlázási_cím || metadata.billing_address || '';
+
+            try {
+                const supabase = createClient(
+                    process.env.SUPABASE_URL || 'https://ncsathcqpvlrygkphced.supabase.co',
+                    process.env.SUPABASE_SERVICE_ROLE_KEY
+                );
+
+                // 1. SUPABASE ENTITLEMENT CHECK & UPSERT
+                const { data: existingEnt } = await supabase
+                    .from('kitero_entitlements')
+                    .select('*')
+                    .eq('stripe_session_id', session.id)
+                    .maybeSingle();
+
+                let accessToken = existingEnt?.access_token || metadata.access_token || `kt_${crypto.randomBytes(24).toString('hex')}`;
+                let wasAlreadyPaid = existingEnt?.status === 'paid';
+
+                if (existingEnt) {
+                    if (!wasAlreadyPaid) {
+                        await supabase
+                            .from('kitero_entitlements')
+                            .update({
+                                status: 'paid',
+                                amount_huf: totalPaidHuf
+                            })
+                            .eq('id', existingEnt.id);
+                    }
+                } else {
+                    const { error: insErr } = await supabase
+                        .from('kitero_entitlements')
+                        .insert({
+                            email: kiteroEmail,
+                            tour_id: tourId,
+                            access_token: accessToken,
+                            stripe_session_id: session.id,
+                            amount_huf: totalPaidHuf,
+                            status: 'paid',
+                            is_test: isTestTx,
+                            tos_accepted_at: new Date().toISOString()
+                        });
+                    if (insErr) {
+                        console.error('Supabase kitero_entitlements insert error:', insErr);
+                    }
+                }
+
+                // 1b. Log purchase_completed event if not yet paid
+                if (!wasAlreadyPaid) {
+                    const sessionIdParam = metadata.session_id || session.id;
+                    await supabase
+                        .from('kitero_events')
+                        .insert({
+                            session_id: sessionIdParam ? String(sessionIdParam) : null,
+                            tour_id: tourId,
+                            event_type: 'purchase_completed',
+                            email: kiteroEmail || null,
+                            is_test: isTestTx,
+                            metadata: {
+                                stripe_session_id: session.id,
+                                amount_huf: totalPaidHuf,
+                                source: 'stripe_webhook'
+                            }
+                        });
+                }
+
+                // 2. SZÁMLÁZZ.HU INVOICE FOR KITÉRŐ
+                console.log('Generating Számlázz.hu invoice for Kitérő...');
+                const rawSzamlaKey = isTestTx
+                    ? process.env.SZAMLAZZ_TEST_KEY
+                    : (process.env.SZAMLAZZ_PROD_KEY || process.env.SZAMLAZZ_AGENT_KEY);
+                const szamlaKey = rawSzamlaKey ? rawSzamlaKey.toString().trim() : '';
+
+                if (szamlaKey) {
+                    let zip = '1000';
+                    let city = 'Budapest';
+                    let street = billingAddress || 'Külföld';
+
+                    const addrMatch = (billingAddress || '').match(/^(\d{4})[,\s]+([A-Za-záéíóöőúüűÁÉÍÓÖŐÚÜŰ\s\-]+?)[,\s]+(.*)$/);
+                    if (addrMatch) {
+                        zip = addrMatch[1];
+                        city = addrMatch[2].trim ? addrMatch[2].trim() : addrMatch[2];
+                        street = addrMatch[3];
+                    }
+
+                    const today = new Date().toISOString().split('T')[0];
+                    const itemMegnevezes = `VitaSteps Kitérő – ${tourTitle}`;
+
+                    const xml = `<?xml version="1.0" encoding="UTF-8"?>
+<xmlszamla xmlns="http://www.szamlazz.hu/xmlszamla" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://www.szamlazz.hu/xmlszamla https://www.szamlazz.hu/szamla/docs/xmlszamla.xsd">
+  <beallitasok>
+    <szamlaagentkulcs>${szamlaKey}</szamlaagentkulcs>
+    <eszamla>true</eszamla>
+    <szamlaLetoltes>false</szamlaLetoltes>
+    <valaszVerzio>2</valaszVerzio>
+  </beallitasok>
+  <fejlec>
+    <keltDatum>${today}</keltDatum>
+    <teljesitesDatum>${today}</teljesitesDatum>
+    <fizetesiHataridoDatum>${today}</fizetesiHataridoDatum>
+    <fizmod>Bankkártya</fizmod>
+    <penznem>HUF</penznem>
+    <szamlaNyelve>hu</szamlaNyelve>
+    <megjegyzes>Biztonságos Stripe kártyás fizetés (VitaSteps Kitérő).</megjegyzes>
+    <arfolyamBank>MNB</arfolyamBank>
+    <arfolyam>1.0</arfolyam>
+    <fizetve>true</fizetve>
+  </fejlec>
+  <elado>
+    <bank>OTP Bank</bank>
+    <bankszamlaszam>11773004-00000000-00000000</bankszamlaszam>
+  </elado>
+  <vevo>
+    <nev>${customerName}</nev>
+    <irsz>${zip}</irsz>
+    <telepules>${city}</telepules>
+    <cim>${street}</cim>
+    <email>${kiteroEmail}</email>
+    <sendEmail>true</sendEmail>
+  </vevo>
+  <tetelek>
+    <tetel>
+      <megnevezes>${itemMegnevezes}</megnevezes>
+      <mennyiseg>1.0</mennyiseg>
+      <mennyisegiEgyseg>db</mennyisegiEgyseg>
+      <nettoEgysegar>${totalPaidHuf}</nettoEgysegar>
+      <afakulcs>AAM</afakulcs>
+      <nettoErtek>${totalPaidHuf}</nettoErtek>
+      <afaErtek>0</afaErtek>
+      <bruttoErtek>${totalPaidHuf}</bruttoErtek>
+    </tetel>
+  </tetelek>
+</xmlszamla>`;
+
+                    const endpoint = 'https://www.szamlazz.hu/szamla/';
+                    const boundary = '----WebKitFormBoundary' + Math.random().toString(36).substring(2);
+                    const bodyParts = [
+                        `--${boundary}`,
+                        'Content-Disposition: form-data; name="action-xmlagentxmlfile"; filename="invoice.xml"',
+                        'Content-Type: text/xml',
+                        '',
+                        xml,
+                        `--${boundary}--`,
+                        ''
+                    ];
+
+                    const szResponse = await fetch(endpoint, {
+                        method: 'POST',
+                        headers: { 'Content-Type': `multipart/form-data; boundary=${boundary}` },
+                        body: bodyParts.join('\r\n')
+                    });
+
+                    const resText = await szResponse.text();
+                    console.log('Kitérő Számlázz.hu response status:', szResponse.status);
+                    if (resText.includes('<sikeres>true</sikeres>')) {
+                        console.log('Kitérő Számlázz.hu invoice generated successfully.');
+                    } else {
+                        console.error('Kitérő Számlázz.hu error:', resText);
+                    }
+                } else {
+                    console.warn('Számlázz.hu credentials not set, skipping Kitérő invoice.');
+                }
+
+                // 3. SEND ACCESS EMAIL (Kitérő HTML template)
+                const smtpPassword = process.env.SMTP_PASSWORD;
+                if (smtpPassword && kiteroEmail) {
+                    console.log('Sending Kitérő access email to:', kiteroEmail);
+                    const transporter = nodemailer.createTransport({
+                        host: 'smtp.gmail.com',
+                        port: 465,
+                        secure: true,
+                        auth: {
+                            user: 'vitasteps.team@gmail.com',
+                            pass: smtpPassword
+                        }
+                    });
+
+                    const appBaseUrl = process.env.NEXT_PUBLIC_APP_URL || process.env.APP_URL || 'https://vitastepsss.vercel.app';
+                    const accessUrl = `${appBaseUrl}/app/?tour=${encodeURIComponent(tourId)}&access_token=${encodeURIComponent(accessToken)}`;
+
+                    let tplHtmlPath = path.resolve(__dirname, '../kitero/email_templates/access_granted.html');
+                    if (!fs.existsSync(tplHtmlPath)) {
+                        tplHtmlPath = path.resolve(__dirname, '../email_templates/access_granted.html');
+                    }
+                    let tplTxtPath = path.resolve(__dirname, '../kitero/email_templates/access_granted.txt');
+                    if (!fs.existsSync(tplTxtPath)) {
+                        tplTxtPath = path.resolve(__dirname, '../email_templates/access_granted.txt');
+                    }
+
+                    let htmlBody = fs.existsSync(tplHtmlPath) ? fs.readFileSync(tplHtmlPath, 'utf8') : '';
+                    let txtBody = fs.existsSync(tplTxtPath) ? fs.readFileSync(tplTxtPath, 'utf8') : '';
+
+                    htmlBody = htmlBody
+                        .replace(/\{\{first_name\}\}/g, firstName)
+                        .replace(/\{\{tour_name\}\}/g, tourTitle)
+                        .replace(/\{\{access_url\}\}/g, accessUrl)
+                        .replace(/\{\{email\}\}/g, kiteroEmail);
+
+                    txtBody = txtBody
+                        .replace(/\{\{first_name\}\}/g, firstName)
+                        .replace(/\{\{tour_name\}\}/g, tourTitle)
+                        .replace(/\{\{access_url\}\}/g, accessUrl)
+                        .replace(/\{\{email\}\}/g, kiteroEmail);
+
+                    await transporter.sendMail({
+                        from: '"VitaSteps Kitérő" <vitasteps.team@gmail.com>',
+                        to: kiteroEmail,
+                        subject: `🗝️ Hozzáférés a sétádhoz: ${tourTitle} – VitaSteps Kitérő`,
+                        text: txtBody,
+                        html: htmlBody
+                    });
+                    console.log('Kitérő access email sent successfully.');
+                } else {
+                    console.warn('SMTP_PASSWORD or email missing, skipping Kitérő access email.');
+                }
+
+                return res.status(200).json({ received: true, type: 'kitero_processed' });
+
+            } catch (kErr) {
+                console.error('Error processing Kitérő webhook session:', kErr);
+                return res.status(500).send(`Kitérő Webhook Error: ${kErr.message}`);
+            }
+        }
+
+        // ── PARSE METADATA (core VitaSteps medals format) ──────────────────
         const email = (metadata.Email || '').trim().toLowerCase();
         const phone = metadata.Telefon || '';
         const billingAddress = metadata.Szamlazasi_cim || metadata.Számlázási_cím || '';
@@ -557,4 +812,10 @@ ${invoiceItems}
     }
 
     res.status(200).json({ received: true });
+};
+
+module.exports.config = {
+    api: {
+        bodyParser: false
+    }
 };

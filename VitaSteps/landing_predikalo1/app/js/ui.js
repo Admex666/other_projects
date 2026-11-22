@@ -6,7 +6,7 @@ import { state, THEME_KEY, GEOFENCE_RADIUS_METERS, saveProgress, resetAllProgres
 import { stopAudio, hideGlobalPlayer, resetAudioProgress } from './audio.js';
 import { updateMapTileTheme, renderMapStopMarkers, centerMapOnActive, selectStop } from './map.js';
 import { calculateDistance, formatDistance } from './gps.js';
-import { isStopLocked, openPaywallModal } from './paywall.js';
+import { isStopLocked, openPaywallModal, isTourUnlocked } from './paywall.js';
 import { trackKiteroEvent } from './tracking.js';
 
 let toastTimer = null;
@@ -59,6 +59,18 @@ export function setTheme(theme) {
 }
 
 export function showScreen(screenId) {
+  // Vendég előnézeti korlátozás: ha a vendég már látta az 1. megállót, nem engedjük el a screen-story-ról más képernyőre,
+  // kivéve a screen-profile-t (hogy bejelentkezhessen / fiókot válthasson).
+  if (
+    state.guestPreviewSeenStop1 &&
+    !isTourUnlocked() &&
+    screenId !== 'screen-story' &&
+    screenId !== 'screen-profile'
+  ) {
+    openPaywallModal('guest_preview_gate');
+    return;
+  }
+
   document.querySelectorAll('.screen-pane').forEach((p) => p.classList.remove('active'));
   const target = document.getElementById(screenId);
   if (target) {
@@ -115,7 +127,7 @@ export function renderBriefScreen() {
   if (titleEl) titleEl.textContent = state.tourData.title;
   if (subEl) subEl.textContent = state.tourData.subtitle;
   if (headerTitle) {
-    headerTitle.textContent = state.tourData.short_title || (state.tourData.is_custom_test ? 'Terepteszt' : 'Kisföldalatti');
+    headerTitle.textContent = state.tourData.short_title || 'Kisföldalatti';
   }
   if (secretsCount) secretsCount.textContent = `${state.tourData.pois.length} Titok`;
   if (distEl && state.tourData.distance) distEl.textContent = state.tourData.distance;
@@ -191,6 +203,11 @@ export function updateHUD() {
   const btnOpenStory = document.getElementById('hud-btn-open-story');
   if (btnOpenStory) {
     btnOpenStory.onclick = () => showScreen('screen-story');
+  }
+
+  const hudBtnManualUnlock = document.getElementById('hud-btn-manual-unlock');
+  if (hudBtnManualUnlock) {
+    hudBtnManualUnlock.onclick = () => unlockStopManually(state.activeStopIndex);
   }
 }
 
@@ -314,7 +331,40 @@ export function updateStoryScreen() {
     btnComplete.onclick = () => completeCurrentStop();
   }
 
+  const storyBtnManualUnlock = document.getElementById('story-btn-manual-unlock');
+  if (storyBtnManualUnlock) {
+    storyBtnManualUnlock.onclick = () => unlockStopManually(state.activeStopIndex);
+  }
+
   resetAudioProgress();
+}
+
+export function unlockStopManually(index) {
+  if (!state.tourData || !state.tourData.pois) return;
+  const poi = state.tourData.pois[index];
+  if (!poi) return;
+
+  if (isStopLocked(poi)) {
+    openPaywallModal('manual_unlock_locked');
+    return;
+  }
+
+  // Megjelöljük, hogy a helyszínen feloldásra került
+  state.completedStopIds.add(poi.id);
+  saveProgress();
+  updateGestaltRing();
+  renderBriefScreen();
+  renderMapStopMarkers();
+  updateHUD();
+  updateStoryScreen();
+
+  trackKiteroEvent('stop_manually_unlocked', {
+    stop_id: poi.id,
+    stop_name: poi.name
+  });
+
+  showToast(`📍 ${poi.name} manuálisan feloldva!`, 'success');
+  showScreen('screen-story');
 }
 
 export function completeCurrentStop() {

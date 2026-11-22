@@ -727,6 +727,7 @@ def run_for_date(target_date: date):
 
 def update_creative_csv(rows, target_date):
     csv_paths = [
+        os.path.join(PROJECT_ROOT, '..', 'data', 'exports', 'meta_kreativ_napi_riport.csv'),
         os.path.join(PROJECT_ROOT, 'meta_kreativ_napi_riport.csv'),
         os.path.join(PROJECT_ROOT, 'landing_predikalo1', 'meta_kreativ_napi_riport.csv'),
         os.path.join(os.getcwd(), 'landing_predikalo1', 'meta_kreativ_napi_riport.csv'),

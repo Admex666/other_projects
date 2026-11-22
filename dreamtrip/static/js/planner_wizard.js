@@ -45,6 +45,7 @@
         toggleFlightDay(direction, day, el) { return window.PlannerIntake.toggleFlightDay(direction, day, el); },
         selectFlight(index) { return window.PlannerFlights.selectFlight(index); },
         recalculateFlights() { return window.PlannerFlights.recalculateFlights(); },
+        updateFlightWeightLabels() { return window.PlannerFlights.updateFlightWeightLabels(); },
 
         // Stays Step
         selectStay(index) { return window.PlannerStays.selectStay(index); },
