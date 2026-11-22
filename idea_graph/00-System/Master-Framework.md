@@ -75,3 +75,4 @@ core_principle: "Maximize Decision Confidence per Unit of Time and Money Investe
   * Kritikai felülvizsgálat: [[02-Ventures/PersonalBeauty/04-Adversarial-Review]]
   * Vezetői Döntés: [[02-Ventures/PersonalBeauty/05-Executive-Decision]]
   * Validációs Terv: [[02-Ventures/PersonalBeauty/06-Validation-Plan]]
+  * 🎯 **Mester Cselekvési Kézikönyv & Döntési Fa:** [[02-Ventures/PersonalBeauty/07-Master-Execution-Blueprint]]
