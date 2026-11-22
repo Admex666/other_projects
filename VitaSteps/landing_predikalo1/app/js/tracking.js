@@ -33,10 +33,12 @@ export function isTestSession() {
   try {
     const params = new URLSearchParams(window.location.search);
     if (params.get('test_mode') === '1') return true;
+    if (params.get('tour') === 'fieldtest') return true;
 
     const host = window.location.hostname;
     if (host === 'localhost' || host === '127.0.0.1') return true;
 
+    if (state.isFieldTestMode) return true;
     if (state.currentTourId === 'test') return true;
     if (state.tourData?.is_custom_test) return true;
   } catch (e) {

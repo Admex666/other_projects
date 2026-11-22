@@ -19,6 +19,9 @@ export function getEntitlementKey(tourId) {
  * Ellenőrzi, hogy az adott túra (2–9. megállók) fel van-e oldva lokálisan.
  */
 export function isTourUnlocked(tourId) {
+  if (state.isFieldTestMode || state.tourData?.is_custom_test || getActiveTourId(tourId) === 'test') {
+    return true;
+  }
   try {
     return Boolean(localStorage.getItem(getEntitlementKey(tourId)));
   } catch (e) {
@@ -50,6 +53,7 @@ export function unlockTourLocally(tourId, meta = {}) {
  */
 export function isStopLocked(poi) {
   if (!poi) return false;
+  if (state.isFieldTestMode || poi.is_custom_test) return false;
   if (poi.id === 1) return false;
   return !isTourUnlocked();
 }

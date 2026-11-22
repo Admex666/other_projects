@@ -42,6 +42,23 @@ export async function loadTourById(tourId) {
   state.originalTourBackup = JSON.parse(JSON.stringify(data));
   state.tourData = JSON.parse(JSON.stringify(data));
   state.currentTourId = tourId;
+  state.isFieldTestMode = false;
+  return state.tourData;
+}
+
+/**
+ * Rejtett terepteszt túra (?tour=fieldtest) közvetlen betöltése a tours/test.json fájlból.
+ * Nem jelenik meg a tours/index.json katalógusban.
+ */
+export async function loadFieldTestTour() {
+  const res = await fetch('./tours/test.json');
+  if (!res.ok) throw new Error('Nem sikerült betölteni a tours/test.json fájlt');
+  const data = await res.json();
+
+  state.originalTourBackup = JSON.parse(JSON.stringify(data));
+  state.tourData = JSON.parse(JSON.stringify(data));
+  state.currentTourId = 'test';
+  state.isFieldTestMode = true;
   return state.tourData;
 }
 

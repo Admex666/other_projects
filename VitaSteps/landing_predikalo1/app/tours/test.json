@@ -4,10 +4,18 @@
   "title": "Helyi Terepteszt",
   "short_title": "Terepteszt",
   "subtitle": "Élő GPS és hangindítás tesztállomás",
+  "district": "Budapest — Terepteszt Útvonal",
   "audio_prefix": "test_",
-  "distance": "Egyedi táv",
+  "distance": "0.9 km",
   "duration": "10 – 20 perc",
-  "default_zoom": 16,
+  "map_center": [
+    47.5063,
+    19.2037
+  ],
+  "default_zoom": 17,
+  "speed_kmh": 4,
+  "stop_minutes_per_poi": 3,
+  "detour_factor": 1.2,
   "pois": [
     {
       "id": 1,
@@ -16,11 +24,22 @@
       "subtitle": "Élő GPS és hangindítás tesztállomás",
       "detail": "Élő GPS és hangindítás tesztállomás",
       "address": "Saját környék — Élő GPS",
+      "category": "teszt",
+      "coords": [
+        47.50607522454459,
+        19.202780726127948
+      ],
       "photo": "assets/pois/hero_m1.jpg",
       "audio_hook": "Ez az első tesztpont, üdvözöllek! A GPS érzékelés és a hangindítás működik.",
       "audio_story": "Ez az első tesztpont, üdvözöllek a VitaSteps Kitérő élő tereptesztjén! Ha ezt a hangot hallod, a telefonod sikeresen érzékelte a harmincöt méteres zónát, és automatikusan elindította Imre narrációját. Most indulj el a második kijelölt pont felé!",
       "hook": "Ez az első tesztpont, üdvözöllek! A GPS érzékelés és a hangindítás működik.",
       "desc": "Ez az első tesztpont, üdvözöllek a VitaSteps Kitérő élő tereptesztjén! Ha ezt a hangot hallod, a telefonod sikeresen érzékelte a harmincöt méteres zónát, és automatikusan elindította Imre narrációját. Most indulj el a második kijelölt pont felé!",
+      "matrix": {
+        "year": "2026",
+        "style": "Terepteszt",
+        "function_change": "GPS + Audio",
+        "historical_weight": "35m geofence validáció"
+      },
       "secrets": [
         {
           "icon": "record_voice_over",
@@ -37,11 +56,22 @@
       "subtitle": "Élő GPS és hangindítás tesztállomás",
       "detail": "Élő GPS és hangindítás tesztállomás",
       "address": "Saját környék — Élő GPS",
+      "category": "teszt",
+      "coords": [
+        47.506304060989,
+        19.2037084093473
+      ],
       "photo": "assets/pois/hero_m1.jpg",
       "audio_hook": "Ez a második tesztpont, üdvözöllek! A zóna-aktiválás itt is pontosan kapcsolt.",
       "audio_story": "Megérkeztél a második tesztpontra! A gyalogos útvonaltervezés és a távolságmérés folyamatosan követi a lépteidet. Sétálj tovább a harmadik pontra!",
       "hook": "Ez a második tesztpont, üdvözöllek! A zóna-aktiválás itt is pontosan kapcsolt.",
       "desc": "Megérkeztél a második tesztpontra! A gyalogos útvonaltervezés és a távolságmérés folyamatosan követi a lépteidet. Sétálj tovább a harmadik pontra!",
+      "matrix": {
+        "year": "2026",
+        "style": "Terepteszt",
+        "function_change": "GPS + Audio",
+        "historical_weight": "35m geofence validáció"
+      },
       "secrets": [
         {
           "icon": "record_voice_over",
@@ -58,11 +88,22 @@
       "subtitle": "Élő GPS és hangindítás tesztállomás",
       "detail": "Élő GPS és hangindítás tesztállomás",
       "address": "Saját környék — Élő GPS",
+      "category": "teszt",
+      "coords": [
+        47.50667547802341,
+        19.204513617539494
+      ],
       "photo": "assets/pois/hero_m1.jpg",
       "audio_hook": "Ez a harmadik tesztpont, üdvözöllek! Gratulálok, a terepteszt sikeresen vizsgázott.",
       "audio_story": "Ez a harmadik tesztpont! Gratulálok, sikeresen letesztelted a saját környékeden a teljes folyamatot: a pontok kijelölését, a gyalogos navigációt és az automatikus hangindítást. Ha kijelöltél még pontokat, folytasd a sétát, vagy a Teszt Laborban bármikor visszaállíthatod az eredeti Kisföldalatti útvonalat.",
       "hook": "Ez a harmadik tesztpont, üdvözöllek! Gratulálok, a terepteszt sikeresen vizsgázott.",
       "desc": "Ez a harmadik tesztpont! Gratulálok, sikeresen letesztelted a saját környékeden a teljes folyamatot: a pontok kijelölését, a gyalogos navigációt és az automatikus hangindítást. Ha kijelöltél még pontokat, folytasd a sétát, vagy a Teszt Laborban bármikor visszaállíthatod az eredeti Kisföldalatti útvonalat.",
+      "matrix": {
+        "year": "2026",
+        "style": "Terepteszt",
+        "function_change": "GPS + Audio",
+        "historical_weight": "35m geofence validáció"
+      },
       "secrets": [
         {
           "icon": "record_voice_over",
@@ -79,11 +120,22 @@
       "subtitle": "Élő GPS és hangindítás tesztállomás",
       "detail": "Élő GPS és hangindítás tesztállomás",
       "address": "Saját környék — Élő GPS",
+      "category": "teszt",
+      "coords": [
+        47.5158,
+        19.0820
+      ],
       "photo": "assets/pois/hero_m1.jpg",
       "audio_hook": "Ez a negyedik tesztpont, üdvözöllek! A navigációs ritmus kiválóan tartható.",
       "audio_story": "Elérted a negyedik tesztpontot! A rendszer stabilan kezeli a hosszabb sétaútvonalat is. Figyeld meg, hogyan frissülnek a hátralévő méterek, miközben az ötödik megálló felé veszed az irányt.",
       "hook": "Ez a negyedik tesztpont, üdvözöllek! A navigációs ritmus kiválóan tartható.",
       "desc": "Elérted a negyedik tesztpontot! A rendszer stabilan kezeli a hosszabb sétaútvonalat is. Figyeld meg, hogyan frissülnek a hátralévő méterek, miközben az ötödik megálló felé veszed az irányt.",
+      "matrix": {
+        "year": "2026",
+        "style": "Terepteszt",
+        "function_change": "GPS + Audio",
+        "historical_weight": "35m geofence validáció"
+      },
       "secrets": [
         {
           "icon": "record_voice_over",
@@ -100,11 +152,22 @@
       "subtitle": "Élő GPS és hangindítás tesztállomás",
       "detail": "Élő GPS és hangindítás tesztállomás",
       "address": "Saját környék — Élő GPS",
+      "category": "teszt",
+      "coords": [
+        47.5152,
+        19.0832
+      ],
       "photo": "assets/pois/hero_m1.jpg",
       "audio_hook": "Ez az ötödik tesztpont, üdvözöllek! Félúton vagyunk, a térkép és a tájolás hibátlan.",
       "audio_story": "Ez az ötödik tesztpont, a táv felét már magad mögött hagytad! A zónaérzékelés azonnal aktiválódott a belépés pillanatában. Tartsd a tempót, és haladj tovább a hatodik pont felé!",
       "hook": "Ez az ötödik tesztpont, üdvözöllek! Félúton vagyunk, a térkép és a tájolás hibátlan.",
       "desc": "Ez az ötödik tesztpont, a táv felét már magad mögött hagytad! A zónaérzékelés azonnal aktiválódott a belépés pillanatában. Tartsd a tempót, és haladj tovább a hatodik pont felé!",
+      "matrix": {
+        "year": "2026",
+        "style": "Terepteszt",
+        "function_change": "GPS + Audio",
+        "historical_weight": "35m geofence validáció"
+      },
       "secrets": [
         {
           "icon": "record_voice_over",
@@ -121,11 +184,22 @@
       "subtitle": "Élő GPS és hangindítás tesztállomás",
       "detail": "Élő GPS és hangindítás tesztállomás",
       "address": "Saját környék — Élő GPS",
+      "category": "teszt",
+      "coords": [
+        47.5144,
+        19.0842
+      ],
       "photo": "assets/pois/hero_m1.jpg",
       "audio_hook": "Ez a hatodik tesztpont, üdvözöllek! A lépésszámlálás és a helymeghatározás folyamatos.",
       "audio_story": "Megérkeztél a hatodik tesztpontra! A telefonod háttérben is folyamatosan számolja a lépéseket és tartja a kapcsolatot a műholdakkal. Indulj tovább a hetedik pont irányába!",
       "hook": "Ez a hatodik tesztpont, üdvözöllek! A lépésszámlálás és a helymeghatározás folyamatos.",
       "desc": "Megérkeztél a hatodik tesztpontra! A telefonod háttérben is folyamatosan számolja a lépéseket és tartja a kapcsolatot a műholdakkal. Indulj tovább a hetedik pont irányába!",
+      "matrix": {
+        "year": "2026",
+        "style": "Terepteszt",
+        "function_change": "GPS + Audio",
+        "historical_weight": "35m geofence validáció"
+      },
       "secrets": [
         {
           "icon": "record_voice_over",
@@ -142,11 +216,22 @@
       "subtitle": "Élő GPS és hangindítás tesztállomás",
       "detail": "Élő GPS és hangindítás tesztállomás",
       "address": "Saját környék — Élő GPS",
+      "category": "teszt",
+      "coords": [
+        47.5136,
+        19.0836
+      ],
       "photo": "assets/pois/hero_m1.jpg",
       "audio_hook": "Ez a hetedik tesztpont, üdvözöllek! Már a finisben jársz a tesztkörön.",
       "audio_story": "Ez a hetedik tesztpont! Nagyszerűen teljesíted a saját környékedre szabott bejárást. A hangfájlok betöltése és a Gestalt gyűrű animációja is szinkronban van. Sétálj tovább a nyolcadik pontra!",
       "hook": "Ez a hetedik tesztpont, üdvözöllek! Már a finisben jársz a tesztkörön.",
       "desc": "Ez a hetedik tesztpont! Nagyszerűen teljesíted a saját környékedre szabott bejárást. A hangfájlok betöltése és a Gestalt gyűrű animációja is szinkronban van. Sétálj tovább a nyolcadik pontra!",
+      "matrix": {
+        "year": "2026",
+        "style": "Terepteszt",
+        "function_change": "GPS + Audio",
+        "historical_weight": "35m geofence validáció"
+      },
       "secrets": [
         {
           "icon": "record_voice_over",
@@ -163,11 +248,22 @@
       "subtitle": "Élő GPS és hangindítás tesztállomás",
       "detail": "Élő GPS és hangindítás tesztállomás",
       "address": "Saját környék — Élő GPS",
+      "category": "teszt",
+      "coords": [
+        47.5132,
+        19.0822
+      ],
       "photo": "assets/pois/hero_m1.jpg",
       "audio_hook": "Ez a nyolcadik tesztpont, üdvözöllek! Már csak egyetlen állomás van hátra.",
       "audio_story": "Elérted a nyolcadik tesztpontot! A geofence réteg és az audio vezérlő tökéletesen együttműködik. Még egy utolsó szakasz maradt: vedd az irányt a záró, kilencedik tesztpont felé!",
       "hook": "Ez a nyolcadik tesztpont, üdvözöllek! Már csak egyetlen állomás van hátra.",
       "desc": "Elérted a nyolcadik tesztpontot! A geofence réteg és az audio vezérlő tökéletesen együttműködik. Még egy utolsó szakasz maradt: vedd az irányt a záró, kilencedik tesztpont felé!",
+      "matrix": {
+        "year": "2026",
+        "style": "Terepteszt",
+        "function_change": "GPS + Audio",
+        "historical_weight": "35m geofence validáció"
+      },
       "secrets": [
         {
           "icon": "record_voice_over",
@@ -184,11 +280,22 @@
       "subtitle": "Élő GPS és hangindítás tesztállomás",
       "detail": "Élő GPS és hangindítás tesztállomás",
       "address": "Saját környék — Élő GPS",
+      "category": "teszt",
+      "coords": [
+        47.5138,
+        19.0804
+      ],
       "photo": "assets/pois/hero_m1.jpg",
       "audio_hook": "Ez a kilencedik tesztpont, üdvözöllek! Teljesítetted a teljes kilencállomásos tereptesztet.",
       "audio_story": "Megérkeztél a kilencedik, befejező tesztpontra! Gratulálok, a kilenc állomásos terepteszt minden funkciója hibátlanul levizsgázott a valós környezetben. A Teszt Laborban bármikor új útvonalat rögzíthetsz, vagy egyetlen kattintással visszatérhetsz a klasszikus Kisföldalatti túrához. Köszönöm a tesztelést!",
       "hook": "Ez a kilencedik tesztpont, üdvözöllek! Teljesítetted a teljes kilencállomásos tereptesztet.",
       "desc": "Megérkeztél a kilencedik, befejező tesztpontra! Gratulálok, a kilenc állomásos terepteszt minden funkciója hibátlanul levizsgázott a valós környezetben. A Teszt Laborban bármikor új útvonalat rögzíthetsz, vagy egyetlen kattintással visszatérhetsz a klasszikus Kisföldalatti túrához. Köszönöm a tesztelést!",
+      "matrix": {
+        "year": "2026",
+        "style": "Terepteszt",
+        "function_change": "GPS + Audio",
+        "historical_weight": "35m geofence validáció"
+      },
       "secrets": [
         {
           "icon": "record_voice_over",

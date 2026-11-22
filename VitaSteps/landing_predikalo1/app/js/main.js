@@ -19,7 +19,7 @@ import {
   setupDiplomaActions
 } from './ui.js';
 import { selectStop } from './map.js';
-import { loadTourCatalog, loadTourById, renderTourSelector, updateTourSelectorUI } from './tour-catalog.js';
+import { loadTourCatalog, loadTourById, loadFieldTestTour, renderTourSelector, updateTourSelectorUI } from './tour-catalog.js';
 import { trackKiteroEvent } from './tracking.js';
 import { setupPaywall, checkPaymentReturn, isTourUnlocked } from './paywall.js';
 import { setupAuth, syncAccountSession, isLoggedIn } from './auth.js';
@@ -94,11 +94,19 @@ async function bootstrapApp() {
   setupAuth();
 
   try {
+    const urlParams = new URLSearchParams(window.location.search);
+    const isFieldTest = urlParams.get('tour') === 'fieldtest';
+
     await loadTourCatalog();
     renderTourSelector();
 
-    // Alapértelmezett éles túra (m1) betöltése
-    await loadTourById('m1');
+    if (isFieldTest) {
+      // Rejtett terepteszt túra (?tour=fieldtest) betöltése közvetlenül a tours/test.json-ból
+      await loadFieldTestTour();
+    } else {
+      // Alapértelmezett éles túra (m1) betöltése
+      await loadTourById('m1');
+    }
 
     loadSavedProgress();
     renderBriefScreen();
@@ -120,8 +128,14 @@ async function bootstrapApp() {
     // iOS A2HS banner inicializálása
     setupIosInstallPrompt();
 
-    // Vendég üdvözlő modal inicializálása
-    setupGuestWelcomeModal();
+    if (isFieldTest) {
+      // Terepteszt módban: nincs vendég üdvözlő modal, nincs paywall, közvetlen térkép nézet
+      showScreen('screen-map');
+      showToast('Terepteszt mód aktív — mind a 9 megálló nyitva a GPS-teszthez.', 'success');
+    } else {
+      // Vendég üdvözlő modal inicializálása
+      setupGuestWelcomeModal();
+    }
   } catch (err) {
     console.error('Hiba a túraadatok betöltésekor:', err);
     showToast('Hiba a túraadatok betöltésekor', 'error');

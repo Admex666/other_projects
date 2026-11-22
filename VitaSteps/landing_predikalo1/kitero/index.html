@@ -2071,8 +2071,8 @@
                 <span class="brand-badge">VitaSteps</span>
                 <div class="brand-title">Kitérő<span>.</span></div>
             </a>
-            <a href="#elojelentkezes" class="header-cta" id="header-cta-btn">
-                <span>Korai Hozzáférés</span>
+            <a href="/app/" class="header-cta" id="header-cta-btn" data-app-cta="header_cta">
+                <span>Indítsd el a sétát</span>
                 <span class="material-symbols-outlined" style="font-size: 18px;">arrow_forward</span>
             </a>
         </div>
@@ -2094,12 +2094,12 @@
                         <strong>a saját tempódban</strong>, kötöttségek nélkül.
                     </p>
                     <div class="hero-actions">
-                        <a href="#prototipus" class="btn-primary" id="hero-cta-btn">
-                            <span id="hero-cta-text">Megnézem a Kitérőt</span>
-                            <span class="material-symbols-outlined">arrow_downward</span>
+                        <a href="/app/" class="btn-primary" id="hero-cta-btn" data-app-cta="hero_cta">
+                            <span id="hero-cta-text">Próbáld ki ingyen az 1. megállót</span>
+                            <span class="material-symbols-outlined">arrow_forward</span>
                         </a>
-                        <a href="#seta-reszletek" class="btn-secondary">
-                            <span>Séta felfedezése</span>
+                        <a href="#prototipus" class="btn-secondary">
+                            <span>Hogyan működik?</span>
                         </a>
                     </div>
                     <div class="hero-trust">
@@ -2190,8 +2190,8 @@
                                             </div>
                                         </div>
 
-                                        <a href="#prototipus" class="app-launch-btn">
-                                            <span>Kipróbálom az élményt</span>
+                                        <a href="/app/" class="app-launch-btn" data-app-cta="hero_phone_cta">
+                                            <span>Indítsd el a sétát</span>
                                             <span class="material-symbols-outlined">arrow_forward</span>
                                         </a>
                                     </div>
@@ -2765,8 +2765,8 @@
                             </div>
                         </div>
 
-                        <a href="#elojelentkezes" class="btn-primary" style="align-self: flex-start;">
-                            <span>Kérem a Korai Hozzáférést</span>
+                        <a href="/app/" class="btn-primary" style="align-self: flex-start;" data-app-cta="walk_showcase_cta">
+                            <span>Próbáld ki ingyen az 1. megállót</span>
                             <span class="material-symbols-outlined">arrow_forward</span>
                         </a>
                     </div>
@@ -2876,38 +2876,70 @@
                                     napokkal később folytathatod.</span>
                             </div>
                         </div>
+
+                        <div style="margin-top: 1.75rem;">
+                            <a href="/app/" class="btn-primary" id="pricing-cta-btn" data-app-cta="pricing_card_cta"
+                                style="width: 100%; justify-content: center;">
+                                <span>Próbáld ki ingyen az 1. megállót</span>
+                                <span class="material-symbols-outlined">arrow_forward</span>
+                            </a>
+                            <div style="text-align: center; font-size: 0.82rem; color: var(--text-mid); margin-top: 0.6rem;">
+                                Az 1. megálló ingyenes, fizetés csak akkor, ha tetszik a teljes séta.
+                            </div>
+                        </div>
                     </div>
                 </div>
 
-                <!-- CTA & Lead Form Container -->
+                <!-- Primary Bottom CTA + Optional Upcoming Walks Notification -->
                 <div class="compare-cta-wrap">
-                    <div class="pricing-badge-popular" style="margin-bottom: 1rem;">Early Bird Korai Hozzáférés</div>
-                    <h3 class="compare-cta-title">Légy az elsők között a Kitérőn!</h3>
+                    <div class="pricing-badge-popular" style="margin-bottom: 1rem;">Azonnal Indítható</div>
+                    <h3 class="compare-cta-title">Indítsd el az első Kitérődet most!</h3>
                     <p class="compare-cta-desc">
-                        A VitaSteps közösség tagjaként kiemelt bevezető áron és elsőként próbálhatod ki a digitális
-                        sétát. Iratkozz fel, és azonnal értesítünk az induláskor!
+                        Nyisd meg a Kitérő alkalmazást közvetlenül a böngésződben, és próbáld ki ingyen az 1. megállót –
+                        letöltés és regisztráció nélkül.
                     </p>
 
-                    <!-- Early Access Form -->
-                    <form class="early-access-form" id="kitero-lead-form" onsubmit="handleLeadSubmit(event)">
-                        <input type="text" class="form-input" id="lead-name" placeholder="Neved (pl. Kovács Péter)"
-                            required>
-                        <input type="email" class="form-input" id="lead-email" placeholder="E-mail címed" required>
+                    <div style="margin: 1.5rem 0 1.25rem;">
+                        <a href="/app/" class="btn-primary" id="bottom-cta-btn" data-app-cta="bottom_cta"
+                            style="padding: 1.1rem 2.4rem; font-size: 1.1rem;">
+                            <span>Indítsd el a sétát</span>
+                            <span class="material-symbols-outlined">arrow_forward</span>
+                        </a>
+                    </div>
 
-                        <button type="submit" class="form-submit-btn" id="lead-submit-btn">
-                            🔒 Érdekel, kérem a korai hozzáférést!
-                        </button>
+                    <div class="form-guarantee-note" style="justify-content: center; margin-bottom: 2.25rem;">
+                        <span class="material-symbols-outlined" style="font-size:16px;">check_circle</span>
+                        <span>Az 1. megálló teljesen ingyenes · Azonnal fut a mobilod böngészőjében</span>
+                    </div>
 
-                        <div class="form-guarantee-note">
-                            <span class="material-symbols-outlined" style="font-size:16px;">lock</span>
-                            <span>Nem vonunk le semmit most. Értesítünk az induláskor!</span>
-                        </div>
+                    <!-- Optional Notification Form for Upcoming Walks -->
+                    <div style="border-top: 1px solid var(--border); padding-top: 1.75rem; margin-top: 0.5rem;">
+                        <h4 style="font-size: 1.05rem; font-weight: 700; color: var(--text-high); margin-bottom: 0.4rem;">
+                            Értesítést kérek a hamarosan érkező új sétákról (Palotanegyed, Budai Vár)
+                        </h4>
+                        <p style="font-size: 0.9rem; color: var(--text-mid); margin-bottom: 1.15rem;">
+                            Opcionális: add meg az e-mail címed, és szólunk, amint elindulnak a következő budapesti útvonalak.
+                        </p>
 
-                        <div class="form-alert-success" id="form-success-alert">
-                            🎉 Köszönjük a jelentkezést! Sikeresen rögzítettük az érdeklődésedet. Hamarosan küldjük az
-                            első hozzáférési linket!
-                        </div>
-                    </form>
+                        <form class="early-access-form" id="kitero-lead-form" onsubmit="handleLeadSubmit(event)">
+                            <input type="text" class="form-input" id="lead-name" placeholder="Neved (pl. Kovács Péter)"
+                                required>
+                            <input type="email" class="form-input" id="lead-email" placeholder="E-mail címed" required>
+
+                            <button type="submit" class="form-submit-btn" id="lead-submit-btn">
+                                🔔 Értesítést kérek az új sétákról
+                            </button>
+
+                            <div class="form-guarantee-note">
+                                <span class="material-symbols-outlined" style="font-size:16px;">notifications_active</span>
+                                <span>Csak új séták indulásakor írunk, bármikor leiratkozhatsz.</span>
+                            </div>
+
+                            <div class="form-alert-success" id="form-success-alert">
+                                🎉 Köszönjük! Értesítünk, amint megnyílnak a hamarosan érkező új séták (Palotanegyed, Budai Vár)!
+                            </div>
+                        </form>
+                    </div>
                 </div>
             </div>
         </section>
@@ -2972,8 +3004,9 @@
                             <span class="material-symbols-outlined arrow">expand_more</span>
                         </div>
                         <div class="faq-answer">
-                            A korai hozzáférésre feliratkozóknak az indulás napján küldjük el a személyes hozzáférési
-                            linket e-mailben, amit egy kattintással bármikor megnyithatnak.
+                            Azonnal! Nyisd meg a Kitérő alkalmazást a mobilod böngészőjében, próbáld ki ingyen az 1.
+                            megállót, és ha elnyeri a tetszésedet, pár kattintással feloldhatod a teljes sétát – örökös
+                            hozzáféréssel.
                         </div>
                     </div>
                 </div>
@@ -3052,6 +3085,27 @@
             if (cidParam) {
                 trackEvent('email_click', { cid: cidParam });
             }
+
+            // Preserve UTM & attribution query params on all /app/ CTA links + track clicks
+            const forwardParams = new URLSearchParams(window.location.search);
+            if (cidParam && !forwardParams.has('cid')) {
+                forwardParams.set('cid', cidParam);
+            }
+            const queryString = forwardParams.toString();
+            const appUrl = queryString ? `/app/?${queryString}` : '/app/';
+
+            document.querySelectorAll('[data-app-cta]').forEach(link => {
+                link.setAttribute('href', appUrl);
+                link.addEventListener('click', () => {
+                    trackEvent('cta_click', {
+                        button_id: link.getAttribute('data-app-cta') || link.id || 'app_cta',
+                        destination: '/app/',
+                        cid: cidParam || null,
+                        price_variant: priceVariant,
+                        hero_variant: heroVariant
+                    });
+                });
+            });
         });
 
         // ── SCROLL DEPTH TRACKING ─────────────────────────────────────────
@@ -3209,12 +3263,12 @@
                 } else {
                     alert('Hiba történt: ' + (data.error || 'Kérjük próbáld újra!'));
                     submitBtn.disabled = false;
-                    submitBtn.textContent = '🔒 Érdekel, kérem a korai hozzáférést!';
+                    submitBtn.textContent = '🔔 Értesítést kérek az új sétákról';
                 }
             } catch (err) {
                 alert('Hálózati hiba. Kérjük ellenőrizd az internetkapcsolatot!');
                 submitBtn.disabled = false;
-                submitBtn.textContent = '🔒 Érdekel, kérem a korai hozzáférést!';
+                submitBtn.textContent = '🔔 Értesítést kérek az új sétákról';
             }
         }
 

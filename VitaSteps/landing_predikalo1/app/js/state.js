@@ -10,6 +10,7 @@ export const state = {
   // Sétakatalógus & Aktív túra
   catalog: [],
   currentTourId: 'm1',
+  isFieldTestMode: false,
   tourData: null,
   originalTourBackup: null,
   testTourTemplate: null,

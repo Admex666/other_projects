@@ -30,7 +30,7 @@ export function initMap() {
   const latlngs =
     state.tourData.walking_route && state.tourData.walking_route.length > 0
       ? state.tourData.walking_route
-      : state.tourData.pois.map((p) => p.coords);
+      : state.tourData.pois.map((p) => p.coords).filter(Boolean);
 
   state.routePolyline = L.polyline(latlngs, {
     color: '#529B72',
@@ -81,7 +81,7 @@ export function refreshMapRoutePolylines() {
   const latlngs =
     state.tourData.walking_route && state.tourData.walking_route.length > 0
       ? state.tourData.walking_route
-      : state.tourData.pois.map((p) => p.coords);
+      : state.tourData.pois.map((p) => p.coords).filter(Boolean);
 
   if (state.routePolyline) {
     state.routePolyline.setLatLngs(latlngs);
