@@ -1,3 +1,13 @@
+---
+id: ADR-012-menetrendek-live-transit-integration
+type: decision
+name: "ADR-012: Menetrendek.hu Live Multi-Modal Transit Engine Integration"
+status: active
+date: 2026-11-12
+related:
+  - "[[ADR-009-strategic-ecosystem-pivot]]"
+---
+
 # ADR-012: Menetrendek.hu Live Multi-Modal Transit Engine Integration
 
 ## Context

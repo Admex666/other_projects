@@ -48,31 +48,36 @@ async def run_ui_audit():
         print(f"   -> Directly opened 1st stop story screen: {is_story_preview} (Elvárt: True)")
         assert is_story_preview, "1st stop story screen was not opened directly on guest preview!"
 
-        # Próbáljunk meg elnavigálni az 1. megállóról (pl. kattintás az alsó Térkép fülre vagy Séták fülre) -> Paywall felugrás!
-        print("1d. Testing Strict Paywall Gate when guest tries to navigate away from 1st stop preview...")
+        # Vendégként szabad a navigáció a térképre és a sétákra
+        print("1d. Verifying guest can navigate smoothly to Map screen without intrusive paywall...")
         await page.click(".bottom-nav-bar button[data-screen='screen-map']")
         await page.wait_for_timeout(500)
+        is_map_open = await page.locator("#screen-map").evaluate("el => el.classList.contains('active')")
+        print(f"   -> Map screen accessible to guest: {is_map_open} (Elvárt: True)")
+        assert is_map_open, "Map screen should be freely accessible to guest!"
 
+        # Kattintás egy zárolt megállóra a térképen -> Paywall megnyílik
+        print("1e. Testing Paywall gate when guest clicks a locked stop on map...")
+        # A Leaflet marker DOM elemeit közvetlenül dispatch_eventtel vagy force kattintással triggereljük
+        locked_marker = page.locator(".kitero-marker.locked").first
+        await locked_marker.dispatch_event("click")
+        await page.wait_for_timeout(400)
         paywall_active = await page.locator("#paywall-modal-overlay").evaluate("el => el.classList.contains('active')")
-        print(f"   -> Paywall modal popped up on navigation attempt: {paywall_active} (Elvárt: True)")
-        assert paywall_active, "Paywall did not trigger when navigating away from 1st stop preview!"
+        print(f"   -> Paywall modal popped up on locked stop click: {paywall_active} (Elvárt: True)")
+        assert paywall_active, "Paywall did not trigger when clicking locked stop!"
 
         # Zárjuk be a Paywall modalt
-        print("1e. Closing Paywall modal (#btn-close-paywall)...")
+        print("1f. Closing Paywall modal (#btn-close-paywall)...")
         await page.click("#btn-close-paywall")
         await page.wait_for_timeout(400)
 
-        # Ellenőrizzük, hogy a screen-profile (Profil / Belépés) fül nyitható a vendégnek is
-        print("1f. Verifying Profile / Login tab is accessible even with guest gate...")
-        await page.click(".bottom-nav-bar button[data-screen='screen-profile']")
-        await page.wait_for_timeout(500)
-        is_profile_open = await page.locator("#screen-profile").evaluate("el => el.classList.contains('active')")
-        print(f"   -> Profile screen accessible: {is_profile_open} (Elvárt: True)")
-        assert is_profile_open, "Profile screen was blocked for guest!"
-
-        # Most teszteljük a jogosultság szimulálását (unlockTourLocally), hogy a teljes bejárási folyamat lefusson
-        print("1g. Unlocking tour locally for remaining full-walk regression tests...")
-        await page.evaluate("() => { localStorage.setItem('kitero_entitlement_m1', JSON.stringify({ unlockedAt: new Date().toISOString() })); }")
+        # Most teszteljük a jogosultság szimulálását bejelentkezett felhasználóval, hogy a teljes bejárási folyamat lefusson
+        print("1g. Unlocking tour locally with logged-in user for remaining full-walk regression tests...")
+        await page.evaluate("""() => {
+            localStorage.setItem('kitero_auth_user', JSON.stringify({ email: 'teszt@kitero.hu', name: 'Teszt Felfedező' }));
+            localStorage.setItem('kitero_auth_token', 'eyJlbWFpbCI6InRlc3p0QGtpdGVyby5odSIsImlhdCI6MTc5NTcxNTU3MTY2Mn0.qCMqukytD0u7wFDdd5rRFBprHyC5bpFSrj8BiXY1OnY');
+            localStorage.setItem('kitero_entitlement_m1', JSON.stringify({ unlockedAt: new Date().toISOString(), email: 'teszt@kitero.hu' }));
+        }""")
         await page.reload(wait_until="networkidle")
         await page.wait_for_timeout(800)
 

@@ -31,10 +31,51 @@ export function getAuthToken() {
 }
 
 export function isLoggedIn() {
-  return Boolean(getAuthToken() && getCurrentUser());
+  const token = getAuthToken();
+  const user = getCurrentUser();
+  return Boolean(token && user && user.email);
 }
 
-function saveAuthSession(user, token) {
+/**
+ * Biztosítja, hogy az eszköznek mindig legyen aktív felfedezői profilja.
+ * Ha valaki fizetett, vagy megadta az e-mailjét/nevét, de valamiért kiesett a session,
+ * az entitlement rekordból automatikusan helyreállítja a bejelentkezett felhasználói állapotot!
+ */
+export function ensureDeviceSession() {
+  const existingUser = getCurrentUser();
+  const existingToken = getAuthToken();
+
+  if (existingUser && existingToken) {
+    return existingUser;
+  }
+
+  // Megvizsgáljuk, hogy van-e helyi vásárlási entitlement (pl. kitero_entitlement_m1)
+  try {
+    for (let i = 0; i < localStorage.length; i++) {
+      const key = localStorage.key(i);
+      if (key && key.startsWith('kitero_entitlement_')) {
+        const raw = localStorage.getItem(key);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (parsed && (parsed.email || parsed.token || parsed.access_token)) {
+            const recoveredEmail = (parsed.email || 'felfedezo@kitero.hu').trim().toLowerCase();
+            const recoveredName = parsed.name || (recoveredEmail.includes('@') ? recoveredEmail.split('@')[0] : 'Kitérő Felfedező');
+            const recoveredToken = parsed.token || parsed.access_token || `dev_session_${Date.now()}`;
+            const recoveredUser = { email: recoveredEmail, name: recoveredName };
+            saveAuthSession(recoveredUser, recoveredToken);
+            return recoveredUser;
+          }
+        }
+      }
+    }
+  } catch (e) {
+    console.warn('[Kitérő Auth] Entitlement session visszaállítási hiba:', e);
+  }
+
+  return null;
+}
+
+export function saveAuthSession(user, token) {
   try {
     if (user) {
       localStorage.setItem(AUTH_USER_KEY, JSON.stringify(user));
@@ -271,6 +312,9 @@ export function logoutAccount() {
  * Profil képernyő (#screen-profile) fiók UI renderelése.
  */
 export function renderAuthProfileUI() {
+  // Mindig biztosítjuk az eszközhöz kötött aktív sessiont, ha van feloldott tartalom
+  ensureDeviceSession();
+
   const user = getCurrentUser();
   const loggedIn = isLoggedIn();
 
@@ -286,6 +330,7 @@ export function renderAuthProfileUI() {
   } else {
     if (avatarEl) avatarEl.textContent = 'KF';
     if (nameEl) nameEl.textContent = 'Kitérő Felfedező (Vendég)';
+    if (rankEl) rankEl.textContent = 'Kezdő Városfelfedező';
   }
 
   if (!authContainer) return;
@@ -494,5 +539,7 @@ export function renderAuthProfileUI() {
  * Auth modul inicializálása induláskor.
  */
 export function setupAuth() {
+  window.renderAuthProfileUI = renderAuthProfileUI;
+  ensureDeviceSession();
   renderAuthProfileUI();
 }

@@ -298,8 +298,8 @@
             <!-- Megálló Befejezése / Léptetés -->
             <div style="display:flex; flex-direction:column; gap:8px;">
               <button class="btn-inspect primary" id="btn-complete-stop">
-                <span id="btn-complete-text">Megálló teljesítve (Következő: 2/9)</span>
-                <span class="material-symbols-outlined" style="font-size:18px;">check_circle</span>
+                <span id="btn-complete-text">Következő megálló feloldása (2/9)</span>
+                <span class="material-symbols-outlined" id="btn-complete-icon" style="font-size:18px;">lock_open</span>
               </button>
               <button class="btn-inspect" id="btn-back-to-map">
                 <span class="material-symbols-outlined" style="font-size:16px;">map</span>
@@ -480,10 +480,46 @@
         </button>
       </nav>
 
-      <!-- Toast Értesítés -->
+      <!-- Toast Értesítés (X bezáró gombbal) -->
       <div class="toast-notice" id="toast-notice">
         <span class="material-symbols-outlined toast-icon" id="toast-icon">check_circle</span>
         <span class="toast-text" id="toast-text">Értesítés szövege</span>
+        <button class="toast-close-btn" id="toast-close-btn" aria-label="Értesítés bezárása">
+          <span class="material-symbols-outlined">close</span>
+        </button>
+      </div>
+
+      <!-- SIKERES FIZETÉS ÜNNEPLŐ MODAL (Látványos felugró) -->
+      <div class="purchase-success-overlay" id="purchase-success-overlay">
+        <div class="purchase-success-card">
+          <div class="success-confetti-badge">
+            <span class="material-symbols-outlined">celebration</span>
+          </div>
+          <h2 class="success-title">Sikeres Vásárlás! 🎉</h2>
+          <p class="success-subtitle">A teljes séta és mind a 9 megálló azonnal feloldva a telefonodon.</p>
+          <div class="success-perks-box">
+            <div class="perk-item">
+              <span class="material-symbols-outlined perk-icon">lock_open</span>
+              <span>2–9. titkos állomás feloldva</span>
+            </div>
+            <div class="perk-item">
+              <span class="material-symbols-outlined perk-icon">headphones</span>
+              <span>Teljes profi szinkron narráció</span>
+            </div>
+            <div class="perk-item">
+              <span class="material-symbols-outlined perk-icon">military_tech</span>
+              <span>Névre szóló felfedező oklevél</span>
+            </div>
+            <div class="perk-item">
+              <span class="material-symbols-outlined perk-icon">mail</span>
+              <span>Hozzáférés és számla elküldve e-mailben</span>
+            </div>
+          </div>
+          <button class="btn-inspect primary success-cta-btn" id="btn-close-purchase-success">
+            <span>Felfedezés Folytatása</span>
+            <span class="material-symbols-outlined">arrow_forward</span>
+          </button>
+        </div>
       </div>
 
       <!-- SOFT PAYWALL MODAL (2–9. MEGÁLLÓK FELOLDÁSA) -->
@@ -551,7 +587,36 @@
           </div>
 
           <div class="paywall-form">
-            <label class="paywall-label" for="paywall-email-input">E-mail címed (ide küldjük a hozzáférési linket)</label>
+            <!-- 1-KATTINTÁSOS EXPRESS MOBILFIZETÉS (Apple Pay / Google Pay / Kártya gombok) -->
+            <div class="paywall-express-box" id="paywall-express-box">
+              <div class="paywall-express-title">Válassz fizetési módot (azonnali feloldás):</div>
+              <div class="paywall-express-badge-row">
+                <button type="button" class="express-pay-pill express-pay-action" data-method="apple_pay" title="Fizetés Apple Pay-jel">
+                  <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor"><path d="M18.71 19.5c-.83 1.24-1.71 2.45-3.05 2.47-1.34.03-1.77-.79-3.29-.79-1.53 0-2 .77-3.27.82-1.31.05-2.3-1.32-3.14-2.53C4.25 17 2.94 12.45 4.7 9.39c.87-1.52 2.43-2.48 4.12-2.51 1.28-.02 2.5.87 3.29.87.78 0 2.26-1.07 3.81-.91.65.03 2.47.26 3.64 1.98-.09.06-2.17 1.28-2.15 3.81.03 3.02 2.65 4.03 2.68 4.04-.03.07-.42 1.44-1.38 2.83M15.97 6.37c.62-.75 1.04-1.8 0.93-2.85-.9.04-2 .6-2.65 1.35-.58.67-.99 1.74-.86 2.76 1.01.08 1.96-.51 2.58-1.26z"/></svg>
+                  <span>Apple Pay</span>
+                </button>
+                <button type="button" class="express-pay-pill express-pay-action" data-method="google_pay" title="Fizetés Google Pay-jel">
+                  <svg width="15" height="15" viewBox="0 0 24 24"><path fill="#4285F4" d="M23.745 12.27c0-.7-.06-1.4-.19-2.07H12v4.51h6.6c-.29 1.52-1.14 2.82-2.4 3.68v3.05h3.88c2.27-2.09 3.665-5.17 3.665-9.17Z"/><path fill="#34A853" d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.88-3.05c-1.08.72-2.45 1.16-4.05 1.16-3.12 0-5.77-2.1-6.72-4.93H1.25v3.15C3.26 21.4 7.34 24 12 24Z"/><path fill="#FBBC05" d="M5.28 14.27a7.17 7.17 0 0 1 0-4.54V6.58H1.25a11.96 11.96 0 0 0 0 10.84l4.03-3.15Z"/><path fill="#EA4335" d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.34 0 3.26 2.6 1.25 6.58l4.03 3.15c.95-2.83 3.6-4.98 6.72-4.98Z"/></svg>
+                  <span>Google Pay</span>
+                </button>
+                <button type="button" class="express-pay-pill express-pay-action" data-method="card" title="Fizetés bankkártyával">
+                  <span class="material-symbols-outlined" style="font-size:16px; color:#2563eb;">credit_card</span>
+                  <span>Bankkártya</span>
+                </button>
+              </div>
+              <p class="paywall-express-sub">Koppints a kívánt fizetési módra a gyors feloldáshoz!</p>
+            </div>
+
+            <!-- Bizalomkeltő biztonságos elválasztó -->
+            <div class="paywall-secure-divider">
+              <span class="material-symbols-outlined" style="font-size:15px; color:#22c55e;">verified_user</span>
+              <span>256-bites titkosított, biztonságos Stripe fizetés</span>
+            </div>
+
+            <label class="paywall-label" for="paywall-name-input">Neved (a számlához és az oklevélhez)</label>
+            <input type="text" id="paywall-name-input" class="paywall-input" placeholder="pl. Kovács Anna" autocomplete="name">
+
+            <label class="paywall-label" for="paywall-email-input">E-mail címed (ide küldjük a számlát és az örök hozzáférést)</label>
             <input type="email" id="paywall-email-input" class="paywall-input" placeholder="pelda@email.hu" autocomplete="email">
             <div class="paywall-account-bound" id="paywall-account-bound" style="display:none;"></div>
 
@@ -566,9 +631,15 @@
             <div class="paywall-error-msg" id="paywall-error-msg" style="display:none;"></div>
 
             <button class="btn-inspect primary paywall-cta-btn" id="paywall-checkout-btn">
-              <span class="material-symbols-outlined" style="font-size:18px;">lock</span>
-              <span>Tovább a biztonságos fizetéshez (3 990 Ft)</span>
+              <span class="material-symbols-outlined" style="font-size:18px;">verified_user</span>
+              <span>Biztonságos feloldás (3 990 Ft)</span>
             </button>
+
+            <!-- Zsebre tehető akkukímélő tipp -->
+            <div class="paywall-battery-tip">
+              <span class="material-symbols-outlined" style="font-size:18px; color:#22c55e;">battery_saver</span>
+              <span><strong>Akkukímélő séta:</strong> Nyugodtan zárold a képernyőt séta közben! A narráció a zsebedből és a fülhallgatódról is működik.</span>
+            </div>
           </div>
 
           <div class="paywall-restore-wrap">

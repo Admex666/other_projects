@@ -254,11 +254,13 @@ module.exports = async (req, res) => {
         try {
             const {
                 email,
+                name,
                 tour_id,
                 tos_accepted,
                 session_id,
                 is_test,
-                tour_title
+                tour_title,
+                payment_method_intent
             } = req.body || {};
 
             if (!email || typeof email !== 'string' || !email.includes('@')) {
@@ -272,7 +274,38 @@ module.exports = async (req, res) => {
             }
 
             const cleanEmail = email.trim().toLowerCase();
+            const cleanName = (name && typeof name === 'string') ? name.trim() : '';
             const cleanTourId = tour_id.trim();
+
+            // ── DUPLA VÁSÁRLÁS VÉDELEM: Csak éles (nem teszt) tranzakcióknál blokkoljuk a duplikált fizetést,
+            // hogy teszteléskor (is_test) szabadon lehessen új teszt sessiont indítani a Stripe felé! ──
+            if (!is_test) {
+                const { data: existingPaid, error: checkErr } = await supabase
+                    .from('kitero_entitlements')
+                    .select('id, access_token, tour_id, status')
+                    .eq('email', cleanEmail)
+                    .eq('tour_id', cleanTourId)
+                    .eq('status', 'paid')
+                    .eq('is_test', false)
+                    .order('created_at', { ascending: false })
+                    .limit(1)
+                    .maybeSingle();
+
+                if (existingPaid && existingPaid.access_token) {
+                    console.log(`[Kitérő create_checkout] Dupla vásárlás megakadályozva: ${cleanEmail} már megvásárolta a(z) ${cleanTourId} sétát.`);
+                    const authToken = signAuthToken({ email: cleanEmail, iat: Date.now() });
+                    return res.status(200).json({
+                        alreadyPurchased: true,
+                        unlocked: true,
+                        tour_id: cleanTourId,
+                        token: existingPaid.access_token,
+                        user: { email: cleanEmail, name: cleanName },
+                        auth_token: authToken,
+                        message: 'Ezzel az e-mail címmel már korábban megvásároltad ezt a sétát! A hozzáférésedet most automatikusan feloldottuk, újabb fizetésre nincs szükség.'
+                    });
+                }
+            }
+
             const amountHuf = 3990;
             const accessToken = `kt_${crypto.randomBytes(24).toString('hex')}`;
             const { stripe, useTestKey } = getStripeClient(req, is_test);
@@ -309,9 +342,11 @@ module.exports = async (req, res) => {
                 allow_promotion_codes: true,
                 metadata: {
                     email: cleanEmail,
+                    name: cleanName,
                     tour_id: cleanTourId,
                     access_token: accessToken,
                     session_id: session_id ? String(session_id) : '',
+                    payment_method_intent: payment_method_intent ? String(payment_method_intent) : 'standard',
                     is_test: isTestMode ? 'true' : 'false'
                 }
             });
@@ -446,11 +481,15 @@ module.exports = async (req, res) => {
                     });
             }
 
+            const finalAuthToken = finalEmail ? signAuthToken({ email: finalEmail, iat: Date.now() }) : null;
+
             return res.status(200).json({
                 unlocked: true,
                 access_token: finalAccessToken,
                 tour_id: finalTourId,
-                email: finalEmail
+                email: finalEmail,
+                user: finalEmail ? { email: finalEmail, name: meta.name || null } : null,
+                auth_token: finalAuthToken
             });
         } catch (err) {
             console.error('Kitérő verify_payment error:', err);
@@ -495,11 +534,59 @@ module.exports = async (req, res) => {
             }
 
             if (match) {
+                const matchedEmail = match.email ? String(match.email).trim().toLowerCase() : cleanEmail;
+                const authToken = matchedEmail ? signAuthToken({ email: matchedEmail, iat: Date.now() }) : null;
+
+                // Ha e-mail alapján kérték a visszaállítást, küldjünk ki egy valódi Magic Link hozzáférési e-mailt is!
+                if (!lookupToken && cleanEmail) {
+                    try {
+                        const smtpPassword = process.env.SMTP_PASSWORD;
+                        if (smtpPassword) {
+                            const transporter = nodemailer.createTransport({
+                                host: 'smtp.gmail.com',
+                                port: 465,
+                                secure: true,
+                                auth: {
+                                    user: 'vitasteps.team@gmail.com',
+                                    pass: smtpPassword
+                                }
+                            });
+                            const origin = getRequestOrigin(req);
+                            const accessUrl = `${origin}/app/?tour=${encodeURIComponent(match.tour_id)}&token=${encodeURIComponent(match.access_token)}`;
+
+                            let tplHtmlPath = path.resolve(__dirname, '../kitero/email_templates/access_granted.html');
+                            if (!fs.existsSync(tplHtmlPath)) {
+                                tplHtmlPath = path.resolve(__dirname, '../email_templates/access_granted.html');
+                            }
+                            let htmlBody = fs.existsSync(tplHtmlPath) ? fs.readFileSync(tplHtmlPath, 'utf8') : '';
+                            htmlBody = htmlBody
+                                .replace(/\{\{first_name\}\}/g, 'Felfedező')
+                                .replace(/\{\{tour_name\}\}/g, 'A Kisföldalatti Nyomában')
+                                .replace(/\{\{access_url\}\}/g, accessUrl)
+                                .replace(/\{\{email\}\}/g, matchedEmail);
+
+                            await transporter.sendMail({
+                                from: '"VitaSteps Kitérő" <vitasteps.team@gmail.com>',
+                                to: matchedEmail,
+                                subject: 'A korábbi sétád hozzáférési linkje – VitaSteps Kitérő',
+                                html: htmlBody || `<p>Kedves Felfedező!</p><p>Itt van a korábban megvásárolt sétád azonnali hozzáférési linkje:</p><p><a href="${accessUrl}">${accessUrl}</a></p>`
+                            });
+                            console.log(`[Kitérő check_access] Magic link email kiküldve: ${matchedEmail}`);
+                        }
+                    } catch (mailErr) {
+                        console.error('[Kitérő check_access] E-mail küldési hiba:', mailErr);
+                    }
+                }
+
                 return res.status(200).json({
                     unlocked: true,
+                    hasAccess: true,
                     access_token: match.access_token,
                     tour_id: match.tour_id,
-                    email: match.email
+                    email: match.email,
+                    user: matchedEmail ? { email: matchedEmail, name: null } : null,
+                    auth_token: authToken,
+                    emailSent: Boolean(!lookupToken && cleanEmail)
                 });
             }
 

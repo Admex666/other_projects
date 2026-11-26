@@ -1,0 +1,313 @@
+<!DOCTYPE html>
+<html lang="hu">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>VitaSteps Kitérő — UX Mockup Összehasonlítás (Régi vs. Új)</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200" rel="stylesheet">
+  <style>
+    :root {
+      --bg: #0f1411;
+      --card-bg: #18201a;
+      --border: rgba(255, 255, 255, 0.08);
+      --accent: #529B72;
+      --accent-glow: rgba(82, 155, 114, 0.25);
+      --text: #f1f5f3;
+      --text-dim: #94a39b;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: 'Outfit', sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      padding: 30px 20px;
+      line-height: 1.5;
+    }
+    .header-section {
+      max-width: 960px;
+      margin: 0 auto 30px;
+      text-align: center;
+    }
+    .header-badge {
+      display: inline-block;
+      padding: 6px 14px;
+      background: var(--accent-glow);
+      color: var(--accent);
+      border-radius: 99px;
+      font-weight: 700;
+      font-size: 13px;
+      margin-bottom: 12px;
+    }
+    h1 { font-size: 28px; font-weight: 800; margin-bottom: 8px; }
+    p.lead { color: var(--text-dim); font-size: 15px; }
+
+    .comparison-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 24px;
+      max-width: 960px;
+      margin: 0 auto 40px;
+    }
+    @media (max-width: 768px) {
+      .comparison-grid { grid-template-columns: 1fr; }
+    }
+
+    .column-box {
+      background: var(--card-bg);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 24px;
+      position: relative;
+    }
+    .col-tag {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 12px;
+      font-weight: 700;
+      text-transform: uppercase;
+      padding: 4px 10px;
+      border-radius: 6px;
+      margin-bottom: 16px;
+    }
+    .col-tag.old { background: rgba(239, 68, 68, 0.15); color: #f87171; }
+    .col-tag.new { background: rgba(34, 197, 94, 0.15); color: #4ade80; }
+
+    /* Mockup Telefon Kártya */
+    .phone-mock {
+      background: #090c0a;
+      border-radius: 24px;
+      border: 2px solid rgba(255,255,255,0.1);
+      padding: 20px;
+      margin-top: 14px;
+      box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+    }
+
+    /* Gombok és elemek a mockupban */
+    .mock-title { font-size: 18px; font-weight: 800; margin-bottom: 6px; }
+    .mock-sub { font-size: 13px; color: var(--text-dim); margin-bottom: 14px; }
+
+    .mock-pill {
+      background: rgba(82, 155, 114, 0.12);
+      border: 1px solid rgba(82, 155, 114, 0.3);
+      color: #7dd3a2;
+      border-radius: 8px;
+      font-size: 11px;
+      font-weight: 700;
+      padding: 6px 10px;
+      margin-bottom: 14px;
+      display: inline-block;
+    }
+
+    .express-pay-box {
+      background: rgba(255,255,255,0.03);
+      border: 1px solid rgba(255,255,255,0.08);
+      border-radius: 12px;
+      padding: 12px;
+      margin-bottom: 14px;
+      text-align: center;
+    }
+    .express-pay-title {
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      color: var(--text-dim);
+      margin-bottom: 8px;
+      letter-spacing: 0.05em;
+    }
+    .btn-apple-google {
+      width: 100%;
+      background: #ffffff;
+      color: #000000;
+      font-weight: 700;
+      font-size: 14px;
+      border: none;
+      padding: 12px;
+      border-radius: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      cursor: pointer;
+      margin-bottom: 8px;
+    }
+    .express-hint {
+      font-size: 11px;
+      color: #4ade80;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+    }
+
+    .divider-or {
+      display: flex;
+      align-items: center;
+      text-align: center;
+      color: var(--text-dim);
+      font-size: 11px;
+      margin: 12px 0;
+    }
+    .divider-or::before, .divider-or::after {
+      content: '';
+      flex: 1;
+      border-bottom: 1px solid var(--border);
+    }
+    .divider-or span { padding: 0 10px; }
+
+    .input-mock {
+      width: 100%;
+      background: #141a16;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 14px;
+      color: var(--text);
+      font-size: 13px;
+      margin-bottom: 10px;
+    }
+    .btn-regular {
+      width: 100%;
+      background: var(--accent);
+      color: white;
+      font-weight: 700;
+      font-size: 14px;
+      border: none;
+      padding: 12px;
+      border-radius: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+    }
+
+    /* Battery & Pocket Notice Mock */
+    .pocket-hud-tip {
+      background: rgba(82, 155, 114, 0.1);
+      border-left: 3px solid var(--accent);
+      padding: 10px 12px;
+      border-radius: 8px;
+      font-size: 12px;
+      margin-top: 14px;
+      display: flex;
+      align-items: flex-start;
+      gap: 8px;
+    }
+
+    .feature-list {
+      margin-top: 16px;
+      list-style: none;
+      font-size: 13px;
+      color: var(--text-dim);
+    }
+    .feature-list li {
+      margin-bottom: 8px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .feature-list li span { color: #4ade80; }
+  </style>
+</head>
+<body>
+
+  <div class="header-section">
+    <div class="header-badge">UX & Konverzió Mockup</div>
+    <h1>Paywall & Sétaindító Tervek</h1>
+    <p class="lead">Hogyan emeljük a helyszíni vásárlási konverziót az 1-kattintásos fizetéssel és zsebre tehető akkukímélő tippel.</p>
+  </div>
+
+  <div class="comparison-grid">
+
+    <!-- 1. OSZLOP: JELENLEGI / RÉGI ÁLLAPOT -->
+    <div class="column-box">
+      <div class="col-tag old">
+        <span class="material-symbols-outlined" style="font-size:16px;">history</span>
+        Jelenlegi (Régi) Verzió
+      </div>
+      <p style="font-size: 13px; color: var(--text-dim); margin-bottom: 12px;">
+        A felhasználónak az utcán állva be kell gépelnie az email címét, és csak utána látja a kártyás fizetést.
+      </p>
+
+      <div class="phone-mock">
+        <div class="mock-title">Tetszett az 1. megálló?</div>
+        <div class="mock-pill">EGYSZERI DÍJ • ÖRÖK HOZZÁFÉRÉS</div>
+        <div class="mock-sub">Nyisd fel a teljes sétát mindössze 3 990 Ft-ért!</div>
+
+        <input type="email" class="input-mock" value="pelda@email.hu" readonly style="opacity:0.6;">
+        
+        <div style="font-size: 11px; color: var(--text-dim); margin-bottom: 12px; display:flex; gap:6px;">
+          <input type="checkbox" checked disabled> <span>Elfogadom az ÁSZF-et.</span>
+        </div>
+
+        <button class="btn-regular" style="opacity: 0.9;">
+          <span class="material-symbols-outlined" style="font-size:18px;">lock</span>
+          <span>Tovább a fizetéshez (3 990 Ft)</span>
+        </button>
+      </div>
+
+      <ul class="feature-list" style="margin-top: 20px;">
+        <li><span style="color:#f87171;">✕</span> Gépelni kell a hidegben az utcán állva</li>
+        <li><span style="color:#f87171;">✕</span> Nem látszik azonnal az Apple Pay / Google Pay</li>
+        <li><span style="color:#f87171;">✕</span> Nincs akkukímélő "tedd zsebre a telefont" tájékoztató</li>
+      </ul>
+    </div>
+
+    <!-- 2. OSZLOP: AZ ÚJ / AJÁNLOTT KONVERZIÓ-FÓKUSZÚ MOCKUP -->
+    <div class="column-box">
+      <div class="col-tag new">
+        <span class="material-symbols-outlined" style="font-size:16px;">auto_awesome</span>
+        Új (Konverzió-optimalizált) Mockup
+      </div>
+      <p style="font-size: 13px; color: var(--text-dim); margin-bottom: 12px;">
+        1-érintéses Apple Pay / Google Pay a legtetején, plusz azonnali zsebre tehető akkukímélő tájékoztató.
+      </p>
+
+      <div class="phone-mock">
+        <div class="mock-title">Folytatod a sétát?</div>
+        <div class="mock-pill">EGYSZERI 3 990 FT • ÖRÖK HOZZÁFÉRÉS</div>
+        
+        <!-- 1-KATTINTÁSOS EXPRESS CHECKOUT -->
+        <div class="express-pay-box">
+          <div class="express-pay-title">Villámgyors feloldás az utcán:</div>
+          <button class="btn-apple-google">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M18.71 19.5c-.83 1.24-1.71 2.45-3.05 2.47-1.34.03-1.77-.79-3.29-.79-1.53 0-2 .77-3.27.82-1.31.05-2.3-1.32-3.14-2.53C4.25 17 2.94 12.45 4.7 9.39c.87-1.52 2.43-2.48 4.12-2.51 1.28-.02 2.5.87 3.29.87.78 0 2.26-1.07 3.81-.91.65.03 2.47.26 3.64 1.98-.09.06-2.17 1.28-2.15 3.81.03 3.02 2.65 4.03 2.68 4.04-.03.07-.42 1.44-1.38 2.83M15.97 6.37c.62-.75 1.04-1.8 0.93-2.85-.9.04-2 .6-2.65 1.35-.58.67-.99 1.74-.86 2.76 1.01.08 1.96-.51 2.58-1.26z"/></svg>
+            <span>Apple Pay / Google Pay feloldás</span>
+          </button>
+          <div class="express-hint">
+            <span class="material-symbols-outlined" style="font-size:14px;">bolt</span>
+            <span>Azonnali hozzáférés gépelés nélkül</span>
+          </div>
+        </div>
+
+        <div class="divider-or"><span>VAGY BIZTONSÁGOS KÁRTYÁS FIZETÉS (STRIPE SSL)</span></div>
+
+        <input type="email" class="input-mock" placeholder="E-mail címed">
+
+        <button class="btn-regular">
+          <span class="material-symbols-outlined" style="font-size:18px;">verified_user</span>
+          <span>Biztonságos fizetés bankkártyával (3 990 Ft)</span>
+        </button>
+
+        <!-- AKKUKÍMÉLŐ SÉTAINDÍTÓ TIPP -->
+        <div class="pocket-hud-tip">
+          <span class="material-symbols-outlined" style="color:#4ade80; font-size:18px;">battery_charging_full</span>
+          <div>
+            <strong style="color:var(--text);">Akkukímélő tipp:</strong> Lezárhatod a képernyőt! A hang a zsebedből és a fülhallgatódról is vezérelhető marad.
+          </div>
+        </div>
+      </div>
+
+      <ul class="feature-list" style="margin-top: 20px;">
+        <li><span>✓</span> <strong>0 másodperc gépelés:</strong> 1 kattintásos ujjlenyomatos / FaceID fizetés</li>
+        <li><span>✓</span> <strong>Nyugodt sétaélmény:</strong> tudja a sétáló, hogy elteheti a telefont</li>
+        <li><span>✓</span> <strong>Drámaian alacsonyabb kosárelhagyás</strong> a hideg utcán</li>
+      </ul>
+    </div>
+
+  </div>
+
+</body>
+</html>

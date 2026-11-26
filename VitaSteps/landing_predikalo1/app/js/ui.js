@@ -15,6 +15,7 @@ export function showToast(message, type) {
   const toast = document.getElementById('toast-notice');
   const toastText = document.getElementById('toast-text');
   const toastIcon = document.getElementById('toast-icon');
+  const toastCloseBtn = document.getElementById('toast-close-btn');
 
   if (!toast || !toastText) return;
 
@@ -23,11 +24,41 @@ export function showToast(message, type) {
     toastIcon.textContent = type === 'error' ? 'error' : type === 'success' ? 'verified' : 'info';
   }
 
+  if (toastCloseBtn && !toastCloseBtn.dataset.bound) {
+    toastCloseBtn.dataset.bound = 'true';
+    toastCloseBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      toast.classList.remove('show');
+      clearTimeout(toastTimer);
+    });
+  }
+
   toast.classList.add('show');
   clearTimeout(toastTimer);
   toastTimer = setTimeout(() => {
     toast.classList.remove('show');
-  }, 3500);
+  }, 4000);
+}
+
+export function showPurchaseCelebrationModal() {
+  const overlay = document.getElementById('purchase-success-overlay');
+  const closeBtn = document.getElementById('btn-close-purchase-success');
+  if (!overlay) return;
+
+  overlay.classList.add('active');
+
+  if (closeBtn && !closeBtn.dataset.bound) {
+    closeBtn.dataset.bound = 'true';
+    closeBtn.addEventListener('click', () => {
+      overlay.classList.remove('active');
+    });
+  }
+
+  overlay.addEventListener('click', (e) => {
+    if (e.target === overlay) {
+      overlay.classList.remove('active');
+    }
+  });
 }
 
 export function initTheme() {
@@ -59,18 +90,9 @@ export function setTheme(theme) {
 }
 
 export function showScreen(screenId) {
-  // Vendég előnézeti korlátozás: ha a vendég már látta az 1. megállót, nem engedjük el a screen-story-ról más képernyőre,
-  // kivéve a screen-profile-t (hogy bejelentkezhessen / fiókot válthasson).
-  if (
-    state.guestPreviewSeenStop1 &&
-    !isTourUnlocked() &&
-    screenId !== 'screen-story' &&
-    screenId !== 'screen-profile'
-  ) {
-    openPaywallModal('guest_preview_gate');
-    return;
-  }
-
+  // A vendég szabadon böngészheti a képernyőket (Térkép, Séták listája, Profil, Történet).
+  // A Paywallt kizárólag kontextusban dobjuk fel: zárolt állomás kiválasztásakor (térképen vagy listában),
+  // vagy az 1. megálló befejezésekor a lejátszóban.
   document.querySelectorAll('.screen-pane').forEach((p) => p.classList.remove('active'));
   const target = document.getElementById(screenId);
   if (target) {
@@ -81,6 +103,11 @@ export function showScreen(screenId) {
   navButtons.forEach((btn) => {
     btn.classList.toggle('active', btn.getAttribute('data-screen') === screenId);
   });
+
+  // Ha a Profil képernyőre lép a felhasználó, azonnal újrarajzoljuk a legfrissebb bejelentkezett állapotot!
+  if (screenId === 'screen-profile') {
+    updateProfileScreen();
+  }
 
   if (screenId === 'screen-map' && state.map) {
     setTimeout(() => {
@@ -321,12 +348,22 @@ export function updateStoryScreen() {
 
   const btnComplete = document.getElementById('btn-complete-stop');
   const completeText = document.getElementById('btn-complete-text');
+  const completeIcon = document.getElementById('btn-complete-icon');
   if (btnComplete && completeText) {
-    const nextNum = state.activeStopIndex + 2;
+    const nextIndex = state.activeStopIndex + 1;
+    const nextNum = nextIndex + 1;
+    const nextPoi = state.tourData.pois[nextIndex];
+    const isNextLocked = nextPoi ? isStopLocked(nextPoi) : false;
+
     if (state.activeStopIndex === state.tourData.pois.length - 1) {
       completeText.textContent = 'Séta Befejezése & Oklevél átvétele!';
+      if (completeIcon) completeIcon.textContent = 'military_tech';
+    } else if (isNextLocked) {
+      completeText.textContent = `Következő megálló feloldása (${nextNum}/${state.tourData.pois.length})`;
+      if (completeIcon) completeIcon.textContent = 'lock_open';
     } else {
-      completeText.textContent = `Megálló teljesítve (Következő: ${nextNum}/${state.tourData.pois.length})`;
+      completeText.textContent = `Tovább a következő megállóhoz (${nextNum}/${state.tourData.pois.length})`;
+      if (completeIcon) completeIcon.textContent = 'arrow_forward';
     }
     btnComplete.onclick = () => completeCurrentStop();
   }
@@ -509,6 +546,13 @@ export function setupDiplomaActions() {
 }
 
 export function updateProfileScreen() {
+  // Profil képernyő megnyitásakor vagy frissítésekor szinkronizáljuk az auth fiók UI-t is
+  try {
+    if (window.renderAuthProfileUI) {
+      window.renderAuthProfileUI();
+    }
+  } catch (e) {}
+
   if (!state.tourData) return;
   const completedCount = state.completedStopIds.size;
   const total = state.tourData.pois.length;

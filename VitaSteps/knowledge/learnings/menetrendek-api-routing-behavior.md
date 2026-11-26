@@ -1,3 +1,13 @@
+---
+id: menetrendek-api-routing-behavior
+type: learning
+name: "Learning: Menetrendek.hu API Viselkedés és Átszállási Rendezés"
+status: active
+date: 2026-11-12
+related:
+  - "[[ADR-012-menetrendek-live-transit-integration]]"
+---
+
 # Learning: Menetrendek.hu API Viselkedés és Átszállási Rendezés
 
 ## Felfedezés dátuma: 2026-11-12
