@@ -13,9 +13,10 @@ const supabase = createClient(
 );
 
 function getStripeClient(req, isTestFlag) {
-    const host = req.headers?.host || '';
-    const isLocalhost = host.includes('localhost') || host.includes('127.0.0.1');
-    const useTestKey = Boolean(isTestFlag) || isLocalhost;
+    // Szigorú szabály: a teszt sandbox Stripe (STRIPE_TEST_KEY) KIZÁRÓLAG akkor aktiválódik,
+    // ha a fizetés kifejezetten teszt oldalról / teszt üzemmódban (isTestFlag === true) indul!
+    // Minden más esetben, beleértve az éles felhasználókat, a STRIPE_SECRET_KEY (éles Stripe) lép működésbe.
+    const useTestKey = Boolean(isTestFlag);
     const stripeKey = useTestKey
         ? (process.env.STRIPE_TEST_KEY || process.env.STRIPE_SECRET_KEY)
         : process.env.STRIPE_SECRET_KEY;

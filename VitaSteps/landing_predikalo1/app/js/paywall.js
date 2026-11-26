@@ -187,33 +187,39 @@ export function setupPaywall() {
     const name = (nameInput?.value || '').trim();
     const tosAccepted = Boolean(tosCheckbox?.checked);
 
-    let hasValidationError = false;
+    const invalidElements = [];
 
     if (!name || name.length < 2) {
       nameInput?.classList.add('input-error');
-      showPaywallError('Kérjük, add meg a neved a számlázáshoz és az oklevélhez!');
-      nameInput?.focus();
-      hasValidationError = true;
+      invalidElements.push(nameInput);
     }
 
     if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
       emailInput?.classList.add('input-error');
-      if (!hasValidationError) {
-        showPaywallError('Kérjük, adj meg egy érvényes e-mail címet a hozzáféréshez!');
-        emailInput?.focus();
-      } else {
+      invalidElements.push(emailInput);
+    }
+
+    if (!tosAccepted && tosCheckbox) {
+      invalidElements.push(tosCheckbox);
+    }
+
+    if (invalidElements.length > 0) {
+      if (!name && !email) {
         showPaywallError('Kérjük, töltsd ki a neved és az érvényes e-mail címed!');
+      } else if (!name || name.length < 2) {
+        showPaywallError('Kérjük, add meg a neved a számlázáshoz és az oklevélhez!');
+      } else if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+        showPaywallError('Kérjük, adj meg egy érvényes e-mail címet a hozzáféréshez!');
+      } else if (!tosAccepted) {
+        showPaywallError('A továbblépéshez el kell fogadnod az ÁSZF-et és az Adatkezelési Tájékoztatót.');
       }
-      hasValidationError = true;
-    }
 
-    if (hasValidationError) {
-      return;
-    }
-
-    if (!tosAccepted) {
-      showPaywallError('A továbblépéshez el kell fogadnod az ÁSZF-et és az Adatkezelési Tájékoztatót.');
-      tosCheckbox?.focus();
+      // Kifejezetten a LEFENTRE/LEGALSÓRA (utolsó hiányzó mezőre) görgetünk és fókuszálunk
+      const lowestInvalid = invalidElements[invalidElements.length - 1];
+      if (lowestInvalid) {
+        lowestInvalid.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        lowestInvalid.focus();
+      }
       return;
     }
 

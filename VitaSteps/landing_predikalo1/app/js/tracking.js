@@ -32,15 +32,14 @@ export function getSessionId() {
 export function isTestSession() {
   try {
     const params = new URLSearchParams(window.location.search);
-    if (params.get('test_mode') === '1') return true;
-    if (params.get('tour') === 'fieldtest') return true;
-
-    const host = window.location.hostname;
-    if (host === 'localhost' || host === '127.0.0.1') return true;
-
+    if (params.get('test_mode') === '1' || params.get('is_test') === '1') return true;
+    if (params.get('tour') === 'fieldtest' || params.get('tour') === 'test') return true;
     if (state.isFieldTestMode) return true;
     if (state.currentTourId === 'test') return true;
     if (state.tourData?.is_custom_test) return true;
+
+    // Ha az oldal útvonala tartalmazza a test szót (pl. /test-lab, /test)
+    if (window.location.pathname.includes('/test')) return true;
   } catch (e) {
     // ignore
   }
