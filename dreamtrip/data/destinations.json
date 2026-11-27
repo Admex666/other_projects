@@ -398,5 +398,555 @@
     "lat": 32.65,
     "lon": -16.9086,
     "image": "https://images.unsplash.com/photo-1549144511-f099e773c147?auto=format&fit=crop&w=800&q=80"
+  },
+  {
+    "id": "milan",
+    "name": "Milánó",
+    "city": "Milánó",
+    "country": "Olaszország",
+    "region": "Europe",
+    "lat": 45.4642,
+    "lon": 9.19,
+    "image": "https://images.unsplash.com/photo-1513581166391-887a96ddeafd?auto=format&fit=crop&w=800&q=80"
+  },
+  {
+    "id": "naples",
+    "name": "Nápoly",
+    "city": "Nápoly",
+    "country": "Olaszország",
+    "region": "Europe",
+    "lat": 40.8518,
+    "lon": 14.2681,
+    "image": "https://images.unsplash.com/photo-1534447677768-be436bb09401?auto=format&fit=crop&w=800&q=80"
+  },
+  {
+    "id": "bologna",
+    "name": "Bologna",
+    "city": "Bologna",
+    "country": "Olaszország",
+    "region": "Europe",
+    "lat": 44.4949,
+    "lon": 11.3426,
+    "image": "https://images.unsplash.com/photo-1549410141-65476a20d43f?auto=format&fit=crop&w=800&q=80"
+  },
+  {
+    "id": "florence",
+    "name": "Firenze",
+    "city": "Firenze",
+    "country": "Olaszország",
+    "region": "Europe",
+    "lat": 43.7696,
+    "lon": 11.2558,
+    "image": "https://images.unsplash.com/photo-1543429776-2782fc8e1acd?auto=format&fit=crop&w=800&q=80"
+  },
+  {
+    "id": "venice",
+    "name": "Velence",
+    "city": "Velence",
+    "country": "Olaszország",
+    "region": "Europe",
+    "lat": 45.4408,
+    "lon": 12.3155,
+    "image": "https://images.unsplash.com/photo-1514890547357-a9ee288728e0?auto=format&fit=crop&w=800&q=80"
+  },
+  {
+    "id": "catania",
+    "name": "Catania",
+    "city": "Catania",
+    "country": "Olaszország",
+    "region": "Europe",
+    "lat": 37.5079,
+    "lon": 15.0873,
+    "image": "https://images.unsplash.com/photo-1516483638261-f4dbaf036963?auto=format&fit=crop&w=800&q=80"
+  },
+  {
+    "id": "bari",
+    "name": "Bari",
+    "city": "Bari",
+    "country": "Olaszország",
+    "region": "Europe",
+    "lat": 41.1171,
+    "lon": 16.8719,
+    "image": "https://images.unsplash.com/photo-1543429776-2782fc8e1acd?auto=format&fit=crop&w=800&q=80"
+  },
+  {
+    "id": "palermo",
+    "name": "Palermo",
+    "city": "Palermo",
+    "country": "Olaszország",
+    "region": "Europe",
+    "lat": 38.1157,
+    "lon": 13.3615,
+    "image": "https://images.unsplash.com/photo-1516483638261-f4dbaf036963?auto=format&fit=crop&w=800&q=80"
+  },
+  {
+    "id": "madrid",
+    "name": "Madrid",
+    "city": "Madrid",
+    "country": "Spanyolország",
+    "region": "Europe",
+    "lat": 40.4168,
+    "lon": -3.7038,
+    "image": "https://images.unsplash.com/photo-1539037116277-4db20889f2d4?auto=format&fit=crop&w=800&q=80"
+  },
+  {
+    "id": "valencia",
+    "name": "Valencia",
+    "city": "Valencia",
+    "country": "Spanyolország",
+    "region": "Europe",
+    "lat": 39.4699,
+    "lon": -0.3763,
+    "image": "https://images.unsplash.com/photo-1558642452-9d2a7deb7f62?auto=format&fit=crop&w=800&q=80"
+  },
+  {
+    "id": "malaga",
+    "name": "Málaga",
+    "city": "Málaga",
+    "country": "Spanyolország",
+    "region": "Europe",
+    "lat": 36.7213,
+    "lon": -4.4214,
+    "image": "https://images.unsplash.com/photo-1516483638261-f4dbaf036963?auto=format&fit=crop&w=800&q=80"
+  },
+  {
+    "id": "seville",
+    "name": "Sevilla",
+    "city": "Sevilla",
+    "country": "Spanyolország",
+    "region": "Europe",
+    "lat": 37.3891,
+    "lon": -5.9845,
+    "image": "https://images.unsplash.com/photo-1558642452-9d2a7deb7f62?auto=format&fit=crop&w=800&q=80"
+  },
+  {
+    "id": "alicante",
+    "name": "Alicante",
+    "city": "Alicante",
+    "country": "Spanyolország",
+    "region": "Europe",
+    "lat": 38.3452,
+    "lon": -0.481,
+    "image": "https://images.unsplash.com/photo-1507525428034-b723cf961d3e?auto=format&fit=crop&w=800&q=80"
+  },
+  {
+    "id": "palma",
+    "name": "Palma de Mallorca",
+    "city": "Palma de Mallorca",
+    "country": "Spanyolország",
+    "region": "Europe",
+    "lat": 39.5696,
+    "lon": 2.6502,
+    "image": "https://images.unsplash.com/photo-1507525428034-b723cf961d3e?auto=format&fit=crop&w=800&q=80"
+  },
+  {
+    "id": "tenerife",
+    "name": "Tenerife",
+    "city": "Tenerife",
+    "country": "Spanyolország",
+    "region": "Europe",
+    "lat": 28.2916,
+    "lon": -16.6291,
+    "image": "https://images.unsplash.com/photo-1507525428034-b723cf961d3e?auto=format&fit=crop&w=800&q=80"
+  },
+  {
+    "id": "porto",
+    "name": "Porto",
+    "city": "Porto",
+    "country": "Portugália",
+    "region": "Europe",
+    "lat": 41.1579,
+    "lon": -8.6291,
+    "image": "https://images.unsplash.com/photo-1555881400-74d7acaacd81?auto=format&fit=crop&w=800&q=80"
+  },
+  {
+    "id": "faro",
+    "name": "Faro",
+    "city": "Faro",
+    "country": "Portugália",
+    "region": "Europe",
+    "lat": 37.0194,
+    "lon": -7.9322,
+    "image": "https://images.unsplash.com/photo-1507525428034-b723cf961d3e?auto=format&fit=crop&w=800&q=80"
+  },
+  {
+    "id": "nice",
+    "name": "Nizza",
+    "city": "Nizza",
+    "country": "Franciaország",
+    "region": "Europe",
+    "lat": 43.7102,
+    "lon": 7.262,
+    "image": "https://images.unsplash.com/photo-1533105079780-92b9be482077?auto=format&fit=crop&w=800&q=80"
+  },
+  {
+    "id": "lyon",
+    "name": "Lyon",
+    "city": "Lyon",
+    "country": "Franciaország",
+    "region": "Europe",
+    "lat": 45.764,
+    "lon": 4.8357,
+    "image": "https://images.unsplash.com/photo-1524397031866-0a57993674e0?auto=format&fit=crop&w=800&q=80"
+  },
+  {
+    "id": "marseille",
+    "name": "Marseille",
+    "city": "Marseille",
+    "country": "Franciaország",
+    "region": "Europe",
+    "lat": 43.2965,
+    "lon": 5.3698,
+    "image": "https://images.unsplash.com/photo-1533105079780-92b9be482077?auto=format&fit=crop&w=800&q=80"
+  },
+  {
+    "id": "bordeaux",
+    "name": "Bordeaux",
+    "city": "Bordeaux",
+    "country": "Franciaország",
+    "region": "Europe",
+    "lat": 44.8378,
+    "lon": -0.5792,
+    "image": "https://images.unsplash.com/photo-1524397031866-0a57993674e0?auto=format&fit=crop&w=800&q=80"
+  },
+  {
+    "id": "athens",
+    "name": "Athén",
+    "city": "Athén",
+    "country": "Görögország",
+    "region": "Europe",
+    "lat": 37.9838,
+    "lon": 23.7275,
+    "image": "https://images.unsplash.com/photo-1555993539-1732916b8235?auto=format&fit=crop&w=800&q=80"
+  },
+  {
+    "id": "thessaloniki",
+    "name": "Thesszaloniki",
+    "city": "Thesszaloniki",
+    "country": "Görögország",
+    "region": "Europe",
+    "lat": 40.6401,
+    "lon": 22.9444,
+    "image": "https://images.unsplash.com/photo-1555993539-1732916b8235?auto=format&fit=crop&w=800&q=80"
+  },
+  {
+    "id": "heraklion",
+    "name": "Kréta (Heraklion)",
+    "city": "Kréta (Heraklion)",
+    "country": "Görögország",
+    "region": "Europe",
+    "lat": 35.3387,
+    "lon": 25.1442,
+    "image": "https://images.unsplash.com/photo-1507525428034-b723cf961d3e?auto=format&fit=crop&w=800&q=80"
+  },
+  {
+    "id": "paphos",
+    "name": "Páfosz",
+    "city": "Páfosz",
+    "country": "Ciprus",
+    "region": "Europe",
+    "lat": 34.7754,
+    "lon": 32.4218,
+    "image": "https://images.unsplash.com/photo-1507525428034-b723cf961d3e?auto=format&fit=crop&w=800&q=80"
+  },
+  {
+    "id": "krakow",
+    "name": "Krakkó",
+    "city": "Krakkó",
+    "country": "Lengyelország",
+    "region": "Europe",
+    "lat": 50.0647,
+    "lon": 19.945,
+    "image": "https://images.unsplash.com/photo-1519197924294-4ba991a11128?auto=format&fit=crop&w=800&q=80"
+  },
+  {
+    "id": "gdansk",
+    "name": "Gdańsk",
+    "city": "Gdańsk",
+    "country": "Lengyelország",
+    "region": "Europe",
+    "lat": 54.352,
+    "lon": 18.6466,
+    "image": "https://images.unsplash.com/photo-1519197924294-4ba991a11128?auto=format&fit=crop&w=800&q=80"
+  },
+  {
+    "id": "wroclaw",
+    "name": "Wrocław",
+    "city": "Wrocław",
+    "country": "Lengyelország",
+    "region": "Europe",
+    "lat": 51.1079,
+    "lon": 17.0385,
+    "image": "https://images.unsplash.com/photo-1519197924294-4ba991a11128?auto=format&fit=crop&w=800&q=80"
+  },
+  {
+    "id": "bratislava",
+    "name": "Pozsony",
+    "city": "Pozsony",
+    "country": "Szlovákia",
+    "region": "Europe",
+    "lat": 48.1486,
+    "lon": 17.1077,
+    "image": "https://images.unsplash.com/photo-1516550893923-42d28e5677af?auto=format&fit=crop&w=800&q=80"
+  },
+  {
+    "id": "munich",
+    "name": "München",
+    "city": "München",
+    "country": "Németország",
+    "region": "Europe",
+    "lat": 48.1351,
+    "lon": 11.582,
+    "image": "https://images.unsplash.com/photo-1560969184-10fe8719e047?auto=format&fit=crop&w=800&q=80"
+  },
+  {
+    "id": "frankfurt",
+    "name": "Frankfurt",
+    "city": "Frankfurt",
+    "country": "Németország",
+    "region": "Europe",
+    "lat": 50.1109,
+    "lon": 8.6821,
+    "image": "https://images.unsplash.com/photo-1560969184-10fe8719e047?auto=format&fit=crop&w=800&q=80"
+  },
+  {
+    "id": "hamburg",
+    "name": "Hamburg",
+    "city": "Hamburg",
+    "country": "Németország",
+    "region": "Europe",
+    "lat": 53.5511,
+    "lon": 9.9937,
+    "image": "https://images.unsplash.com/photo-1560969184-10fe8719e047?auto=format&fit=crop&w=800&q=80"
+  },
+  {
+    "id": "cologne",
+    "name": "Köln",
+    "city": "Köln",
+    "country": "Németország",
+    "region": "Europe",
+    "lat": 50.9375,
+    "lon": 6.9603,
+    "image": "https://images.unsplash.com/photo-1560969184-10fe8719e047?auto=format&fit=crop&w=800&q=80"
+  },
+  {
+    "id": "salzburg",
+    "name": "Salzburg",
+    "city": "Salzburg",
+    "country": "Ausztria",
+    "region": "Europe",
+    "lat": 47.8095,
+    "lon": 13.055,
+    "image": "https://images.unsplash.com/photo-1516550893923-42d28e5677af?auto=format&fit=crop&w=800&q=80"
+  },
+  {
+    "id": "innsbruck",
+    "name": "Innsbruck",
+    "city": "Innsbruck",
+    "country": "Ausztria",
+    "region": "Europe",
+    "lat": 47.2692,
+    "lon": 11.4041,
+    "image": "https://images.unsplash.com/photo-1516550893923-42d28e5677af?auto=format&fit=crop&w=800&q=80"
+  },
+  {
+    "id": "geneva",
+    "name": "Genf",
+    "city": "Genf",
+    "country": "Svájc",
+    "region": "Europe",
+    "lat": 46.2044,
+    "lon": 6.1432,
+    "image": "https://images.unsplash.com/photo-1515488764276-beab7607c1e6?auto=format&fit=crop&w=800&q=80"
+  },
+  {
+    "id": "basel",
+    "name": "Bázel",
+    "city": "Bázel",
+    "country": "Svájc",
+    "region": "Europe",
+    "lat": 47.5596,
+    "lon": 7.5886,
+    "image": "https://images.unsplash.com/photo-1515488764276-beab7607c1e6?auto=format&fit=crop&w=800&q=80"
+  },
+  {
+    "id": "eindhoven",
+    "name": "Eindhoven",
+    "city": "Eindhoven",
+    "country": "Hollandia",
+    "region": "Europe",
+    "lat": 51.4416,
+    "lon": 5.4697,
+    "image": "https://images.unsplash.com/photo-1513635269975-59663e0ac1ad?auto=format&fit=crop&w=800&q=80"
+  },
+  {
+    "id": "edinburgh",
+    "name": "Edinburgh",
+    "city": "Edinburgh",
+    "country": "Egyesült Királyság",
+    "region": "Europe",
+    "lat": 55.9533,
+    "lon": -3.1883,
+    "image": "https://images.unsplash.com/photo-1506377247377-2a5b3b417ebb?auto=format&fit=crop&w=800&q=80"
+  },
+  {
+    "id": "manchester",
+    "name": "Manchester",
+    "city": "Manchester",
+    "country": "Egyesült Királyság",
+    "region": "Europe",
+    "lat": 53.4808,
+    "lon": -2.2426,
+    "image": "https://images.unsplash.com/photo-1513635269975-59663e0ac1ad?auto=format&fit=crop&w=800&q=80"
+  },
+  {
+    "id": "birmingham",
+    "name": "Birmingham",
+    "city": "Birmingham",
+    "country": "Egyesült Királyság",
+    "region": "Europe",
+    "lat": 52.4862,
+    "lon": -1.8904,
+    "image": "https://images.unsplash.com/photo-1513635269975-59663e0ac1ad?auto=format&fit=crop&w=800&q=80"
+  },
+  {
+    "id": "cork",
+    "name": "Cork",
+    "city": "Cork",
+    "country": "Írország",
+    "region": "Europe",
+    "lat": 51.8985,
+    "lon": -8.4756,
+    "image": "https://images.unsplash.com/photo-1549918838-0678095d985a?auto=format&fit=crop&w=800&q=80"
+  },
+  {
+    "id": "gothenburg",
+    "name": "Göteborg",
+    "city": "Göteborg",
+    "country": "Svédország",
+    "region": "Europe",
+    "lat": 57.7089,
+    "lon": 11.9746,
+    "image": "https://images.unsplash.com/photo-150935684345d-85ca13fdd6a5?auto=format&fit=crop&w=800&q=80"
+  },
+  {
+    "id": "bergen",
+    "name": "Bergen",
+    "city": "Bergen",
+    "country": "Norvégia",
+    "region": "Europe",
+    "lat": 60.3913,
+    "lon": 5.3221,
+    "image": "https://images.unsplash.com/photo-1583275484611-53415b443748?auto=format&fit=crop&w=800&q=80"
+  },
+  {
+    "id": "billund",
+    "name": "Billund",
+    "city": "Billund",
+    "country": "Dánia",
+    "region": "Europe",
+    "lat": 55.7308,
+    "lon": 9.115,
+    "image": "https://images.unsplash.com/photo-1513622470522-26c3c8a854bc?auto=format&fit=crop&w=800&q=80"
+  },
+  {
+    "id": "zagreb",
+    "name": "Zágráb",
+    "city": "Zágráb",
+    "country": "Horvátország",
+    "region": "Europe",
+    "lat": 45.815,
+    "lon": 15.9819,
+    "image": "https://images.unsplash.com/photo-1555990538-40679822aef0?auto=format&fit=crop&w=800&q=80"
+  },
+  {
+    "id": "dubrovnik",
+    "name": "Dubrovnik",
+    "city": "Dubrovnik",
+    "country": "Horvátország",
+    "region": "Europe",
+    "lat": 42.6507,
+    "lon": 18.0944,
+    "image": "https://images.unsplash.com/photo-1555990538-40679822aef0?auto=format&fit=crop&w=800&q=80"
+  },
+  {
+    "id": "zadar",
+    "name": "Zára (Zadar)",
+    "city": "Zára (Zadar)",
+    "country": "Horvátország",
+    "region": "Europe",
+    "lat": 44.1194,
+    "lon": 15.2314,
+    "image": "https://images.unsplash.com/photo-1555990538-40679822aef0?auto=format&fit=crop&w=800&q=80"
+  },
+  {
+    "id": "podgorica",
+    "name": "Podgorica",
+    "city": "Podgorica",
+    "country": "Montenegró",
+    "region": "Europe",
+    "lat": 42.4304,
+    "lon": 19.2594,
+    "image": "https://images.unsplash.com/photo-1555590538-40679822aef0?auto=format&fit=crop&w=800&q=80"
+  },
+  {
+    "id": "skopje",
+    "name": "Szkopje",
+    "city": "Szkopje",
+    "country": "Észak-Macedónia",
+    "region": "Europe",
+    "lat": 41.9973,
+    "lon": 21.428,
+    "image": "https://images.unsplash.com/photo-1549422915-d729e2fdeed2?auto=format&fit=crop&w=800&q=80"
+  },
+  {
+    "id": "chisinau",
+    "name": "Chisinau",
+    "city": "Chisinau",
+    "country": "Moldova",
+    "region": "Europe",
+    "lat": 47.0105,
+    "lon": 28.8638,
+    "image": "https://images.unsplash.com/photo-1510520434124-5bc7e642b61d?auto=format&fit=crop&w=800&q=80"
+  },
+  {
+    "id": "cluj_napoca",
+    "name": "Kolozsvár",
+    "city": "Kolozsvár",
+    "country": "Románia",
+    "region": "Europe",
+    "lat": 46.7712,
+    "lon": 23.6236,
+    "image": "https://images.unsplash.com/photo-1510520434124-5bc7e642b61d?auto=format&fit=crop&w=800&q=80"
+  },
+  {
+    "id": "timisoara",
+    "name": "Temesvár",
+    "city": "Temesvár",
+    "country": "Románia",
+    "region": "Europe",
+    "lat": 45.7537,
+    "lon": 21.2257,
+    "image": "https://images.unsplash.com/photo-1510520434124-5bc7e642b61d?auto=format&fit=crop&w=800&q=80"
+  },
+  {
+    "id": "varna",
+    "name": "Várna",
+    "city": "Várna",
+    "country": "Bulgária",
+    "region": "Europe",
+    "lat": 43.2141,
+    "lon": 27.9147,
+    "image": "https://images.unsplash.com/photo-1549422915-d729e2fdeed2?auto=format&fit=crop&w=800&q=80"
+  },
+  {
+    "id": "burgas",
+    "name": "Burgasz",
+    "city": "Burgasz",
+    "country": "Bulgária",
+    "region": "Europe",
+    "lat": 42.5048,
+    "lon": 27.4626,
+    "image": "https://images.unsplash.com/photo-1549422915-d729e2fdeed2?auto=format&fit=crop&w=800&q=80"
   }
 ]

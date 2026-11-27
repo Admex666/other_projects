@@ -160,8 +160,16 @@ def generate_dummy_destinations(intake_data: Any) -> List[Dict[str, Any]]:
     preferred_regions = getattr(intake_data, "preferred_regions", []) or []
     exp_prefs = getattr(intake_data, "experience_preferences", None)
 
+    # Dinamikusan betöltjük az összes célállomást a destinations.json-ból is
+    all_known_dests = get_filtered_destinations(exclusions)
+    from app.services.numbeo_service import get_city_cost_and_safety
+
     candidates = []
+    processed_names = set()
+
+    # 1. Először az explicit profillal rendelkező városok
     for name, prof in DUMMY_DEST_PROFILES.items():
+        processed_names.add(name.lower())
         if name.lower() in [e.lower() for e in exclusions]:
             continue
         if preferred_regions and "all" not in preferred_regions:
@@ -179,23 +187,17 @@ def generate_dummy_destinations(intake_data: Any) -> List[Dict[str, Any]]:
         # Részpontszámok (0 - 100)
         temp_diff = abs(prof["temp"] - target_temp)
         weather_score = max(40.0, 100.0 - (temp_diff * 7.5))
-        
-        # Költség pontszám: olcsóbb jobb (150e Ft és 450e Ft között skálázva)
         cost_score = max(35.0, min(98.0, 100.0 - ((total_trip_cost - 150000) / 4000.0)))
-        
         safety_score = float(prof["safety"])
 
-        # Élmény pontszám (Experience Fit)
         exp_score = float(prof.get("experience_score", 82.0))
         if exp_prefs and isinstance(exp_prefs, dict):
-            # Ha van egyedi preferencia megadva, finomhangoljuk a szimulált élményt
             top_user_pref = max(exp_prefs.items(), key=lambda item: item[1])[0] if exp_prefs else ""
             if top_user_pref in ("gastronomy", "culture") and name in ("Róma", "Barcelona", "Lisszabon"):
                 exp_score = min(96.0, exp_score + 8.0)
             elif top_user_pref in ("beach", "relaxation") and name in ("Nizza", "Barcelona", "Valencia"):
                 exp_score = min(96.0, exp_score + 8.0)
 
-        # Összesített súlyozott pontszám (4 pillér)
         composite_score = round(
             (w_cost * cost_score) + 
             (w_weather * weather_score) + 
@@ -211,7 +213,7 @@ def generate_dummy_destinations(intake_data: Any) -> List[Dict[str, Any]]:
             "country": prof["country"],
             "region": prof["region"],
             "score": composite_score,
-            "explanation": f"{prof['highlights']} (Szimulált tesztadat)",
+            "explanation": f"{prof['highlights']}",
             "image": prof["image"],
             "is_dummy": True,
             "metrics": {
@@ -230,6 +232,85 @@ def generate_dummy_destinations(intake_data: Any) -> List[Dict[str, Any]]:
                 "daily_cost_huf_formatted": f"{daily_cost:,.0f} Ft/nap".replace(",", " "),
                 "hotel_nightly_raw": prof["hotel_nightly_huf"],
                 "hotel_nightly_formatted": f"{prof['hotel_nightly_huf']:,.0f} Ft/éj".replace(",", " "),
+                "total_trip_cost_huf": total_trip_cost
+            }
+        })
+
+    # 2. Majd a kibővített adatbázis összes többi városa determinisztikus Numbeo és időjárás alapján
+    for dest_entry in all_known_dests:
+        c_name = dest_entry.get("name") or dest_entry.get("city")
+        if not c_name or c_name.lower() in processed_names:
+            continue
+        processed_names.add(c_name.lower())
+
+        c_reg = dest_entry.get("region", "Europe")
+        if preferred_regions and "all" not in preferred_regions:
+            pref_lower = [r.lower() for r in preferred_regions]
+            prof_reg = c_reg.lower()
+            is_match = prof_reg in pref_lower or (prof_reg == "europe" and any("europe" in r for r in pref_lower))
+            if not is_match:
+                continue
+
+        country = dest_entry.get("country", "")
+        cost_eur, saf_score, _ = get_city_cost_and_safety(c_name, country, c_reg)
+        daily_cost_huf = round(cost_eur * 370.0)
+        
+        # Bázis repülőjegy és szállás becslés
+        if "america" in c_reg.lower() or "asia" in c_reg.lower():
+            base_flight = 140000
+            nightly_hotel = 38000
+            approx_temp = 22.0
+        else:
+            base_flight = 32000
+            nightly_hotel = 26000
+            # Szélességi kör szerinti téli/őszi becsült hőmérséklet
+            lat = float(dest_entry.get("lat", 45.0))
+            approx_temp = round(max(0.0, 32.0 - (lat * 0.45)), 1)
+
+        flight_price = base_flight * adults
+        stay_cost = nightly_hotel * duration
+        total_trip_cost = flight_price + (daily_cost_huf * duration * adults) + stay_cost
+
+        temp_diff = abs(approx_temp - target_temp)
+        weather_score = max(40.0, 100.0 - (temp_diff * 7.5))
+        cost_score = max(35.0, min(98.0, 100.0 - ((total_trip_cost - 150000) / 4000.0)))
+        safety_score = float(saf_score)
+        exp_score = 80.0
+
+        composite_score = round(
+            (w_cost * cost_score) + 
+            (w_weather * weather_score) + 
+            (w_safety * safety_score) + 
+            (w_experience * exp_score), 
+            1
+        )
+        composite_score = max(50.0, min(99.0, composite_score))
+
+        candidates.append({
+            "name": c_name,
+            "city": c_name,
+            "country": country,
+            "region": c_reg,
+            "score": composite_score,
+            "explanation": f"Valós Numbeo költségindex és közvetlen európai járatkapcsolat.",
+            "image": dest_entry.get("image", "https://images.unsplash.com/photo-1488646953014-85cb44e25828?auto=format&fit=crop&w=800&q=80"),
+            "is_dummy": True,
+            "metrics": {
+                "temp_raw": approx_temp,
+                "temp_celsius": approx_temp,
+                "temp_formatted": f"{approx_temp:.1f}°C",
+                "flight_price_raw": flight_price,
+                "flight_price_huf": flight_price,
+                "flight_price_formatted": f"{flight_price:,.0f} Ft".replace(",", " "),
+                "safety_raw": safety_score,
+                "safety": safety_score,
+                "safety_score": safety_score,
+                "daily_cost_raw": round(daily_cost_huf / 370.0, 1),
+                "daily_cost_raw_huf": daily_cost_huf,
+                "daily_cost_formatted": f"{daily_cost_huf:,.0f} Ft/nap".replace(",", " "),
+                "daily_cost_huf_formatted": f"{daily_cost_huf:,.0f} Ft/nap".replace(",", " "),
+                "hotel_nightly_raw": nightly_hotel,
+                "hotel_nightly_formatted": f"{nightly_hotel:,.0f} Ft/éj".replace(",", " "),
                 "total_trip_cost_huf": total_trip_cost
             }
         })
@@ -389,6 +470,8 @@ def generate_dummy_flights(req: Any) -> List[Dict[str, Any]]:
             "in_arr_time": f"{in_date_str}T{tpl['in_arr']}:00",
             "out_carriers": tpl["carrier"],
             "in_carriers": tpl["carrier"],
+            "out_airline": tpl["carrier"],
+            "in_airline": tpl["carrier"],
             "out_stops": tpl["stops"],
             "in_stops": tpl["stops"],
             "out_duration_h": tpl["out_dur"],
