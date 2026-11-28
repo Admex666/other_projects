@@ -144,6 +144,7 @@ Ez a fájl az Optivoya (DreamTrip) projekt navigációs térképe. Minden lénye
 * [[ADR-009-experience-activity-intelligence-engine]] — Az Élmény- és Aktivitás-Intelligencia Rendszer 6 fázisú architektúrája.
 * [[ADR-010-dual-auth-and-app-switcher]] — Kettős Bejelentkezés, Alkalmazásválasztó Hub és Szerepkör-alapú Hozzáféréskezelés.
 * [[ADR-011-event-intelligence-engine]] — Event Intelligence Engine Architektúra és Időfüggő Élményintegráció.
+* [[ADR-013-dynamic-destination-discovery-and-anywhere-search]] — Dinamikus Célállomás-Felfedezés, Kiwi Anywhere Szabadkeresés és Hálózati Skálázás.
 
 
 
@@ -151,6 +152,7 @@ Ez a fájl az Optivoya (DreamTrip) projekt navigációs térképe. Minden lénye
 
 ## 🧠 Learnings (Megfigyelések & Tanulságok)
 * [[LEARNING-003-stitch-ui-design-principles]] — Stitch UI Benchmark: AI-slop tünetek felszámolása és prémium dizájn.
+* [[dynamic-destination-discovery]] — Dinamikus repüléshálózati felfedezés, determinisztikus Numbeo-illesztés és koordináta-feloldás.
 * [[destination-search-stability-and-cache-optimization]] — Célállomás-keresés és 4-pilléres döntési mátrix stabilizálás, rekurziómentes POI fallback és L1 negatív gyorsítótárazás.
 * [[kiwi-pagination-and-tokens]] — Kiwi GraphQL keresési tokenek és lapozás sajátosságai.
 * [[jinja-template-block-inheritance]] — Jinja2 szkript blokkok öröklődése a lebegő kosár rendereléséhez.
