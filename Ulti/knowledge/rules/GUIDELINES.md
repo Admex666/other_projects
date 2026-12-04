@@ -1,3 +1,13 @@
+---
+type: rule
+status: active
+governed_by: "[[AGENTS]]"
+related:
+  - "[[INDEX]]"
+  - "[[PLAN_v2]]"
+  - "[[PROJECT_PLAN]]"
+---
+
 # GUIDELINES.md
 
 Version: 1.0

@@ -1,3 +1,12 @@
+---
+type: fact
+status: canonical
+related:
+  - "[[INDEX]]"
+  - "[[PLAN_v2]]"
+  - "[[PROJECT_PLAN]]"
+---
+
 Ulti szabálykönyv
 A Magyar Ulti Szövetség ajánlása
 

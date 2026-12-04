@@ -1,3 +1,16 @@
+---
+type: strategy
+status: superseded
+superseded_by: "[[PLAN_v2]]"
+related:
+  - "[[INDEX]]"
+  - "[[PROJECT_PLAN]]"
+  - "[[ULTI_szabalyzat]]"
+---
+
+> [!NOTE]
+> Ez a v1 koncepció. Az aktuális stratégiai irányt a [[PLAN_v2]] és a [[PROJECT_PLAN]] határozza meg.
+
 # App terv összefoglaló – Ulti webapp
 
 ## 1️⃣ PROBLÉMA DEFINÍCIÓ
