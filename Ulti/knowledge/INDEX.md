@@ -16,7 +16,8 @@ Strategic direction, product vision, and execution roadmap.
 ### 2. Facts (`knowledge/facts/`)
 Canonical truth, runtime configuration, data sources, endpoints, ports, schemas.
 - [[ULTI_szabalyzat]] (`knowledge/facts/ULTI_szabalyzat.md`) — Canonical Hungarian Ulti rules & house rules summary.
-- `canonical_sources.md` *(planned)* — Primary data stores and authoritative boundaries.
+- [[ULTI_szabalyok_vizualizacio]] (`knowledge/facts/ULTI_szabalyok_vizualizacio.md`) — Mermaid diagrams of game lifecycle, bidding, trick validation, and combinations.
+- [[canonical_sources]] (`knowledge/facts/canonical_sources.md`) — Primary data stores and authoritative boundaries.
 
 ### 3. Architectural Decisions (`knowledge/decisions/`)
 Numbered Architectural Decision Records (ADRs).
@@ -25,13 +26,14 @@ Numbered Architectural Decision Records (ADRs).
 ### 4. Inviolable Rules (`knowledge/rules/`)
 Non-negotiable engineering principles, safety constraints, and QA quality gates.
 - [[GUIDELINES]] (`knowledge/rules/GUIDELINES.md`) — Strict behavioral, code quality, security, and testing rules for AI agents.
-- `architecture_rules.md` *(planned)* — Module boundaries and forbidden cross-dependencies.
+- [[architecture_rules]] (`knowledge/rules/architecture_rules.md`) — Module boundaries and forbidden cross-dependencies.
 
-### 5. Operational Learnings (`knowledge/learnings/`)
-Reusable operational insights, debugging solutions, and edge-case recoveries.
+### 5. Operational Learnings & Discoveries (`knowledge/learnings/`, `knowledge/discoveries/`)
+Reusable operational insights, debugging solutions, and verified audit findings.
+- [[game_engine_audit]] (`knowledge/discoveries/game_engine_audit.md`) — P0.1 audit of `ulti-webapp` game engine & API routes against [[ULTI_szabalyzat]].
 
 ### 6. Context Layer (`context/`)
 High-level overview and terminology.
 - [[overview]] (`context/overview.md`) — Project mission and North Star.
-- `architecture.md` *(planned)* — High-level block diagram.
-- `domain.md` *(planned)* — Core entities and terminology.
+- [[architecture]] (`context/architecture.md`) — High-level block diagram.
+- [[domain]] (`context/domain.md`) — Core entities and terminology.

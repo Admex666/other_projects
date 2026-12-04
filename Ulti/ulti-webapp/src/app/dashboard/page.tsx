@@ -117,6 +117,23 @@ export default function DashboardPage() {
                     </div>
                 </div>
 
+                {/* Practice vs AI */}
+                <div className="bg-gradient-to-r from-emerald-700 to-teal-800 rounded-2xl p-8 shadow-lg text-white flex flex-col sm:flex-row items-start sm:items-center justify-between gap-6">
+                    <div>
+                        <div className="inline-flex items-center gap-2 bg-white/15 px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wider mb-3">
+                            🤖 Gyakorló mód
+                        </div>
+                        <h2 className="text-2xl font-black mb-1">Gyakorlás AI ellen</h2>
+                        <p className="text-emerald-100 text-sm">Játssz egyedül 2 okos bot ellen! Teljes magyar ulti szabályrendszerrel, helyben a böngészőben.</p>
+                    </div>
+                    <button
+                        onClick={() => router.push('/practice')}
+                        className="shrink-0 bg-white text-emerald-800 font-black px-6 py-3.5 rounded-xl hover:bg-emerald-50 transition-colors shadow-md"
+                    >
+                        Gyakorlás Indítása →
+                    </button>
+                </div>
+
             </div>
         </div>
     )

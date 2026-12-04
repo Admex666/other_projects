@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server'
 import { createClient } from '@/utils/supabase/server'
-import { generateDeck, shuffleDeck, dealCards } from '@/lib/game/deck'
+import { Card, generateDeck, shuffleDeck, dealCards } from '@/lib/game/deck'
+import { getNextCounterClockwisePlayer } from '@/lib/game/rules'
 
 export async function POST(request: Request) {
     try {
@@ -37,18 +38,37 @@ export async function POST(request: Request) {
         const deck = shuffleDeck(generateDeck())
         const dealt = dealCards(deck)
 
-        // In a real match, dealer rotates. Here we assume player1 is dealer for the first game.
-        // The player to the right of the dealer gets 12 cards, they are the active_player (first bidder).
-        const dealerId = room.player1_id
-        const activePlayerId = room.player2_id // simplified: p2 is clockwise next to p1
+        // Rotate dealer counter-clockwise across rounds; first bidder is dealer's right (counter-clockwise next)
+        const p1 = room.player1_id
+        const p2 = room.player2_id
+        const p3 = room.player3_id
 
-        const initialState = {
+        const { data: previousGames } = await supabase
+            .from('games')
+            .select('dealer_id, created_at')
+            .eq('room_id', roomId)
+            .order('created_at', { ascending: false })
+            .limit(1)
+
+        const prevDealerId = previousGames?.[0]?.dealer_id
+        const dealerId =
+            prevDealerId && [p1, p2, p3].includes(prevDealerId)
+                ? getNextCounterClockwisePlayer(prevDealerId, p1, p2, p3)
+                : p1
+        const activePlayerId = getNextCounterClockwisePlayer(dealerId, p1, p2, p3)
+        const thirdPlayerId = getNextCounterClockwisePlayer(activePlayerId, p1, p2, p3)
+
+        const initialState: {
+            hands: Record<string, Card[]>
+            talon: Card[]
+            biddingHistory: { player_id: string; bid: unknown }[]
+        } = {
             hands: {
-                [room.player1_id]: dealt.player3, // dealer gets 10
-                [room.player2_id]: dealt.player1, // first bidder gets 12 + talon
-                [room.player3_id]: dealt.player2  // third player gets 10
+                [dealerId]: dealt.player3, // dealer gets 10
+                [activePlayerId]: dealt.player1, // first bidder gets 12 + talon
+                [thirdPlayerId]: dealt.player2  // third player gets 10
             },
-            talon: [], // The 2 extra cards are currently in player2's hand! They must drop 2 during bid.
+            talon: [], // The 2 extra cards are currently in first bidder's hand! They must drop 2 during bid.
             biddingHistory: []
         }
 
@@ -86,7 +106,8 @@ export async function POST(request: Request) {
 
         return NextResponse.json({ game: { ...game, state: safeState } }, { status: 200 })
 
-    } catch (err: any) {
-        return NextResponse.json({ error: err.message }, { status: 500 })
+    } catch (err: unknown) {
+        const message = err instanceof Error ? err.message : 'Unknown error'
+        return NextResponse.json({ error: message }, { status: 500 })
     }
 }

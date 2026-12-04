@@ -11,7 +11,8 @@ import { BiddingPanel } from '@/components/game/BiddingPanel'
 import { TrumpSelectionPanel } from '@/components/game/TrumpSelectionPanel'
 import { AnnouncePanel, AnnounceAction } from '@/components/game/AnnouncePanel'
 import { ScorePanel } from '@/components/game/ScorePanel'
-import { Card } from '@/lib/game/deck'
+import { Card, Suit } from '@/lib/game/deck'
+import { isNoTrumpContract, normalizeBid, validatePlay } from '@/lib/game/rules'
 
 export default function GamePage({ params }: { params: Promise<{ id: string }> }) {
     const { id: gameId } = React.use(params)
@@ -228,6 +229,21 @@ export default function GamePage({ params }: { params: Promise<{ id: string }> }
         }
     }
 
+    const playableCardIds = (() => {
+        if (!isPlayingPhase || !isMyTurn) return undefined
+        const currentTrick = currentGame.state.currentTrick || []
+        const trickCards = currentTrick.map(t => t.card)
+        const leadCard = trickCards.length > 0 ? trickCards[0] : null
+        const normalized = currentGame.current_bid ? normalizeBid(currentGame.current_bid) : null
+        const isNoTrump = normalized
+            ? isNoTrumpContract(normalized.baseContract)
+            : currentGame.trump_suit === null
+        const trumpSuit = (isNoTrump ? null : currentGame.trump_suit) as Suit | null
+        return myHand
+            .filter(c => validatePlay(c, myHand, leadCard, trickCards, trumpSuit, isNoTrump).isValid)
+            .map(c => c.id)
+    })()
+
     return (
         <div className="min-h-screen bg-slate-900 flex flex-col items-center justify-between overflow-hidden fixed inset-0">
 
@@ -305,6 +321,7 @@ export default function GamePage({ params }: { params: Promise<{ id: string }> }
                 <Hand
                     cards={myHand}
                     disabled={!isMyTurn || (!isPlayingPhase && !(isBiddingPhase && myHand.length === 12))}
+                    playableCardIds={playableCardIds}
                     onPlayCard={handlePlayCard}
                     selectedCardId={selectedCardId}
                     selectedCardIds={talonCardIds}

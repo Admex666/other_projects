@@ -1,13 +1,19 @@
 'use client'
 
-import React, { useEffect } from 'react'
-import { useGameStore } from '@/store/gameStore'
+import React from 'react'
 import { Card } from '@/lib/game/deck'
 import { PlayingCard } from './Card'
+import { cn } from '@/lib/utils'
 
 interface TrickCard {
     player_id: string
     card: Card
+}
+
+export interface TableSeat {
+    id: string
+    name: string
+    cardCount: number
 }
 
 interface TableProps {
@@ -16,13 +22,105 @@ interface TableProps {
     talonCount: number
     announcements?: { player_id: string, type: string, suit: string }[]
     doubles?: { player_id: string, type: string }[]
+    leftPlayer?: TableSeat
+    rightPlayer?: TableSeat
+    bidWinnerId?: string | null
+    activePlayerId?: string | null
+    isBidding?: boolean
+    playerNames?: Record<string, string>
+    myId?: string
+    trickWinnerId?: string | null
+    isCollectingTrick?: boolean
 }
 
-// Position mapping relative to the current player (bottom)
-// In a real app we'd map Player1, Player2, Player3 to Bottom, TopLeft, TopRight dynamically based on who's looking.
-// For now, we just display the trick cards generically.
+function SeatCard({
+    seat,
+    side,
+    isActive,
+    role,
+    isBidding,
+}: {
+    seat: TableSeat
+    side: 'left' | 'right'
+    isActive: boolean
+    role: 'bidder' | 'defender' | null
+    isBidding?: boolean
+}) {
+    const directionHint = side === 'left' ? '← Balra (előtted lép)' : 'Jobbra (utánad lép) →'
 
-export function Table({ currentTrick, trumpSuit, talonCount, announcements, doubles }: TableProps) {
+    return (
+        <div
+            className={cn(
+                "bg-black/65 backdrop-blur-md text-white rounded-2xl p-2.5 sm:p-3 border shadow-xl w-36 sm:w-44 transition-all",
+                isActive ? "border-amber-400 ring-2 ring-amber-400 animate-pulse" : "border-white/20"
+            )}
+        >
+            <div className="text-[10px] sm:text-[11px] font-semibold text-emerald-300/90 mb-1 truncate">
+                {directionHint}
+            </div>
+
+            <div className="flex items-center gap-2">
+                <div className="relative w-7 h-11 sm:w-8 sm:h-12 shrink-0 rounded-md overflow-hidden border border-white/25 bg-amber-950 shadow">
+                    <img
+                        src="/cards/back.png"
+                        alt="Kártya hátlap"
+                        draggable={false}
+                        className="w-full h-full object-contain"
+                    />
+                </div>
+                <div className="min-w-0 flex-1">
+                    <div className="font-bold text-xs sm:text-sm truncate">🤖 {seat.name}</div>
+                    <div className="text-[11px] text-slate-300 font-medium">{seat.cardCount} lap</div>
+                </div>
+            </div>
+
+            {role && (
+                <div
+                    className={cn(
+                        "mt-2 text-[10px] sm:text-xs font-extrabold px-2 py-0.5 rounded-full text-center truncate",
+                        role === 'bidder'
+                            ? "bg-amber-400 text-slate-950"
+                            : "bg-sky-600/90 text-white"
+                    )}
+                >
+                    {role === 'bidder'
+                        ? (isBidding ? '👑 Jelenlegi Játékos' : '👑 JÁTÉKOS (Felvevő)')
+                        : '🛡️ VÉDŐ'}
+                </div>
+            )}
+        </div>
+    )
+}
+
+export function Table({
+    currentTrick,
+    trumpSuit,
+    talonCount,
+    announcements,
+    doubles,
+    leftPlayer,
+    rightPlayer,
+    bidWinnerId,
+    activePlayerId,
+    isBidding,
+    playerNames,
+    myId,
+    trickWinnerId,
+    isCollectingTrick,
+}: TableProps) {
+    const getRole = (playerId: string): 'bidder' | 'defender' | null => {
+        if (!bidWinnerId) return null
+        return playerId === bidWinnerId ? 'bidder' : 'defender'
+    }
+
+    const collectClass = (() => {
+        if (!isCollectingTrick || !trickWinnerId) return ''
+        if (leftPlayer && trickWinnerId === leftPlayer.id) return '-translate-x-44 opacity-0 scale-75'
+        if (rightPlayer && trickWinnerId === rightPlayer.id) return 'translate-x-44 opacity-0 scale-75'
+        if (myId && trickWinnerId === myId) return 'translate-y-40 opacity-0 scale-75'
+        return 'opacity-0 scale-75'
+    })()
+
     return (
         <div className="relative w-full h-[50vh] sm:h-[60vh] bg-green-800 rounded-3xl shadow-inner border-8 border-amber-900 border-opacity-50 overflow-hidden flex items-center justify-center">
 
@@ -30,8 +128,8 @@ export function Table({ currentTrick, trumpSuit, talonCount, announcements, doub
             <div className="absolute inset-4 rounded-full border border-green-700 opacity-30"></div>
 
             {/* Game Info (Trump, Talon) & Announcements */}
-            <div className="absolute top-4 left-4 flex flex-col gap-2 z-20">
-                <div className="bg-black/60 text-white px-4 py-2 rounded-lg text-sm sm:text-base font-bold shadow-md">
+            <div className="absolute top-3 left-3 sm:top-4 sm:left-4 flex flex-col gap-2 z-20">
+                <div className="bg-black/60 text-white px-3 py-1.5 sm:px-4 sm:py-2 rounded-lg text-xs sm:text-base font-bold shadow-md">
                     Adu: {trumpSuit ? trumpSuit.toUpperCase() : 'NINCS (Színnélküli)'}
                     <br />
                     Talon: {talonCount > 0 ? `${talonCount} lap` : 'Felvéve / Üres'}
@@ -57,26 +155,86 @@ export function Table({ currentTrick, trumpSuit, talonCount, announcements, doub
                 )}
             </div>
 
+            {/* Left Opponent (acts before us in counter-clockwise order) */}
+            {leftPlayer && (
+                <div className="absolute left-2 sm:left-4 top-1/2 -translate-y-1/2 z-20">
+                    <SeatCard
+                        seat={leftPlayer}
+                        side="left"
+                        isActive={activePlayerId === leftPlayer.id}
+                        role={getRole(leftPlayer.id)}
+                        isBidding={isBidding}
+                    />
+                </div>
+            )}
+
+            {/* Right Opponent (acts after us in counter-clockwise order) */}
+            {rightPlayer && (
+                <div className="absolute right-2 sm:right-4 top-1/2 -translate-y-1/2 z-20">
+                    <SeatCard
+                        seat={rightPlayer}
+                        side="right"
+                        isActive={activePlayerId === rightPlayer.id}
+                        role={getRole(rightPlayer.id)}
+                        isBidding={isBidding}
+                    />
+                </div>
+            )}
+
             {/* The Trick (Cards played in the current round) */}
-            <div className="relative w-48 h-48 sm:w-64 sm:h-64 flex items-center justify-center">
+            <div
+                className={cn(
+                    "relative w-48 h-48 sm:w-64 sm:h-64 flex items-center justify-center transition-all duration-500 ease-in",
+                    collectClass
+                )}
+            >
                 {currentTrick.map((tc, idx) => {
-                    // Simple visualization: slight scatter on the table
-                    const rotation = idx === 0 ? -10 : idx === 1 ? 5 : 15;
-                    const xOffset = idx === 0 ? -20 : idx === 1 ? 20 : 0;
-                    const yOffset = idx === 0 ? 10 : idx === 1 ? -10 : 20;
+                    let xOffset = idx === 0 ? -20 : idx === 1 ? 20 : 0
+                    let yOffset = idx === 0 ? 10 : idx === 1 ? -10 : 20
+                    let rotation = idx === 0 ? -10 : idx === 1 ? 5 : 15
+                    let entryAnimClass = 'animate-card-enter-bottom'
+
+                    if (leftPlayer && tc.player_id === leftPlayer.id) {
+                        xOffset = -52
+                        yOffset = -10
+                        rotation = -9
+                        entryAnimClass = 'animate-card-enter-left'
+                    } else if (rightPlayer && tc.player_id === rightPlayer.id) {
+                        xOffset = 52
+                        yOffset = -10
+                        rotation = 9
+                        entryAnimClass = 'animate-card-enter-right'
+                    } else if (myId && tc.player_id === myId) {
+                        xOffset = 0
+                        yOffset = 36
+                        rotation = 2
+                        entryAnimClass = 'animate-card-enter-bottom'
+                    }
+
+                    const displayName = playerNames?.[tc.player_id] || 'Játékos'
+                    const roleTag = bidWinnerId
+                        ? (tc.player_id === bidWinnerId ? 'Játékos' : 'Védő')
+                        : null
 
                     return (
                         <div
                             key={`${tc.player_id}-${tc.card.id}`}
-                            className="absolute transition-all duration-300 drop-shadow-xl"
+                            className="absolute drop-shadow-xl"
                             style={{
                                 transform: `translate(${xOffset}px, ${yOffset}px) rotate(${rotation}deg)`,
                                 zIndex: 10 + idx
                             }}
                         >
-                            <PlayingCard card={tc.card} />
-                            <div className="absolute -bottom-6 w-full text-center text-xs font-bold text-white bg-black/60 rounded-full py-0.5 px-2">
-                                Játékos
+                            <div className={entryAnimClass}>
+                                <PlayingCard card={tc.card} />
+                                <div className="absolute -bottom-7 left-1/2 -translate-x-1/2 whitespace-nowrap text-center text-[11px] font-bold text-white bg-black/75 rounded-full py-0.5 px-2.5 shadow">
+                                    {displayName}
+                                    {roleTag && (
+                                        <span className={cn("ml-1 text-[10px]", tc.player_id === bidWinnerId ? "text-amber-300" : "text-sky-300")}>
+                                            ({roleTag})
+                                        </span>
+                                    )}
+                                </div>
                             </div>
                         </div>
                     )
@@ -88,6 +246,12 @@ export function Table({ currentTrick, trumpSuit, talonCount, announcements, doub
                     </div>
                 )}
             </div>
+
+            {trickWinnerId && (
+                <div className="pointer-events-none absolute bottom-4 left-1/2 -translate-x-1/2 z-30 bg-amber-400 text-slate-950 font-black text-xs sm:text-sm px-4 py-1.5 rounded-full shadow-xl">
+                    Ütés: {playerNames?.[trickWinnerId] || 'Játékos'}!
+                </div>
+            )}
 
         </div>
     )

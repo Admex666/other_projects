@@ -1,0 +1,1027 @@
+'use client'
+
+import React, { useEffect, useState, useCallback } from 'react'
+import { useRouter } from 'next/navigation'
+import { Card, Suit, generateDeck, shuffleDeck, dealCards } from '@/lib/game/deck'
+import {
+    AVAILABLE_BIDS,
+    Bid,
+    createBid,
+    getNextCounterClockwisePlayer,
+    isNoTrumpContract,
+    isTeritettContract,
+    isValidNextBid,
+    normalizeBid,
+    resolveTrickWinner,
+    validatePlay,
+} from '@/lib/game/rules'
+import { calculateGameScore } from '@/lib/game/scoring'
+import {
+    chooseBotAnnounce,
+    chooseBotBid,
+    chooseBotCard,
+    chooseBotDropCards,
+    chooseBotTrump,
+} from '@/lib/game/bot'
+import { Game, GameStatus, TrickCard } from '@/store/gameStore'
+import { Table } from '@/components/game/Table'
+import { Hand } from '@/components/game/Hand'
+import { BiddingPanel } from '@/components/game/BiddingPanel'
+import { TrumpSelectionPanel } from '@/components/game/TrumpSelectionPanel'
+import { AnnouncePanel, AnnounceAction } from '@/components/game/AnnouncePanel'
+import { ScorePanel } from '@/components/game/ScorePanel'
+import { PlayingCard } from '@/components/game/Card'
+
+const HUMAN_ID = 'human'
+const BOT1_ID = 'bot-1'
+const BOT2_ID = 'bot-2'
+
+const PLAYER_NAMES: Record<string, string> = {
+    [HUMAN_ID]: 'Te',
+    [BOT1_ID]: 'Bot Béla',
+    [BOT2_ID]: 'Bot Klári',
+}
+
+const SUIT_LABELS: Record<Suit, string> = {
+    piros: 'Piros',
+    tok: 'Tök',
+    zold: 'Zöld',
+    makk: 'Makk',
+}
+
+const BETLI_CONTRACTS = new Set(['betli', 'rebetli', 'teritett_betli'])
+const DURCHMARS_CONTRACTS = new Set([
+    'durchmars',
+    'teritett_durchmars',
+    'szinnelkuli_durchmars',
+    'redurchmars',
+    'szinnelkuli_teritett_durchmars',
+])
+
+interface AnnounceHistoryEntry {
+    player_id: string
+    action: 'announced' | 'doubled' | 'throw_in' | 'pass'
+}
+
+interface PracticeState {
+    game: Game
+    announceHistory: AnnounceHistoryEntry[]
+    actionLog: string[]
+}
+
+interface ResolvingTrick {
+    winnerId: string
+    phase: 'pause' | 'collect'
+    nextStateAfterTrick: PracticeState
+}
+
+function getNextPlayer(currentId: string): string {
+    return getNextCounterClockwisePlayer(currentId, HUMAN_ID, BOT1_ID, BOT2_ID)
+}
+
+function createPracticeState(dealerId: string, roundNumber: number): PracticeState {
+    const deck = shuffleDeck(generateDeck())
+    const dealt = dealCards(deck)
+
+    const firstBidderId = getNextPlayer(dealerId)
+    const thirdPlayerId = getNextPlayer(firstBidderId)
+
+    const game: Game = {
+        id: `practice-${roundNumber}`,
+        room_id: 'practice',
+        dealer_id: dealerId,
+        active_player_id: firstBidderId,
+        status: 'bidding',
+        current_bid: null,
+        trump_suit: null,
+        state: {
+            hands: {
+                [dealerId]: dealt.player3,
+                [firstBidderId]: dealt.player1,
+                [thirdPlayerId]: dealt.player2,
+            },
+            talon: [],
+            biddingHistory: [],
+            announcements: [],
+            doubles: [],
+            currentTrick: [],
+            tricksWon: [],
+        },
+    }
+
+    return {
+        game,
+        announceHistory: [],
+        actionLog: [`${roundNumber}. leosztás: ${PLAYER_NAMES[dealerId]} osztott, ${PLAYER_NAMES[firstBidderId]} kezd (12 lap).`],
+    }
+}
+
+function appendLog(logs: string[], entry: string): string[] {
+    return [entry, ...logs].slice(0, 6)
+}
+
+function prepareCardPlay(
+    prev: PracticeState,
+    playerId: string,
+    card: Card
+): { immediateState: PracticeState; resolvingTrick: ResolvingTrick | null } {
+    const { game } = prev
+    const hands = game.state.hands || {}
+    const playerHand = hands[playerId] || []
+    const currentTrick = game.state.currentTrick || []
+    const currentBid = game.current_bid
+
+    const normalizedBid = currentBid ? normalizeBid(currentBid) : null
+    const isNoTrump = normalizedBid
+        ? isNoTrumpContract(normalizedBid.baseContract)
+        : game.trump_suit === null
+    const trumpSuit = (isNoTrump ? null : game.trump_suit) as Suit | null
+
+    const nextHands: Record<string, Card[]> = {
+        ...hands,
+        [playerId]: playerHand.filter(c => c.id !== card.id),
+    }
+
+    const updatedTrick: TrickCard[] = [...currentTrick, { player_id: playerId, card }]
+    const playLog = appendLog(
+        prev.actionLog,
+        `${PLAYER_NAMES[playerId]} kijátszotta: ${SUIT_LABELS[card.suit]} ${card.rank.toUpperCase()}`
+    )
+
+    if (updatedTrick.length < 3) {
+        return {
+            resolvingTrick: null,
+            immediateState: {
+                ...prev,
+                actionLog: playLog,
+                game: {
+                    ...game,
+                    active_player_id: getNextPlayer(playerId),
+                    state: {
+                        ...game.state,
+                        hands: nextHands,
+                        currentTrick: updatedTrick,
+                    },
+                },
+            },
+        }
+    }
+
+    const winnerEntry = resolveTrickWinner(updatedTrick, trumpSuit, isNoTrump)
+    const winnerId = winnerEntry!.player_id
+    const nextTricksWon = [...(game.state.tricksWon || []), { winner: winnerId, cards: updatedTrick }]
+    let nextStatus = game.status
+    let nextFinalResult = game.state.finalResult
+    let nextLog = appendLog(playLog, `Ütést vitte: ${PLAYER_NAMES[winnerId]} (${nextTricksWon.length}/10)`)
+
+    const baseContract = normalizedBid?.baseContract
+    const bidWinnerId = currentBid?.player_id
+    const earlyBetliLoss = Boolean(
+        baseContract && bidWinnerId && BETLI_CONTRACTS.has(baseContract) && winnerId === bidWinnerId
+    )
+    const earlyDurchmarsLoss = Boolean(
+        baseContract && bidWinnerId && DURCHMARS_CONTRACTS.has(baseContract) && winnerId !== bidWinnerId
+    )
+    const allHandsEmpty =
+        (nextHands[HUMAN_ID]?.length || 0) === 0 &&
+        (nextHands[BOT1_ID]?.length || 0) === 0 &&
+        (nextHands[BOT2_ID]?.length || 0) === 0
+
+    if (earlyBetliLoss || earlyDurchmarsLoss || allHandsEmpty) {
+        nextStatus = 'finished'
+        const nextGameState = {
+            ...game.state,
+            hands: nextHands,
+            currentTrick: [],
+            tricksWon: nextTricksWon,
+        }
+        if (currentBid) {
+            nextFinalResult = calculateGameScore(
+                nextGameState,
+                currentBid,
+                game.trump_suit,
+                HUMAN_ID,
+                BOT1_ID,
+                BOT2_ID
+            )
+        }
+        if (earlyBetliLoss) {
+            nextLog = appendLog(nextLog, `Betli elbukva: ${PLAYER_NAMES[bidWinnerId!]} vitt egy ütést!`)
+        } else if (earlyDurchmarsLoss) {
+            nextLog = appendLog(nextLog, `Durchmars elbukva: ${PLAYER_NAMES[winnerId]} vitt egy ütést!`)
+        }
+    }
+
+    const immediateState: PracticeState = {
+        ...prev,
+        actionLog: playLog,
+        game: {
+            ...game,
+            state: {
+                ...game.state,
+                hands: nextHands,
+                currentTrick: updatedTrick,
+            },
+        },
+    }
+
+    const nextStateAfterTrick: PracticeState = {
+        ...prev,
+        actionLog: nextLog,
+        game: {
+            ...game,
+            status: nextStatus,
+            active_player_id: winnerId,
+            state: {
+                ...game.state,
+                hands: nextHands,
+                currentTrick: [],
+                tricksWon: nextTricksWon,
+                finalResult: nextFinalResult,
+            },
+        },
+    }
+
+    return {
+        immediateState,
+        resolvingTrick: {
+            winnerId,
+            phase: 'pause',
+            nextStateAfterTrick,
+        },
+    }
+}
+
+function executeBotTurn(prev: PracticeState): { nextState: PracticeState; resolvingTrick: ResolvingTrick | null } {
+    const { game } = prev
+    const botId = game.active_player_id
+    if (botId !== BOT1_ID && botId !== BOT2_ID) return { nextState: prev, resolvingTrick: null }
+
+    const hands = game.state.hands || {}
+    const botHand = hands[botId] || []
+    const botName = PLAYER_NAMES[botId]
+
+    if (game.status === 'bidding') {
+        const decision = chooseBotBid({
+            playerId: botId,
+            hand: botHand,
+            talon: game.state.talon,
+            currentHighestBid: game.current_bid,
+            isFirstBidder: botHand.length === 12,
+        })
+
+        if (decision.action === 'pass') {
+            const nextHistory = [...(game.state.biddingHistory || []), { player_id: botId, bid: 'pass' as const }]
+            const passes = nextHistory.slice(-2).filter(h => h.bid === 'pass').length
+            let nextStatus: GameStatus = game.status
+            let nextActive = getNextPlayer(botId)
+
+            if (passes >= 2 && game.current_bid) {
+                nextActive = game.current_bid.player_id
+                const normalized = normalizeBid(game.current_bid)
+                nextStatus = normalized.baseContract !== 'pass' && !isNoTrumpContract(normalized.baseContract)
+                    ? 'trump_selection'
+                    : 'announce'
+            }
+
+            return {
+                nextState: {
+                    ...prev,
+                    actionLog: appendLog(prev.actionLog, `${botName} passzolt.`),
+                    game: {
+                        ...game,
+                        status: nextStatus,
+                        active_player_id: nextActive,
+                        state: {
+                            ...game.state,
+                            biddingHistory: nextHistory,
+                        },
+                    },
+                },
+                resolvingTrick: null,
+            }
+        }
+
+        if (decision.action === 'take_talon') {
+            const currentTalon = game.state.talon || []
+            const combined = [...botHand, ...currentTalon]
+            const dropIds = decision.droppedCards ?? chooseBotDropCards(combined)
+            const dropSet = new Set(dropIds)
+            const droppedObjects = combined.filter(c => dropSet.has(c.id))
+            const keptHand = combined.filter(c => !dropSet.has(c.id))
+            const bid = decision.bid ?? createBid({ baseContract: 'parti', player_id: botId })
+
+            return {
+                nextState: {
+                    ...prev,
+                    actionLog: appendLog(prev.actionLog, `${botName} felvette a talont és bemondta: ${bid.name}`),
+                    game: {
+                        ...game,
+                        current_bid: bid,
+                        active_player_id: getNextPlayer(botId),
+                        state: {
+                            ...game.state,
+                            hands: { ...hands, [botId]: keptHand },
+                            talon: droppedObjects,
+                            biddingHistory: [...(game.state.biddingHistory || []), { player_id: botId, bid }],
+                        },
+                    },
+                },
+                resolvingTrick: null,
+            }
+        }
+
+        // place_bid (12-card first bidder or 10-card opening)
+        const bid = decision.bid ?? createBid({ baseContract: 'parti', player_id: botId })
+        let nextBotHand = botHand
+        let nextTalon = game.state.talon || []
+
+        if (botHand.length === 12) {
+            const dropIds = decision.droppedCards ?? chooseBotDropCards(botHand)
+            const dropSet = new Set(dropIds)
+            nextTalon = botHand.filter(c => dropSet.has(c.id))
+            nextBotHand = botHand.filter(c => !dropSet.has(c.id))
+        }
+
+        return {
+            nextState: {
+                ...prev,
+                actionLog: appendLog(prev.actionLog, `${botName} bemondta: ${bid.name}`),
+                game: {
+                    ...game,
+                    current_bid: bid,
+                    active_player_id: getNextPlayer(botId),
+                    state: {
+                        ...game.state,
+                        hands: { ...hands, [botId]: nextBotHand },
+                        talon: nextTalon,
+                        biddingHistory: [...(game.state.biddingHistory || []), { player_id: botId, bid }],
+                    },
+                },
+            },
+            resolvingTrick: null,
+        }
+    }
+
+    if (game.status === 'trump_selection' && game.current_bid) {
+        const chosenSuit = chooseBotTrump(botHand, game.current_bid)
+        const normalized = normalizeBid(game.current_bid)
+        const updatedBid =
+            chosenSuit === 'piros' && !normalized.isPiros
+                ? createBid({ ...normalized, isPiros: true, player_id: game.current_bid.player_id })
+                : game.current_bid
+
+        return {
+            nextState: {
+                ...prev,
+                actionLog: appendLog(prev.actionLog, `${botName} adut választott: ${SUIT_LABELS[chosenSuit]}`),
+                game: {
+                    ...game,
+                    trump_suit: chosenSuit,
+                    current_bid: updatedBid,
+                    status: 'announce',
+                },
+            },
+            resolvingTrick: null,
+        }
+    }
+
+    if (game.status === 'announce' && game.current_bid) {
+        const currentBid = game.current_bid
+        const normalized = normalizeBid(currentBid)
+        const existingAnnouncements = (game.state.announcements || []).map(a => ({
+            player_id: a.player_id,
+            suit: a.suit as Suit,
+            type: a.type,
+        }))
+        const doubles = game.state.doubles || []
+
+        const decision = chooseBotAnnounce({
+            playerId: botId,
+            hand: botHand,
+            trumpSuit: (game.trump_suit as Suit | null) ?? null,
+            currentBid,
+            existingAnnouncements,
+            doubles,
+            isBidder: currentBid.player_id === botId,
+        })
+
+        // Restrict 20/40 to Parti-based contracts just like /api/game/announce
+        if (decision.action === 'announce_20_40' && normalized.baseContract === 'parti') {
+            const nextAnnouncements = [
+                ...(game.state.announcements || []),
+                { player_id: botId, type: decision.type, suit: decision.suit },
+            ]
+            return {
+                nextState: {
+                    ...prev,
+                    announceHistory: [...prev.announceHistory, { player_id: botId, action: 'announced' }],
+                    actionLog: appendLog(prev.actionLog, `${botName} jelentette: ${decision.type} (${SUIT_LABELS[decision.suit]})`),
+                    game: {
+                        ...game,
+                        state: {
+                            ...game.state,
+                            announcements: nextAnnouncements,
+                        },
+                    },
+                },
+                resolvingTrick: null,
+            }
+        }
+
+        if (decision.action === 'double' && doubles.length < 2) {
+            const doubleType = doubles.length === 0 ? 'kontra' : 'rekontra'
+            return {
+                nextState: {
+                    ...prev,
+                    announceHistory: [...prev.announceHistory, { player_id: botId, action: 'doubled' }],
+                    actionLog: appendLog(prev.actionLog, `${botName} mondta: ${doubleType.toUpperCase()}!`),
+                    game: {
+                        ...game,
+                        state: {
+                            ...game.state,
+                            doubles: [...doubles, { player_id: botId, type: doubleType }],
+                        },
+                    },
+                },
+                resolvingTrick: null,
+            }
+        }
+
+        // Pass
+        const nextHistory: AnnounceHistoryEntry[] = [...prev.announceHistory, { player_id: botId, action: 'pass' }]
+        const passes = nextHistory.slice(-3).filter(h => h.action === 'pass').length
+        const finishAnnounce = passes >= 3
+
+        return {
+            nextState: {
+                ...prev,
+                announceHistory: nextHistory,
+                actionLog: appendLog(prev.actionLog, `${botName} tovább passzolt.`),
+                game: {
+                    ...game,
+                    status: finishAnnounce ? 'playing' : 'announce',
+                    active_player_id: finishAnnounce ? currentBid.player_id : getNextPlayer(botId),
+                },
+            },
+            resolvingTrick: null,
+        }
+    }
+
+    if (game.status === 'playing' && game.current_bid) {
+        const currentTrick = game.state.currentTrick || []
+        const leadCard = currentTrick.length > 0 ? currentTrick[0].card : null
+        const trumpSuit = (game.trump_suit as Suit | null) ?? null
+        const chosenCard = chooseBotCard({
+            hand: botHand,
+            leadCard,
+            trickCards: currentTrick,
+            trumpSuit,
+            currentBid: game.current_bid,
+            isBidder: game.current_bid.player_id === botId,
+        })
+        const { immediateState, resolvingTrick } = prepareCardPlay(prev, botId, chosenCard)
+        return { nextState: immediateState, resolvingTrick }
+    }
+
+    return { nextState: prev, resolvingTrick: null }
+}
+
+export default function PracticePage() {
+    const router = useRouter()
+    const [roundNumber, setRoundNumber] = useState(1)
+    const [practice, setPractice] = useState<PracticeState>(() => createPracticeState(HUMAN_ID, 1))
+    const [resolvingTrick, setResolvingTrick] = useState<ResolvingTrick | null>(null)
+    const [selectedCardId, setSelectedCardId] = useState<string | undefined>()
+    const [talonCardIds, setTalonCardIds] = useState<string[]>([])
+    const [errorBanner, setErrorBanner] = useState<string | null>(null)
+
+    const { game, actionLog } = practice
+    const myHand = game.state.hands?.[HUMAN_ID] || []
+    const bot1Hand = game.state.hands?.[BOT1_ID] || []
+    const bot2Hand = game.state.hands?.[BOT2_ID] || []
+
+    const isMyTurn = game.active_player_id === HUMAN_ID
+    const isBiddingPhase = game.status === 'bidding'
+    const isTrumpSelectionPhase = game.status === 'trump_selection'
+    const isAnnouncePhase = game.status === 'announce'
+    const isPlayingPhase = game.status === 'playing'
+    const isFinishedPhase = game.status === 'finished'
+
+    // Trick resolution animation state machine (1200ms pause -> 550ms slide-to-winner)
+    useEffect(() => {
+        if (!resolvingTrick) return
+
+        if (resolvingTrick.phase === 'pause') {
+            const timer = setTimeout(() => {
+                setResolvingTrick(prev => (prev ? { ...prev, phase: 'collect' } : null))
+            }, 1200)
+            return () => clearTimeout(timer)
+        }
+
+        const timer = setTimeout(() => {
+            setPractice(resolvingTrick.nextStateAfterTrick)
+            setResolvingTrick(null)
+        }, 550)
+        return () => clearTimeout(timer)
+    }, [resolvingTrick])
+
+    // Automatic bot turn execution
+    useEffect(() => {
+        if (resolvingTrick !== null) return
+        if (game.status === 'finished') return
+        if (game.active_player_id === HUMAN_ID) return
+
+        const timer = setTimeout(() => {
+            const outcome = executeBotTurn(practice)
+            setPractice(outcome.nextState)
+            if (outcome.resolvingTrick) {
+                setResolvingTrick(outcome.resolvingTrick)
+            }
+        }, 650)
+
+        return () => clearTimeout(timer)
+    }, [resolvingTrick, practice, game.status, game.active_player_id])
+
+    const handleNextGame = useCallback(() => {
+        const nextRound = roundNumber + 1
+        const nextDealer = getNextPlayer(game.dealer_id)
+        setRoundNumber(nextRound)
+        setResolvingTrick(null)
+        setSelectedCardId(undefined)
+        setTalonCardIds([])
+        setErrorBanner(null)
+        setPractice(createPracticeState(nextDealer, nextRound))
+    }, [roundNumber, game.dealer_id])
+
+    const handleBid = (bidId: string) => {
+        if (!isMyTurn || !isBiddingPhase) return
+        setErrorBanner(null)
+
+        if (bidId === 'take_talon') {
+            if (myHand.length !== 10 || (game.state.talon?.length || 0) !== 2) {
+                setErrorBanner('Csak 10 lappal és elérhető talonnal veheted fel a talont!')
+                return
+            }
+            setPractice(prev => ({
+                ...prev,
+                actionLog: appendLog(prev.actionLog, 'Te felvetted a talont.'),
+                game: {
+                    ...prev.game,
+                    state: {
+                        ...prev.game.state,
+                        hands: {
+                            ...(prev.game.state.hands || {}),
+                            [HUMAN_ID]: [...myHand, ...(prev.game.state.talon || [])],
+                        },
+                        talon: [],
+                    },
+                },
+            }))
+            return
+        }
+
+        if (bidId === 'pass') {
+            if (myHand.length === 12) {
+                setErrorBanner('12 lappal nem passzolhatsz, licitálnod kell!')
+                return
+            }
+            setPractice(prev => {
+                const nextHistory = [...(prev.game.state.biddingHistory || []), { player_id: HUMAN_ID, bid: 'pass' as const }]
+                const passes = nextHistory.slice(-2).filter(h => h.bid === 'pass').length
+                let nextStatus = prev.game.status
+                let nextActive = getNextPlayer(HUMAN_ID)
+
+                if (passes >= 2 && prev.game.current_bid) {
+                    nextActive = prev.game.current_bid.player_id
+                    const normalized = normalizeBid(prev.game.current_bid)
+                    nextStatus = normalized.baseContract !== 'pass' && !isNoTrumpContract(normalized.baseContract)
+                        ? 'trump_selection'
+                        : 'announce'
+                }
+
+                return {
+                    ...prev,
+                    actionLog: appendLog(prev.actionLog, 'Te passzoltál.'),
+                    game: {
+                        ...prev.game,
+                        status: nextStatus,
+                        active_player_id: nextActive,
+                        state: {
+                            ...prev.game.state,
+                            biddingHistory: nextHistory,
+                        },
+                    },
+                }
+            })
+            return
+        }
+
+        const matchedBid = AVAILABLE_BIDS.find(b => b.id === bidId)
+        if (!matchedBid) {
+            setErrorBanner('Érvénytelen licitálási kód!')
+            return
+        }
+        const bidObj: Bid = { ...matchedBid, player_id: HUMAN_ID }
+        if (!isValidNextBid(game.current_bid, bidObj)) {
+            setErrorBanner('A licitnek nagyobbnak kell lennie az eddiginél!')
+            return
+        }
+
+        let nextHand = myHand
+        let nextTalon = game.state.talon || []
+
+        if (myHand.length === 12) {
+            if (talonCardIds.length !== 2 || talonCardIds[0] === talonCardIds[1]) {
+                setErrorBanner('Válassz ki 2 különböző lapot a talonba!')
+                return
+            }
+            const dropSet = new Set(talonCardIds)
+            nextTalon = myHand.filter(c => dropSet.has(c.id))
+            nextHand = myHand.filter(c => !dropSet.has(c.id))
+        }
+
+        setTalonCardIds([])
+        setPractice(prev => ({
+            ...prev,
+            actionLog: appendLog(prev.actionLog, `Te bemondtad: ${bidObj.name}`),
+            game: {
+                ...prev.game,
+                current_bid: bidObj,
+                active_player_id: getNextPlayer(HUMAN_ID),
+                state: {
+                    ...prev.game.state,
+                    hands: {
+                        ...(prev.game.state.hands || {}),
+                        [HUMAN_ID]: nextHand,
+                    },
+                    talon: nextTalon,
+                    biddingHistory: [...(prev.game.state.biddingHistory || []), { player_id: HUMAN_ID, bid: bidObj }],
+                },
+            },
+        }))
+    }
+
+    const handleSelectTrump = (suit: string) => {
+        if (!isMyTurn || !isTrumpSelectionPhase) return
+        setErrorBanner(null)
+        const typedSuit = suit as Suit
+
+        setPractice(prev => {
+            const currentBid = prev.game.current_bid
+            let updatedBid = currentBid
+            if (currentBid) {
+                const normalized = normalizeBid(currentBid)
+                if (typedSuit === 'piros' && !normalized.isPiros) {
+                    updatedBid = createBid({ ...normalized, isPiros: true, player_id: currentBid.player_id })
+                }
+            }
+
+            return {
+                ...prev,
+                actionLog: appendLog(prev.actionLog, `Adu kiválasztva: ${SUIT_LABELS[typedSuit]}`),
+                game: {
+                    ...prev.game,
+                    trump_suit: typedSuit,
+                    current_bid: updatedBid,
+                    status: 'announce',
+                },
+            }
+        })
+    }
+
+    const handleAnnounce = (action: AnnounceAction) => {
+        if (!isMyTurn || !isAnnouncePhase) return
+        setErrorBanner(null)
+
+        if (action.type === 'announce_20_40') {
+            if (!game.current_bid || normalizeBid(game.current_bid).baseContract !== 'parti') {
+                setErrorBanner('20 vagy 40 csak Parti alapú játékban jelenthető!')
+                return
+            }
+            const { suit, type } = action.payload
+            setPractice(prev => ({
+                ...prev,
+                announceHistory: [...prev.announceHistory, { player_id: HUMAN_ID, action: 'announced' }],
+                actionLog: appendLog(prev.actionLog, `Te jelentetted: ${type} (${SUIT_LABELS[suit as Suit]})`),
+                game: {
+                    ...prev.game,
+                    state: {
+                        ...prev.game.state,
+                        announcements: [
+                            ...(prev.game.state.announcements || []),
+                            { player_id: HUMAN_ID, type, suit },
+                        ],
+                    },
+                },
+            }))
+            return
+        }
+
+        if (action.type === 'double') {
+            const doubles = game.state.doubles || []
+            if (doubles.length >= 2) {
+                setErrorBanner('Elérte a maximális kontra szintet (Rekontra)!')
+                return
+            }
+            const doubleType = action.payload.type
+            setPractice(prev => ({
+                ...prev,
+                announceHistory: [...prev.announceHistory, { player_id: HUMAN_ID, action: 'doubled' }],
+                actionLog: appendLog(prev.actionLog, `Te mondtad: ${doubleType.toUpperCase()}!`),
+                game: {
+                    ...prev.game,
+                    state: {
+                        ...prev.game.state,
+                        doubles: [
+                            ...(prev.game.state.doubles || []),
+                            { player_id: HUMAN_ID, type: doubleType },
+                        ],
+                    },
+                },
+            }))
+            return
+        }
+
+        if (action.type === 'throw_in') {
+            if (!game.current_bid || (game.state.doubles?.length || 0) === 0) {
+                setErrorBanner('Bedobás csak kontra esetén lehetséges!')
+                return
+            }
+            setPractice(prev => {
+                const nextHistory: AnnounceHistoryEntry[] = [...prev.announceHistory, { player_id: HUMAN_ID, action: 'throw_in' }]
+                const finalResult = calculateGameScore(
+                    prev.game.state,
+                    prev.game.current_bid!,
+                    prev.game.trump_suit,
+                    HUMAN_ID,
+                    BOT1_ID,
+                    BOT2_ID
+                )
+                return {
+                    ...prev,
+                    announceHistory: nextHistory,
+                    actionLog: appendLog(prev.actionLog, 'Bedobás kontrával — a játék véget ért!'),
+                    game: {
+                        ...prev.game,
+                        status: 'finished',
+                        state: {
+                            ...prev.game.state,
+                            finalResult,
+                        },
+                    },
+                }
+            })
+            return
+        }
+
+        // pass
+        setPractice(prev => {
+            const nextHistory: AnnounceHistoryEntry[] = [...prev.announceHistory, { player_id: HUMAN_ID, action: 'pass' }]
+            const passes = nextHistory.slice(-3).filter(h => h.action === 'pass').length
+            const finishAnnounce = passes >= 3
+
+            return {
+                ...prev,
+                announceHistory: nextHistory,
+                actionLog: appendLog(prev.actionLog, 'Te tovább passzoltál.'),
+                game: {
+                    ...prev.game,
+                    status: finishAnnounce ? 'playing' : 'announce',
+                    active_player_id: finishAnnounce
+                        ? (prev.game.current_bid?.player_id || getNextPlayer(prev.game.dealer_id))
+                        : getNextPlayer(HUMAN_ID),
+                },
+            }
+        })
+    }
+
+    const handlePlayCard = (card: Card) => {
+        if (!isMyTurn || resolvingTrick !== null) return
+        setErrorBanner(null)
+
+        if (isBiddingPhase && myHand.length === 12) {
+            if (talonCardIds.includes(card.id)) {
+                setTalonCardIds(talonCardIds.filter(id => id !== card.id))
+            } else if (talonCardIds.length < 2) {
+                setTalonCardIds([...talonCardIds, card.id])
+            }
+            return
+        }
+
+        if (!isPlayingPhase) return
+
+        if (selectedCardId === card.id) {
+            const currentTrick = game.state.currentTrick || []
+            const trickCards = currentTrick.map(t => t.card)
+            const leadCard = trickCards.length > 0 ? trickCards[0] : null
+            const normalized = game.current_bid ? normalizeBid(game.current_bid) : null
+            const isNoTrump = normalized ? isNoTrumpContract(normalized.baseContract) : game.trump_suit === null
+            const trumpSuit = (isNoTrump ? null : game.trump_suit) as Suit | null
+
+            const validation = validatePlay(card, myHand, leadCard, trickCards, trumpSuit, isNoTrump)
+            if (!validation.isValid) {
+                setErrorBanner(validation.error || 'Szabálytalan kijátszás!')
+                setSelectedCardId(undefined)
+                return
+            }
+
+            setSelectedCardId(undefined)
+            const outcome = prepareCardPlay(practice, HUMAN_ID, card)
+            setPractice(outcome.immediateState)
+            if (outcome.resolvingTrick) {
+                setResolvingTrick(outcome.resolvingTrick)
+            }
+        } else {
+            setSelectedCardId(card.id)
+        }
+    }
+
+    const normalizedCurrentBid = game.current_bid ? normalizeBid(game.current_bid) : null
+    const playableCardIds = (() => {
+        if (!isPlayingPhase || !isMyTurn || resolvingTrick !== null) return undefined
+        const currentTrick = game.state.currentTrick || []
+        const trickCards = currentTrick.map(t => t.card)
+        const leadCard = trickCards.length > 0 ? trickCards[0] : null
+        const isNoTrump = normalizedCurrentBid
+            ? isNoTrumpContract(normalizedCurrentBid.baseContract)
+            : game.trump_suit === null
+        const trumpSuit = (isNoTrump ? null : game.trump_suit) as Suit | null
+        return myHand
+            .filter(c => validatePlay(c, myHand, leadCard, trickCards, trumpSuit, isNoTrump).isValid)
+            .map(c => c.id)
+    })()
+    const showTeritettHands = Boolean(
+        isPlayingPhase &&
+        normalizedCurrentBid &&
+        isTeritettContract(normalizedCurrentBid.baseContract) &&
+        (game.state.tricksWon?.length || 0) >= 1
+    )
+
+    return (
+        <div className="min-h-screen bg-slate-900 flex flex-col items-center justify-between overflow-hidden fixed inset-0">
+
+            {/* Top Bar */}
+            <div className="w-full px-4 py-3 flex flex-wrap items-center justify-between gap-2 text-white text-xs sm:text-sm bg-black/60 backdrop-blur-md z-30">
+                <div className="flex items-center gap-3">
+                    <button
+                        onClick={() => router.push('/dashboard')}
+                        className="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 font-bold transition"
+                    >
+                        ← Főoldal
+                    </button>
+                    <span className="font-bold text-emerald-400">🤖 Gyakorlás ({roundNumber}. kör)</span>
+                    <span className="hidden sm:inline text-slate-400">
+                        Licit: <strong className="text-white">{game.current_bid?.name || 'Folyamatban'}</strong>
+                    </span>
+                </div>
+
+                {/* Active turn indicator */}
+                <div className="flex items-center gap-2">
+                    {isMyTurn ? (
+                        <span className="bg-green-600 px-3 py-1 rounded-full text-white font-bold animate-pulse">
+                            Te jössz!
+                        </span>
+                    ) : (
+                        <span className="bg-slate-700 px-3 py-1 rounded-full text-slate-200 font-semibold">
+                            {PLAYER_NAMES[game.active_player_id]} gondolkodik...
+                        </span>
+                    )}
+                </div>
+            </div>
+
+            {/* Action Log Banner & Error Banner */}
+            <div className="w-full max-w-5xl px-4 pt-2 z-20 flex flex-col gap-1">
+                {actionLog.length > 0 && (
+                    <div className="bg-black/45 border border-white/10 text-slate-200 text-xs sm:text-sm px-3 py-1.5 rounded-xl flex items-center justify-between gap-4">
+                        <span className="truncate">
+                            <strong className="text-emerald-400">Esemény:</strong> {actionLog[0]}
+                        </span>
+                        {actionLog[1] && (
+                            <span className="hidden md:inline truncate text-slate-400 text-xs">
+                                Előző: {actionLog[1]}
+                            </span>
+                        )}
+                    </div>
+                )}
+                {errorBanner && (
+                    <div className="bg-red-600/90 text-white text-xs sm:text-sm font-bold px-3 py-1.5 rounded-xl text-center shadow-lg">
+                        {errorBanner}
+                    </div>
+                )}
+            </div>
+
+            {/* Terített Revealed Bot Hands */}
+            {showTeritettHands && (
+                <div className="w-full max-w-5xl px-4 pt-2 z-20 grid grid-cols-1 sm:grid-cols-2 gap-2">
+                    {[BOT1_ID, BOT2_ID].map(bId => (
+                        <div key={bId} className="bg-black/50 border border-amber-500/30 rounded-xl p-2 flex items-center gap-2 overflow-x-auto">
+                            <span className="text-xs font-bold text-amber-300 shrink-0">{PLAYER_NAMES[bId]}:</span>
+                            <div className="flex gap-1">
+                                {(game.state.hands?.[bId] || []).map(c => (
+                                    <div key={c.id} className="scale-75 origin-left -mr-3">
+                                        <PlayingCard card={c} disabled />
+                                    </div>
+                                ))}
+                            </div>
+                        </div>
+                    ))}
+                </div>
+            )}
+
+            {/* Main Table Area */}
+            <div className="w-full max-w-5xl flex-1 flex flex-col justify-center px-2 z-10 relative">
+
+                {isBiddingPhase && isMyTurn && (
+                    <div className="absolute top-1/2 left-1/2 transform -translate-x-1/2 -translate-y-1/2 z-50 w-[92%] sm:w-[520px]">
+                        <BiddingPanel
+                            currentHighestBid={game.current_bid}
+                            onBid={handleBid}
+                            disabled={myHand.length === 12 && talonCardIds.length !== 2}
+                            isTenCards={myHand.length === 10}
+                        />
+                    </div>
+                )}
+
+                {isTrumpSelectionPhase && isMyTurn && (
+                    <div className="absolute top-1/2 left-1/2 transform -translate-x-1/2 -translate-y-1/2 z-50 w-[90%] sm:w-[500px]">
+                        <TrumpSelectionPanel onSelectTrump={handleSelectTrump} />
+                    </div>
+                )}
+
+                {isAnnouncePhase && (
+                    <div className="absolute top-1/2 left-1/2 transform -translate-x-1/2 -translate-y-1/2 z-50 w-[90%] sm:w-[500px]">
+                        <AnnouncePanel
+                            game={game}
+                            myId={HUMAN_ID}
+                            myHand={myHand}
+                            onAnnounce={handleAnnounce}
+                        />
+                    </div>
+                )}
+
+                {isFinishedPhase && (
+                    <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/80 backdrop-blur-sm p-4">
+                        <ScorePanel
+                            game={game}
+                            myId={HUMAN_ID}
+                            onNextGame={handleNextGame}
+                        />
+                    </div>
+                )}
+
+                <Table
+                    currentTrick={game.state.currentTrick || []}
+                    trumpSuit={game.trump_suit}
+                    talonCount={game.state.talon?.length || 0}
+                    announcements={game.state.announcements}
+                    doubles={game.state.doubles}
+                    leftPlayer={{ id: BOT1_ID, name: PLAYER_NAMES[BOT1_ID], cardCount: bot1Hand.length }}
+                    rightPlayer={{ id: BOT2_ID, name: PLAYER_NAMES[BOT2_ID], cardCount: bot2Hand.length }}
+                    bidWinnerId={game.current_bid?.player_id || null}
+                    activePlayerId={game.active_player_id}
+                    isBidding={isBiddingPhase}
+                    playerNames={PLAYER_NAMES}
+                    myId={HUMAN_ID}
+                    trickWinnerId={resolvingTrick?.winnerId || null}
+                    isCollectingTrick={resolvingTrick?.phase === 'collect'}
+                />
+            </div>
+
+            {/* Player's Hand */}
+            <div className="w-full z-20 pb-4 bg-gradient-to-t from-black/85 to-transparent pt-2">
+                {game.current_bid?.player_id && (
+                    <div className="flex justify-center -mb-4 relative z-30">
+                        {game.current_bid.player_id === HUMAN_ID ? (
+                            <span className="bg-amber-400 text-slate-950 text-xs sm:text-sm font-black px-4 py-1 rounded-full shadow-lg">
+                                👑 TE — {isBiddingPhase ? 'Jelenlegi Játékos' : 'JÁTÉKOS (Felvevő)'}
+                            </span>
+                        ) : (
+                            <span className="bg-sky-600 text-white text-xs sm:text-sm font-black px-4 py-1 rounded-full shadow-lg">
+                                🛡️ TE — VÉDŐ
+                            </span>
+                        )}
+                    </div>
+                )}
+                <Hand
+                    cards={myHand}
+                    disabled={!isMyTurn || resolvingTrick !== null || (!isPlayingPhase && !(isBiddingPhase && myHand.length === 12))}
+                    playableCardIds={playableCardIds}
+                    onPlayCard={handlePlayCard}
+                    selectedCardId={selectedCardId}
+                    selectedCardIds={talonCardIds}
+                />
+                {isMyTurn && isPlayingPhase && (
+                    <div className="text-center text-white text-xs mt-1 opacity-70">
+                        Kattints kétszer a kártyára a kijátszáshoz!
+                    </div>
+                )}
+                {isMyTurn && isBiddingPhase && myHand.length === 12 && (
+                    <div className="text-center text-amber-400 font-bold text-sm mt-2 animate-pulse">
+                        Válassz ki 2 lapot a talonba a bemondás előtt! ({talonCardIds.length}/2)
+                    </div>
+                )}
+            </div>
+        </div>
+    )
+}

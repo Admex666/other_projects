@@ -28,6 +28,26 @@ const rankPowers: Record<Rank, number> = {
     'asz': 8
 }
 
+const noTrumpRankPowers: Record<Rank, number> = {
+    'vii': 1,
+    'viii': 2,
+    'ix': 3,
+    'x': 4, // In Színnélküli, X is below Alsó
+    'also': 5,
+    'felso': 6,
+    'kiraly': 7,
+    'asz': 8
+}
+
+/**
+ * Returns the trick-winning power of a card depending on the game mode.
+ * Adujáték (isNoTrump = false): VII(1) < VIII(2) < IX(3) < Alsó(4) < Felső(5) < Király(6) < X(7) < Ász(8)
+ * Színnélküli (isNoTrump = true): VII(1) < VIII(2) < IX(3) < X(4) < Alsó(5) < Felső(6) < Király(7) < Ász(8)
+ */
+export function getCardPower(card: Card, isNoTrump: boolean): number {
+    return isNoTrump ? noTrumpRankPowers[card.rank] : rankPowers[card.rank]
+}
+
 const rankValues: Record<Rank, number> = {
     'vii': 0,
     'viii': 0,

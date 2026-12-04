@@ -16,7 +16,7 @@ export function BiddingPanel({ currentHighestBid, onBid, disabled, isTenCards }:
             { id: 'pass', name: 'Passz', baseValue: 0, player_id: '', includesTrump: false }
         ]
         : AVAILABLE_BIDS.filter(
-            b => b.id === 'pass' || !currentHighestBid || b.baseValue > currentHighestBid.baseValue
+            b => b.id !== 'pass' && (!currentHighestBid || b.baseValue > currentHighestBid.baseValue)
         )
 
     return (

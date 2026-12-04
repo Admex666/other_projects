@@ -1,7 +1,15 @@
 import { NextResponse } from 'next/server'
 import { createClient } from '@/utils/supabase/server'
 import { Card } from '@/lib/game/deck'
-import { Bid, isValidNextBid, AVAILABLE_BIDS } from '@/lib/game/rules'
+import {
+    Bid,
+    AVAILABLE_BIDS,
+    createBid,
+    normalizeBid,
+    isValidNextBid,
+    isNoTrumpContract,
+    getNextCounterClockwisePlayer,
+} from '@/lib/game/rules'
 
 export async function POST(request: Request) {
     try {
@@ -9,7 +17,7 @@ export async function POST(request: Request) {
         const { data: { user }, error: authError } = await supabase.auth.getUser()
         if (authError || !user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
 
-        const { gameId, bidId, droppedCards } = await request.json()
+        const { gameId, bidId, droppedCards, baseContract, hasUlti, hasNegyAsz, isPiros } = await request.json()
         // droppedCards: Card[] (the 2 cards the player puts into the talon if they bid and took it)
 
         const { data: game, error: gameError } = await supabase.from('games').select('*, rooms(*)').eq('id', gameId).single()
@@ -18,47 +26,19 @@ export async function POST(request: Request) {
         if (game.status !== 'bidding') return NextResponse.json({ error: 'Nem licitálási fázis van!' }, { status: 400 })
         if (game.active_player_id !== user.id) return NextResponse.json({ error: 'Nem te jössz!' }, { status: 403 })
 
-        let newBidObj: Bid | undefined;
-        let currentHighestBid: Bid | null = game.current_bid as Bid | null;
-
-        if (bidId !== 'take_talon') {
-            newBidObj = AVAILABLE_BIDS.find(b => b.id === bidId)
-            if (!newBidObj) return NextResponse.json({ error: 'Érvénytelen licitálási kód' }, { status: 400 })
-
-            if (!isValidNextBid(currentHighestBid, newBidObj)) {
-                return NextResponse.json({ error: 'A licitnek nagyobbnak kell lennie az eddiginél!' }, { status: 400 })
-            }
-        }
-
-        let nextState = { ...game.state }
+        const nextState = { ...game.state }
         let nextStatus = game.status
-        let nextActivePlayerId = game.active_player_id // Will change based on logic
+        let nextActivePlayerId = game.active_player_id
 
-        const room = Object.keys(game.rooms).length ? game.rooms : game.rooms[0] || game.rooms;
+        const room = Array.isArray(game.rooms) ? game.rooms[0] : game.rooms
         const p1 = room?.player1_id
         const p2 = room?.player2_id
         const p3 = room?.player3_id
 
         if (!p1 || !p2 || !p3) return NextResponse.json({ error: 'Hibás szoba adatok!' }, { status: 500 })
 
-        // Determine the next player around the table
-        const getNextPlayer = (currentId: string) => {
-            if (currentId === p1) return p2
-            if (currentId === p2) return p3
-            return p1
-        }
-
-        // If they had 12 cards (the first bidder or someone who grabbed the talon), they MUST drop 2 cards.
-        const playerHand = nextState.hands[user.id]
-        if (playerHand.length === 12) {
-            if (!droppedCards || droppedCards.length !== 2) {
-                return NextResponse.json({ error: 'Le kell tenned 2 lapot a talonba!' }, { status: 400 })
-            }
-            // Remove dropped cards from hand
-            const droppedIds = droppedCards.map((c: Card) => c.id)
-            nextState.hands[user.id] = playerHand.filter((c: Card) => !droppedIds.includes(c.id))
-            nextState.talon = droppedCards // Set the talon on the table
-        }
+        const playerHand = (nextState.hands?.[user.id] || []) as Card[]
+        const currentHighestBid: Bid | null = game.current_bid as Bid | null
 
         // Special action: Take Talon
         if (bidId === 'take_talon') {
@@ -75,53 +55,113 @@ export async function POST(request: Request) {
             // The active player stays the SAME because they now have 12 cards and must drop 2 to bid.
             const { error: updateError } = await supabase
                 .from('games')
-                .update({ state: nextState }) // only state changes
+                .update({ state: nextState })
                 .eq('id', gameId)
 
             if (updateError) throw updateError
             return NextResponse.json({ success: true, status: nextStatus, active_player_id: nextActivePlayerId, tookTalon: true }, { status: 200 })
         }
 
-        if (newBidObj && newBidObj.id === 'pass') {
-            // Player passes
+        // Build and validate the bid object (supports both legacy bidId and structured createBid payload)
+        let newBidObj: Bid
+        const isPassRequest = bidId === 'pass' || baseContract === 'pass'
+
+        if (isPassRequest) {
+            if (playerHand.length === 12) {
+                return NextResponse.json({ error: '12 lappal nem passzolhatsz, licitálnod kell!' }, { status: 400 })
+            }
+            newBidObj = createBid({ id: 'pass', baseContract: 'pass', player_id: user.id })
+        } else if (baseContract) {
+            try {
+                newBidObj = createBid({
+                    id: bidId,
+                    baseContract,
+                    hasUlti: Boolean(hasUlti),
+                    hasNegyAsz: Boolean(hasNegyAsz),
+                    isPiros: Boolean(isPiros),
+                    player_id: user.id,
+                })
+            } catch (e: unknown) {
+                const message = e instanceof Error ? e.message : 'Érvénytelen licit kombináció!'
+                return NextResponse.json({ error: message }, { status: 400 })
+            }
+        } else {
+            const matchedBid = AVAILABLE_BIDS.find(b => b.id === bidId)
+            if (!matchedBid) return NextResponse.json({ error: 'Érvénytelen licitálási kód' }, { status: 400 })
+
+            if (typeof isPiros === 'boolean' && isPiros !== Boolean(matchedBid.isPiros)) {
+                try {
+                    const normalized = normalizeBid(matchedBid)
+                    newBidObj = createBid({
+                        ...normalized,
+                        isPiros,
+                        player_id: user.id,
+                    })
+                } catch (e: unknown) {
+                    const message = e instanceof Error ? e.message : 'Érvénytelen licit kombináció!'
+                    return NextResponse.json({ error: message }, { status: 400 })
+                }
+            } else {
+                newBidObj = { ...matchedBid, player_id: user.id }
+            }
+        }
+
+        if (!isValidNextBid(currentHighestBid, newBidObj)) {
+            return NextResponse.json({ error: 'A licitnek nagyobbnak kell lennie az eddiginél!' }, { status: 400 })
+        }
+
+        // If player has 12 cards (first bidder or just grabbed the talon), they MUST drop 2 distinct cards from their hand.
+        if (playerHand.length === 12) {
+            if (!Array.isArray(droppedCards) || droppedCards.length !== 2) {
+                return NextResponse.json({ error: 'Le kell tenned 2 lapot a talonba!' }, { status: 400 })
+            }
+            const droppedIds = droppedCards
+                .map((c: Card) => c?.id)
+                .filter((id: unknown): id is string => typeof id === 'string')
+
+            if (droppedIds.length !== 2 || droppedIds[0] === droppedIds[1]) {
+                return NextResponse.json({ error: '2 különböző lapot kell letenned a talonba!' }, { status: 400 })
+            }
+
+            const handCardIds = new Set(playerHand.map(c => c.id))
+            if (!droppedIds.every(id => handCardIds.has(id))) {
+                return NextResponse.json({ error: 'A talonba tett lapoknak a kezedben kell lenniük!' }, { status: 400 })
+            }
+
+            const droppedCardObjects = playerHand.filter(c => droppedIds.includes(c.id))
+            nextState.hands[user.id] = playerHand.filter(c => !droppedIds.includes(c.id))
+            nextState.talon = droppedCardObjects
+        }
+
+        if (!nextState.biddingHistory) nextState.biddingHistory = []
+
+        if (newBidObj.baseContract === 'pass' || newBidObj.id === 'pass') {
             nextState.biddingHistory.push({ player_id: user.id, bid: 'pass' })
 
-            // If everyone passed or we went around, bidding ends.
-            // For simplicity: if 2 people passed in a row and there is an active bid, bidding ends.
-            const passes = nextState.biddingHistory.slice(-2).filter((h: any) => h.bid === 'pass').length
+            const passes = nextState.biddingHistory.slice(-2).filter((h: { bid: Bid | 'pass' }) => h.bid === 'pass').length
             if (passes >= 2 && currentHighestBid) {
-                // The person who won the bid is now acting
                 nextActivePlayerId = currentHighestBid.player_id
+                const normalizedHighest = normalizeBid(currentHighestBid)
 
-                if (currentHighestBid.includesTrump) {
-                    // Need to select a trump suit
+                if (normalizedHighest.baseContract !== 'pass' && !isNoTrumpContract(normalizedHighest.baseContract)) {
                     nextStatus = 'trump_selection'
                 } else {
-                    // Betli or Durchmars: trump_suit is implicitly null. Skip selection.
                     nextStatus = 'announce'
                 }
             } else {
-                nextActivePlayerId = getNextPlayer(user.id)
-                // If the next player has 10 cards, and talon is on the table, they can pick it up.
-                // Complex bidding logic omitted here for brevity (önrablós ulti specific state transitions)
+                nextActivePlayerId = getNextCounterClockwisePlayer(user.id, p1, p2, p3)
             }
         } else {
-            // Register the new bid
-            const finalBid: Bid = { ...newBidObj as Bid, player_id: user.id }
-            nextState.biddingHistory.push({ player_id: user.id, bid: finalBid })
-
-            // Move to next player (they can pass or grab the talon and bid higher)
-            nextActivePlayerId = getNextPlayer(user.id)
-
-            // If next player wants to bid, they will receive the talon automatically in the UI
-            // In the state, we don't move talon to their hand until they actually make a bid.
+            nextState.biddingHistory.push({ player_id: user.id, bid: newBidObj })
+            nextActivePlayerId = getNextCounterClockwisePlayer(user.id, p1, p2, p3)
         }
 
+        const isPass = newBidObj.baseContract === 'pass' || newBidObj.id === 'pass'
         const { error: updateError } = await supabase
             .from('games')
             .update({
                 state: nextState,
-                current_bid: newBidObj?.id !== 'pass' && newBidObj ? { ...newBidObj, player_id: user.id } : game.current_bid,
+                current_bid: !isPass ? newBidObj : game.current_bid,
                 status: nextStatus,
                 active_player_id: nextActivePlayerId
             })
@@ -134,7 +174,8 @@ export async function POST(request: Request) {
 
         return NextResponse.json({ success: true, status: nextStatus, active_player_id: nextActivePlayerId }, { status: 200 })
 
-    } catch (err: any) {
-        return NextResponse.json({ error: err.message }, { status: 500 })
+    } catch (err: unknown) {
+        const message = err instanceof Error ? err.message : 'Unknown error'
+        return NextResponse.json({ error: message }, { status: 500 })
     }
 }

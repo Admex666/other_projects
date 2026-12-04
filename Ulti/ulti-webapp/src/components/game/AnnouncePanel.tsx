@@ -1,12 +1,13 @@
 import React from 'react'
 import { Card, Suit } from '@/lib/game/deck'
-import { Bid } from '@/lib/game/rules'
+import { normalizeBid } from '@/lib/game/rules'
 import { cn } from '@/lib/utils'
 import { Game } from '@/store/gameStore'
 
 export type AnnounceAction =
     | { type: 'announce_20_40', payload: { type: '20' | '40', suit: string } }
     | { type: 'double', payload: { type: 'kontra' | 'rekontra' } }
+    | { type: 'throw_in' }
     | { type: 'pass' }
 
 interface AnnouncePanelProps {
@@ -28,8 +29,8 @@ export function AnnouncePanel({ game, myId, myHand, onAnnounce, disabled }: Anno
     const isActivePlayer = game.active_player_id === myId
     const currentBid = game.current_bid
 
-    // Check if player has 20 or 40 (only if game has a trump suit, which means it is a color game)
-    const canAnnounce = currentBid?.includesTrump
+    // Check if player has 20 or 40 (only in Parti-based contracts)
+    const canAnnounce = Boolean(currentBid && normalizeBid(currentBid).baseContract === 'parti')
 
     const availableAnnouncements: { type: '20' | '40', suit: string }[] = []
 
@@ -57,14 +58,15 @@ export function AnnouncePanel({ game, myId, myHand, onAnnounce, disabled }: Anno
         !myMadeAnnouncements.some(ma => ma.suit === aa.suit && ma.type === aa.type)
     )
 
-    // Doubles Logic
-    // Bid winner vs Defenders.
+    // Doubles Logic (max 2: Kontra by defender, Rekontra by bidder)
     const isBidWinner = currentBid?.player_id === myId
-    const hasBeenDoubled = game.state.doubles && game.state.doubles.length > 0
-    const lastDouble = hasBeenDoubled ? game.state.doubles![game.state.doubles!.length - 1] : null
+    const doublesCount = game.state.doubles?.length || 0
+    const hasBeenDoubled = doublesCount > 0
+    const lastDouble = hasBeenDoubled ? game.state.doubles![doublesCount - 1] : null
 
-    const canDouble = isActivePlayer && !isBidWinner && (!lastDouble || lastDouble.type === 'rekontra')
-    const canRedouble = isActivePlayer && isBidWinner && lastDouble?.type === 'kontra'
+    const canDouble = isActivePlayer && !isBidWinner && doublesCount === 0
+    const canRedouble = isActivePlayer && isBidWinner && doublesCount === 1 && lastDouble?.type === 'kontra'
+    const canThrowIn = isActivePlayer && hasBeenDoubled && (game.state.tricksWon?.length || 0) === 0
 
     if (!isActivePlayer) {
         return (
@@ -100,9 +102,9 @@ export function AnnouncePanel({ game, myId, myHand, onAnnounce, disabled }: Anno
                     </div>
                 )}
 
-                {/* Kontra opciók */}
-                {(canDouble || canRedouble) && (
-                    <div className="bg-red-50 p-4 rounded-xl border border-red-100">
+                {/* Kontra / Bedobás opciók */}
+                {(canDouble || canRedouble || canThrowIn) && (
+                    <div className="bg-red-50 p-4 rounded-xl border border-red-100 space-y-2">
                         <h4 className="text-sm font-bold text-red-800 mb-2">Eszkaláció:</h4>
                         {canDouble && (
                             <button
@@ -120,6 +122,15 @@ export function AnnouncePanel({ game, myId, myHand, onAnnounce, disabled }: Anno
                                 className="w-full px-4 py-3 bg-red-700 text-white rounded-lg font-bold text-lg hover:bg-red-800 transition shadow-md"
                             >
                                 REKONTRA!!
+                            </button>
+                        )}
+                        {canThrowIn && (
+                            <button
+                                disabled={disabled}
+                                onClick={() => onAnnounce({ type: 'throw_in' })}
+                                className="w-full px-4 py-2 bg-amber-600 text-white rounded-lg font-bold text-base hover:bg-amber-700 transition shadow-md"
+                            >
+                                Bedobás (Kontrával)
                             </button>
                         )}
                     </div>

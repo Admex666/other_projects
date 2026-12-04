@@ -1,8 +1,26 @@
 import { NextResponse } from 'next/server'
 import { createClient } from '@/utils/supabase/server'
 import { Card } from '@/lib/game/deck'
-import { validatePlay } from '@/lib/game/rules'
+import { TrickCard } from '@/store/gameStore'
+import {
+    Bid,
+    validatePlay,
+    resolveTrickWinner,
+    normalizeBid,
+    isNoTrumpContract,
+    isTeritettContract,
+    getNextCounterClockwisePlayer,
+} from '@/lib/game/rules'
 import { calculateGameScore } from '@/lib/game/scoring'
+
+const BETLI_CONTRACTS = new Set(['betli', 'rebetli', 'teritett_betli'])
+const DURCHMARS_CONTRACTS = new Set([
+    'durchmars',
+    'teritett_durchmars',
+    'szinnelkuli_durchmars',
+    'redurchmars',
+    'szinnelkuli_teritett_durchmars',
+])
 
 export async function POST(request: Request) {
     try {
@@ -19,67 +37,51 @@ export async function POST(request: Request) {
         if (game.status !== 'playing') return NextResponse.json({ error: 'Nem játék fázisban vagyunk!' }, { status: 400 })
         if (game.active_player_id !== user.id) return NextResponse.json({ error: 'Nem te jössz!' }, { status: 403 })
 
-        let nextState = { ...game.state }
-        const playerHand = nextState.hands[user.id] as Card[]
+        const nextState = { ...game.state }
+        const playerHand = (nextState.hands?.[user.id] || []) as Card[]
 
         // Validate that the player actually has this card
-        if (!playerHand.find(c => c.id === card.id)) {
+        const cardInHand = playerHand.find(c => c.id === card?.id)
+        if (!cardInHand) {
             return NextResponse.json({ error: 'Nincs is nálad ez a lap!' }, { status: 400 })
         }
 
         // Determine the current trick cards and the lead card
-        const currentTrick = nextState.currentTrick || [] // array of { player_id, card }
-        const trickCards = currentTrick.map((t: any) => t.card) as Card[]
+        const currentTrick = (nextState.currentTrick || []) as TrickCard[]
+        const trickCards = currentTrick.map(t => t.card)
         const leadCard = trickCards.length > 0 ? trickCards[0] : null
 
-        // Trump suit from the bid
-        const trumpSuit = game.trump_suit
+        const currentBid = game.current_bid as Bid | null
+        const normalizedBid = currentBid ? normalizeBid(currentBid) : null
+        const isNoTrump = normalizedBid
+            ? isNoTrumpContract(normalizedBid.baseContract)
+            : game.trump_suit === null
+        const trumpSuit = isNoTrump ? null : game.trump_suit
 
         // Validate the play according to Hungarian Ulti Rules (színre szín, íberelés, aduzás)
-        const validation = validatePlay(card, playerHand, leadCard, trickCards, trumpSuit)
+        const validation = validatePlay(cardInHand, playerHand, leadCard, trickCards, trumpSuit, isNoTrump)
         if (!validation.isValid) {
             return NextResponse.json({ error: validation.error }, { status: 400 })
         }
 
         // Play is valid. Remove card from hand and add to trick table.
-        nextState.hands[user.id] = playerHand.filter(c => c.id !== card.id)
-        nextState.currentTrick = [...currentTrick, { player_id: user.id, card }]
+        nextState.hands[user.id] = playerHand.filter(c => c.id !== cardInHand.id)
+        const updatedTrick: TrickCard[] = [...currentTrick, { player_id: user.id, card: cardInHand }]
+        nextState.currentTrick = updatedTrick
 
-        const room = game.rooms
-        const p1 = room.player1_id
-        const p2 = room.player2_id
-        const p3 = room.player3_id
+        const room = Array.isArray(game.rooms) ? game.rooms[0] : game.rooms
+        const p1 = room?.player1_id
+        const p2 = room?.player2_id
+        const p3 = room?.player3_id
+        if (!p1 || !p2 || !p3) return NextResponse.json({ error: 'Hibás szoba adatok!' }, { status: 500 })
 
-        const getNextPlayer = (currentId: string) => {
-            if (currentId === p1) return p2
-            if (currentId === p2) return p3
-            return p1
-        }
-
-        let nextActivePlayerId = getNextPlayer(user.id)
+        let nextActivePlayerId = getNextCounterClockwisePlayer(user.id, p1, p2, p3)
         let nextStatus = game.status
 
         // Check if the trick is complete (3 cards played)
-        if (nextState.currentTrick.length === 3) {
-            // Determine the winner of the trick
-            const playedCards = nextState.currentTrick.map((t: any) => t.card)
-            const theLeadCard = playedCards[0]
-
-            let winningCard = theLeadCard
-            let winnerPlayerId = nextState.currentTrick[0].player_id
-
-            for (const trick of nextState.currentTrick) {
-                const c = trick.card
-                const pId = trick.player_id
-
-                if (trumpSuit && c.suit === trumpSuit && winningCard.suit !== trumpSuit) {
-                    winningCard = c
-                    winnerPlayerId = pId
-                } else if (c.suit === winningCard.suit && c.basePowerLevel > winningCard.basePowerLevel) {
-                    winningCard = c
-                    winnerPlayerId = pId
-                }
-            }
+        if (updatedTrick.length === 3) {
+            const trickWinnerEntry = resolveTrickWinner(updatedTrick, trumpSuit, isNoTrump)
+            const winnerPlayerId = trickWinnerEntry!.player_id
 
             // Save the trick to the trick log
             await supabase.from('tricks').insert({
@@ -100,16 +102,30 @@ export async function POST(request: Request) {
             // Reset current trick on table
             nextState.currentTrick = []
 
-            // Check if game ended (everyone has 0 cards)
-            if (nextState.hands[p1].length === 0 && nextState.hands[p2].length === 0 && nextState.hands[p3].length === 0) {
+            // Check early termination for Betli / Durchmars or normal end of 10 tricks
+            const baseContract = normalizedBid?.baseContract
+            const bidWinnerId = currentBid?.player_id
+            const earlyBetliLoss = Boolean(
+                baseContract && bidWinnerId && BETLI_CONTRACTS.has(baseContract) && winnerPlayerId === bidWinnerId
+            )
+            const earlyDurchmarsLoss = Boolean(
+                baseContract && bidWinnerId && DURCHMARS_CONTRACTS.has(baseContract) && winnerPlayerId !== bidWinnerId
+            )
+            const allHandsEmpty =
+                nextState.hands[p1].length === 0 &&
+                nextState.hands[p2].length === 0 &&
+                nextState.hands[p3].length === 0
+
+            if (earlyBetliLoss || earlyDurchmarsLoss || allHandsEmpty) {
                 nextStatus = 'finished'
-                // Here we would call the scoring service logic: calculateGameScore
-                nextState.finalResult = calculateGameScore(
-                    nextState,
-                    game.current_bid,
-                    game.trump_suit,
-                    p1, p2, p3
-                )
+                if (currentBid) {
+                    nextState.finalResult = calculateGameScore(
+                        nextState,
+                        currentBid,
+                        game.trump_suit,
+                        p1, p2, p3
+                    )
+                }
             }
         }
 
@@ -124,9 +140,24 @@ export async function POST(request: Request) {
 
         if (updateError) throw updateError
 
-        return NextResponse.json({ success: true, status: nextStatus }, { status: 200 })
+        const isTeritett = Boolean(
+            (currentBid as (Bid & { isTeritett?: boolean }) | null)?.isTeritett ||
+            (normalizedBid && isTeritettContract(normalizedBid.baseContract))
+        )
+        const shouldRevealHands = isTeritett && (nextState.tricksWon?.length || 0) >= 1
 
-    } catch (err: any) {
-        return NextResponse.json({ error: err.message }, { status: 500 })
+        return NextResponse.json(
+            {
+                success: true,
+                status: nextStatus,
+                active_player_id: nextActivePlayerId,
+                ...(shouldRevealHands ? { revealedHands: nextState.hands } : {}),
+            },
+            { status: 200 }
+        )
+
+    } catch (err: unknown) {
+        const message = err instanceof Error ? err.message : 'Unknown error'
+        return NextResponse.json({ error: message }, { status: 500 })
     }
 }
