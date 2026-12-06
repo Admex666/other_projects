@@ -1,4 +1,8 @@
+const PILOT_START_DATE = '2026-12-06';
+const PILOT_START_ISO = '2026-12-06T00:00:00+01:00';
+
 const PILOT_PLAN = {
+    startDate: PILOT_START_DATE,
     totalBudgetHuf: 5000,
     totalDays: 5,
     dailyBudgetHuf: 1000,
@@ -28,6 +32,11 @@ function pct(num, den) {
     return `${((num / den) * 100).toFixed(1)}%`;
 }
 
+function ratioVsPlan(actual, target) {
+    if (!target || target <= 0) return 'NaN';
+    return `${((actual / target) * 100).toFixed(1)}%`;
+}
+
 function getActionValue(actions, types) {
     if (!Array.isArray(actions)) return 0;
     for (const t of types) {
@@ -46,8 +55,10 @@ async function fetchKiteroMetaStats() {
     }
 
     const fields = 'campaign_name,spend,impressions,inline_link_clicks,actions';
+    const untilDate = new Date(Date.now() + 86400000).toISOString().slice(0, 10);
+    const timeRange = encodeURIComponent(JSON.stringify({ since: PILOT_START_DATE, until: untilDate }));
     const [maxRes, todayRes] = await Promise.all([
-        fetch(`https://graph.facebook.com/v20.0/${actId}/insights?date_preset=maximum&level=campaign&limit=50&fields=${fields}&access_token=${encodeURIComponent(token)}`),
+        fetch(`https://graph.facebook.com/v20.0/${actId}/insights?time_range=${timeRange}&level=campaign&limit=50&fields=${fields}&access_token=${encodeURIComponent(token)}`),
         fetch(`https://graph.facebook.com/v20.0/${actId}/insights?date_preset=today&level=campaign&limit=50&fields=${fields}&access_token=${encodeURIComponent(token)}`)
     ]);
 
@@ -92,12 +103,14 @@ async function fetchKiteroLiveFunnel(supabase) {
             .from('kitero_events')
             .select('event_type, session_id, created_at')
             .eq('is_test', false)
+            .gte('created_at', PILOT_START_ISO)
             .limit(5000),
         supabase
             .from('kitero_entitlements')
             .select('amount_huf, status, created_at')
             .eq('is_test', false)
             .eq('status', 'paid')
+            .gte('created_at', PILOT_START_ISO)
     ]);
 
     const countUniqueOrTotal = (types) => {
@@ -240,18 +253,18 @@ async function handleKiteroDailyReport(req, res, supabase) {
         const title = `🧭 Kitérő Napi Riport (${todayStr})`;
 
         const bodyLines = [
-            `💰 Meta Költés: ${meta.spend} / ${PILOT_PLAN.totalBudgetHuf} Ft (${metricsSummary.budgetProgressPct}) | Ma: ${meta.todaySpend} Ft`,
+            `📅 Időszak: ${PILOT_START_DATE}-tól | Költés: ${meta.spend} / ${PILOT_PLAN.totalBudgetHuf} Ft (${metricsSummary.budgetProgressPct}) | Ma: ${meta.todaySpend} Ft`,
             `📣 Kampányok: ${meta.campaigns.length > 0 ? meta.campaigns.join(', ') : 'Még nincs aktív Kitérő kampány'}`,
             '',
-            '📊 TÉNY vs. ARÁNYOS TERV:',
-            `• Megjelenés: ${meta.impressions} (terv: ${expectedProRated.impressions})`,
-            `• Kattintás: ${meta.linkClicks} (terv: ${expectedProRated.linkClicks}) | CTR: ${ctr} | CPC: ${cpc} Ft`,
-            `• App megnyitás: ${funnel.appOpened} (terv: ${expectedProRated.appOpened})`,
-            `• 1. megálló: ${funnel.stop1Started} (${metricsSummary.rates.stop1PerApp} | terv: ${expectedProRated.stop1Started})`,
-            `• Hang indítva: ${funnel.audioPlayed} (${metricsSummary.rates.audioPerStop1} | terv: ${expectedProRated.audioPlayed})`,
-            `• Paywall: ${funnel.paywallViewed} (${metricsSummary.rates.paywallPerAudio} | terv: ${expectedProRated.paywallViewed})`,
-            `• Checkout: ${funnel.checkoutStarted} (${metricsSummary.rates.checkoutPerPaywall} | terv: ${expectedProRated.checkoutStarted})`,
-            `• Vásárlás: ${funnel.purchases} db (${funnel.revenueHuf} Ft, ROAS: ${roas}x | terv: ${expectedProRated.purchases})`,
+            '📊 TÉNY | Arányos terv (%) | Teljes terv (%):',
+            `• Megjelenés: ${meta.impressions} | Ar: ${expectedProRated.impressions} (${ratioVsPlan(meta.impressions, expectedProRated.impressions)}) | Össz: ${PILOT_PLAN.expectedTotals.impressions} (${ratioVsPlan(meta.impressions, PILOT_PLAN.expectedTotals.impressions)})`,
+            `• Kattintás: ${meta.linkClicks} (CTR ${ctr}, ${cpc} Ft) | Ar: ${expectedProRated.linkClicks} (${ratioVsPlan(meta.linkClicks, expectedProRated.linkClicks)}) | Össz: ${PILOT_PLAN.expectedTotals.linkClicks} (${ratioVsPlan(meta.linkClicks, PILOT_PLAN.expectedTotals.linkClicks)})`,
+            `• App megnyitás: ${funnel.appOpened} | Ar: ${expectedProRated.appOpened} (${ratioVsPlan(funnel.appOpened, expectedProRated.appOpened)}) | Össz: ${PILOT_PLAN.expectedTotals.appOpened} (${ratioVsPlan(funnel.appOpened, PILOT_PLAN.expectedTotals.appOpened)})`,
+            `• 1. megálló: ${funnel.stop1Started} (${metricsSummary.rates.stop1PerApp}) | Ar: ${expectedProRated.stop1Started} (${ratioVsPlan(funnel.stop1Started, expectedProRated.stop1Started)}) | Össz: ${PILOT_PLAN.expectedTotals.stop1Started} (${ratioVsPlan(funnel.stop1Started, PILOT_PLAN.expectedTotals.stop1Started)})`,
+            `• Hang indítva: ${funnel.audioPlayed} (${metricsSummary.rates.audioPerStop1}) | Ar: ${expectedProRated.audioPlayed} (${ratioVsPlan(funnel.audioPlayed, expectedProRated.audioPlayed)}) | Össz: ${PILOT_PLAN.expectedTotals.audioPlayed} (${ratioVsPlan(funnel.audioPlayed, PILOT_PLAN.expectedTotals.audioPlayed)})`,
+            `• Paywall: ${funnel.paywallViewed} (${metricsSummary.rates.paywallPerAudio}) | Ar: ${expectedProRated.paywallViewed} (${ratioVsPlan(funnel.paywallViewed, expectedProRated.paywallViewed)}) | Össz: ${PILOT_PLAN.expectedTotals.paywallViewed} (${ratioVsPlan(funnel.paywallViewed, PILOT_PLAN.expectedTotals.paywallViewed)})`,
+            `• Checkout: ${funnel.checkoutStarted} (${metricsSummary.rates.checkoutPerPaywall}) | Ar: ${expectedProRated.checkoutStarted} (${ratioVsPlan(funnel.checkoutStarted, expectedProRated.checkoutStarted)}) | Össz: ${PILOT_PLAN.expectedTotals.checkoutStarted} (${ratioVsPlan(funnel.checkoutStarted, PILOT_PLAN.expectedTotals.checkoutStarted)})`,
+            `• Vásárlás: ${funnel.purchases} db (${funnel.revenueHuf} Ft, ROAS ${roas}x) | Ar: ${expectedProRated.purchases} (${ratioVsPlan(funnel.purchases, expectedProRated.purchases)}) | Össz: ${PILOT_PLAN.expectedTotals.purchases} (${ratioVsPlan(funnel.purchases, PILOT_PLAN.expectedTotals.purchases)})`,
             '',
             '🤖 GEMINI VÉLEMÉNY:',
             geminiOpinion

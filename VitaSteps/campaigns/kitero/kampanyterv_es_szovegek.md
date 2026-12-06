@@ -7,82 +7,90 @@
 
 ---
 
-## 1. Kampánystruktúra & Költségvetés-megosztás
+## 1. Meta Ads Manager Beállítási Útmutató (5 000 Ft / 5 napos Pilot)
 
-```text
-[META HIRDETÉSKEZELŐ]
-  ├── 1. KAMPÁNY: Kitero_Prospecting_Cold (70% büdzsé: ~2 500 Ft/nap)
-  │     ├── Cél: Forgalom / ViewContent / StartTrial (1. megálló ingyenes teszt)
-  │     ├── Célközönség: Budapest + 25 km, 25–55 év, túrázás/városi séták/kultúra/hétvégi program
-  │     └── Kreatívok:
-  │           ├── AD 01: „A Kézben Tartott Városi Titok” (Wünsch-híd split / Reels)
-  │           ├── AD 02: „Az Ingyenes 1. Megálló Horga” (Érdekességek / Kíváncsiság)
-  │           └── AD 03: „6–9 000 Ft-os vezetés vs. 3 990 Ft szabadság” (Ár-érték összehasonlító kártya)
-  │
-  └── 2. KAMPÁNY: Kitero_Retargeting_Warm (30% büdzsé: ~1 000–1 500 Ft/nap)
-        ├── Cél: Vásárlás (Purchase - 3 990 Ft teljes séta feloldás)
-        ├── Célközönség:
-        │     • 1. megállót kipróbálók (Custom Event: stop_1_started / stop_1_audio_played - 30 nap)
-        │     • Weboldal látogatók (/kitero és /app - 30 nap)
-        │     • Korábbi VitaSteps éremvásárlók ügyféllista (80%+ lojalitás!)
-        └── Kreatívok:
-              └── AD 04: „Fejezd be a Kisföldalatti titkait!” (Karusszel: 8 további állomás vár rád)
-```
+> ⚠️ **Fontos büdzsészabály:** `1 000 Ft / nap` mellett **NEM szabad szétaprózni** több kampányra vagy több hirdetéssorozatra a pénzt, mert a Meta algoritmusa nem tud tanulni. A 5 napos pilot alatt **1 Kampány – 1 Ad Set – 3 Hirdetés** struktúrával indulunk, a Retargeting (`AD 04`) pedig csak a `GO` döntés után indul külön!
+
+### A) Kampány szint (Campaign)
+* **Kampány neve:** `Kitero_Pilot_Kisfoldalatti` *(FONTOS: szerepeljen benne a `kitero` szó, mert a napi automata riport és a Gemini AI ez alapján találja meg a kampányt!)*
+* **Kampánycél (Campaign Objective):** **Értékesítés (Sales)** *(NE Forgalom / Traffic legyen, mert az csak olcsó, nem vásárló kattintókat hoz!)*
+* **Költségkeret (Advantage+ Campaign Budget / CBO):** **Napi költségkeret: `1 000 Ft / nap`** (vagy Élettartam-költségkeret: `5 000 Ft` 5 napra ütemezve).
+
+### B) Hirdetéssorozat szint (Ad Set — 1 db)
+* **Hirdetéssorozat neve:** `BP_25_55_Broad_Interests`
+* **Konverziós hely (Conversion location):** **Webhely (Website)**
+* **Teljesítménycél (Performance goal):** Konverziók számának maximalizálása
+* **Pixel:** `808533555643359` (VitaSteps Pixel)
+* **Konverziós esemény (Conversion event):**
+  * **Ajánlott az 5 000 Ft-os tesztre:** **`Próbaidőszak indítása` (`StartTrial`)** — ez akkor sül el, amikor valaki elindítja az ingyenes 1. megállót. Ebből ~27 db várható 5 nap alatt, így a Meta gyorsabban talál jó közönséget. *(Alternatíva: `Vásárlás` / `Purchase`, de 1-2 eladásnál kevesebb jelzést kap a rendszer).*
+* **Helyszín:** **Budapest + 25 km** (csakis a környéken élők / itt tartózkodók).
+* **Kor & Nem:** **25 – 55 év**, Minden nem.
+* **Részletes célzás (Detailed Targeting):** Nyitott vagy enyhe érdeklődés-csoport: *Túrázás, Városnézés, Kultúra, Múzeumok, Budapest, Hétvégi programok* *(Advantage+ közönség bekapcsolva maradhat, vagy szűkítetlen broad Budapesten).*
+* **Elhelyezések (Placements):** **Advantage+ elhelyezések** *(vagy manuálisan csak: Facebook Feed, Instagram Feed, Instagram Stories, Facebook Reels — Audience Network-öt érdemes kikapcsolni a véletlen kattintások miatt!).*
+
+### C) Hirdetés szint (Ads — 3 db kreatív egy Ad Setben)
+Töltsd fel mindhárom hirdetést ugyanabba az 1 Ad Setbe, így a Meta automatikusan arra a kreatívra tolja az `1 000 Ft/nap` többségét, amelyik a legolcsóbban hozza az embereket:
+1. **`AD 01`:** `01_wunsch_before_after.png` („A Kézben Tartott Városi Titok”)
+2. **`AD 02`:** `01_andrassy_discovery.png` („Felfedezni a saját városod”)
+3. **`AD 03`:** `01_szabad_vs_tomeg.png` („6–9 000 Ft-os vezetés vs. 3 990 Ft szabadság”)
+
+*(**2. Fázis – GO esetén:** Ha az 5 napos pilot sikeres, akkor indul a külön `Kitero_Retargeting_Warm` kampány `Vásárlás (Purchase)` céllal a `ViewContent`, `StartTrial` és `InitiateCheckout` közönségekre az `AD 04`-gyel.)*
 
 ---
 
 ## 2. Kreatív Részletek & Szövegezések
 
-### 🎯 AD 01: „A Kézben Tartott Városi Titok” (Fő Skálázó)
+### 🎯 AD 01: „A Kézben Tartott Városi Titok” (Fő Skálázó – Téli kimozdulás)
 - **Célcsoport:** Széles hideg budapesti közönség (25–55 év).
-- **Vizuál fájl:** `campaigns/kitero/wunsch_split_1.png` vagy 15 mp Reels (kézben tartott telefon a Wünsch-híd előtt + felugró titokkártya).
+- **Vizuál fájl:** `campaigns/kitero/01_wunsch_before_after.png` (kézben tartott telefon a Wünsch-híd előtt + felugró titokkártya).
 - **Primary Text:**
+  > Eleged van már a decemberi kanapén ülésből és az ünnepi rohanásból? ❄️🧣
   > Tudtad, hogy a Városligetben áll egy híd, ami sehova nem vezet — mégis élet-halál kérdése volt? 🌉
-  > A legtöbben naponta elsétálnak mellette anélkül, hogy sejtenék a történetét.
   >
-  > Elindult a **VitaSteps Kitérő – A Kisföldalatti Nyomában**: egy 9 állomásos, saját tempóban bejárható digitális élményséta a Mexikói úttól a Vörösmarty térig.
+  > Öltözz fel melegen, dobd be a fülest, és mozdulj ki egy 9 állomásos belvárosi kalandra a Mexikói úttól a Vörösmarty térig: **VitaSteps Kitérő – A Kisföldalatti Nyomában**!
   >
-  > 🎧 **Imre hangos narrációja** automatikusan megszólal, ahogy odaérsz  
+  > 🎧 **Imre hangos narrációja** automatikusan megszólal a zsebedben, ahogy odaérsz  
+  > ☕ **Te diktálod a tempót:** bármikor megállhatsz egy forralt borra vagy forró kávéra  
   > 🔓 **27 kinyitható Titok Kártya** kulisszatitkokkal és archív fotókkal  
-  > ☕ Akkor állsz meg kávézni, amikor csak akarsz  
   >
-  > ✅ **Az 1. megálló teljesen INGYENESEN kipróbálható** (letöltés nélkül, közvetlenül a böngésződben).  
-  > ✅ A teljes séta mindössze **3 990 Ft** (egyszeri díj, örök hozzáférés).
-- **Headline:** `Próbáld ki az 1. megállót INGYEN! – A Kisföldalatti Nyomában`
+  > ✅ **Az 1. megálló teljesen INGYENESEN kipróbálható** közvetlenül a böngésződben (letöltés nélkül).  
+  > ✅ A teljes séta **3 990 Ft** egyszeri díj — **örök hozzáférés** (ha most csak félig járod le, az ünnepek közt vagy tavasszal is folytathatod!).
+- **Headline:** `Mozdulj ki a téli kanapéról! 1. megálló INGYEN`
 - **CTA:** `További információ` ➔ `https://vitastepsss.vercel.app/app/?utm_source=meta&utm_medium=cpc&utm_campaign=kitero_prospecting&utm_content=ad01_wunsch`
 
 ---
 
-### 🎯 AD 02: „Felfedezni a saját városod, ahol naponta elsétálsz” (Kíváncsiság-szög)
-- **Vizuál:** `campaigns/kitero/varos_seta_contrast.png` (sétáló fülhallgatóval felnéz egy palotára).
+### 🎯 AD 02: „Felfedezni a kivilágított várost, ahol naponta elsétálsz” (Téli Kíváncsiság-szög)
+- **Vizuál:** `campaigns/kitero/01_andrassy_discovery.png` (sétáló fülhallgatóval felnéz egy palotára).
 - **Primary Text:**
-  > Hányszor sétáltál már el úgy az Andrássy úton, hogy észre sem vetted, mi van melletted? 🚶‍♂️🏛️
+  > Két ünnepi bevásárlás vagy a bejgli-kóma közben jólesne egy kis friss levegő? 🚶‍♂️🏛️❄️
+  > Hányszor sétáltál már el a téli Andrássy úton úgy, hogy észre sem vetted, milyen titkok mellett mész el?
   >
   > A mindennapi útvonalak tele vannak elfeledett párbajokkal, császári botrányokkal és olyan rejtélyekkel, amikről még a budapestiek 95%-a sem tud:
   > • Melyik palotát építették egy hashajtó ásványvíz világbirodalmából?
   > • Miért nem lehetett az Operaház nagyobb a bécsinél?
-  > • Hová tűntek a Vörösmarty tér Zsolnay pavilonjai?
+  > • Hová tűntek a Vörösmarty téri adventi forgatag alól a Zsolnay pavilonok?
   >
-  > 🎁 **Próbáld ki az 1. megállót most 0 Ft-ért** a telefonodon!
-- **Headline:** `Budapest 9 rejtett titka – 1. megálló INGYEN`
+  > 🎁 **Próbáld ki az 1. megállót most 0 Ft-ért** a telefonodon — egy bögre forró tea vagy forralt bor mellé tökéletes téli program!
+- **Headline:** `Téli séta az Andrássyn: 9 rejtett titok (1. megálló INGYEN)`
 - **CTA:** `További információ` ➔ `https://vitastepsss.vercel.app/app/?utm_source=meta&utm_medium=cpc&utm_campaign=kitero_prospecting&utm_content=ad02_secrets`
 
 ---
 
-### 🎯 AD 03: „6–9 000 Ft-os idegenvezetés vs. 3 990 Ft szabadság” (Ár-érték táblázat)
-- **Vizuál:** `campaigns/kitero/idegenvezetes_vs_kitero_table.png` (összehasonlító infografika).
+### 🎯 AD 03: „6–9 000 Ft-os fagyoskodás vs. 3 990 Ft téli szabadság” (Téli Ár-érték táblázat)
+- **Vizuál:** `campaigns/kitero/01_szabad_vs_tomeg.png` (téliesített összehasonlító infografika).
 - **Primary Text:**
-  > 6 000–9 000 Ft egy vezetett budapesti sétáért, ahol 30 emberrel kell lépést tartanod? 💸
-  > Mi lenne, ha a feléből, a saját tempódban fedeznéd fel a várost?
+  > 6 000–9 000 Ft egy vezetett téli sétáért, ahol 30 idegennel fagyoskodsz és lépést kell tartanod? 🥶💸
+  > Mi lenne, ha a feléből, a saját tempódban sétálnál — és amikor fázol, egyszerűen beülnél egy meleg kávézóba?
   >
   > A **VitaSteps Kitérő**:
-  > ❌ Nincs kötött időpont ➔ Akkor mész, amikor jó az idő
-  > ❌ Nincs tömeg ➔ Saját ritmusodban sétálsz
-  > ❌ Nincs rohanás ➔ Bármikor beülhetsz egy kávéra
-  > ❌ Nem egyszeri alkalom ➔ 3 990 Ft egyszeri díjért örökre a tiéd
+  > ❌ Nincs kötött időpont ➔ Akkor indulsz, amikor kisüt a téli nap
+  > ❌ Nincs fagyoskodó tömeg ➔ Egyedül vagy párban, a saját ritmusodban mész
+  > ❌ Nincs rohanás ➔ Megállsz egy forralt borra vagy bejglire, amikor jól esik
+  > ❌ Nem egyszeri alkalom ➔ 3 990 Ft-ért örökre a tiéd, tavaszig bármikor újrakezdheted
   >
-  > **Az 1. megállót teljesen ingyen odaadjuk.** Kattints és próbáld ki! 👇
-- **Headline:** `3 990 Ft örökre – Szabadabb és olcsóbb, mint egy idegenvezetés`
+  > **Az 1. megállót teljesen ingyen odaadjuk.** Kattints, és nézd meg a telefonodon! 👇
+- **Headline:** `3 990 Ft örökre – Fagyoskodás helyett szabad téli séta`
 - **CTA:** `További információ` ➔ `https://vitastepsss.vercel.app/app/?utm_source=meta&utm_medium=cpc&utm_campaign=kitero_prospecting&utm_content=ad03_compare`
 
 ---
