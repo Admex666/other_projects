@@ -3,7 +3,7 @@
 **Termék:** VitaSteps Kitérő – *A Kisföldalatti Nyomában*  
 **Árazás:** 3 990 Ft (Egyszeri díj, örök hozzáférés, 0 Ft szállítási költség)  
 **Tölcsér modell:** 2 lépcsős freemium tölcsér (1. megálló ingyenes kipróbálás a böngészőben `/app/` ➔ Retargeting a 3 990 Ft-os teljes feloldásra).  
-**Költségkeret teszteléshez:** 3 000 – 4 000 Ft / nap  
+**Költségkeret pilot teszteléshez:** 5 000 Ft / 5 nap (1 000 Ft / nap)  
 
 ---
 
@@ -104,3 +104,27 @@
   > Kattints, oldd fel 30 másodperc alatt, és folytasd a sétát! 👇
 - **Headline:** `Oldd fel mind a 9 megállót – Egyszeri 3 990 Ft`
 - **CTA:** `Vásárlás most` ➔ `https://vitastepsss.vercel.app/app/?utm_source=meta&utm_medium=retargeting&utm_campaign=kitero_warm`
+
+---
+
+## 3. Elvárt Funnel & Stop/Go Feltételek (5 000 Ft / 5 napos Pilot)
+
+*Bázisadatok (Meta Ads fiók múltbeli tényadatai, `434 828 Ft` összköltés alapján):* átlagos CPM `1 386 Ft` (ősszel `1 540–2 099 Ft`), Link CTR `2.05%`, Link CPC `68 Ft`, LPV/Click `79.6%`, Purchase/LPV `1.27%` (jobb kampányokban `1.71%–2.22%`).
+
+### Elvárt tölcsér (`5 000 Ft` büdzsé, `~1 515 Ft` konzervatív budapesti CPM mellett):
+
+| Lépés (Event) | Elvárt db (Sáv) | Előző lépéshez (%) | Összes Megjelenéshez (%) | App megnyitáshoz (%) | Egységköltség |
+| :--- | :---: | :---: | :---: | :---: | :---: |
+| **1. Megjelenés** | **3 300 db** *(3 000–3 600)* | – | 100% | – | ~1 515 Ft CPM |
+| **2. Link kattintás** (`link_click`) | **68 db** *(55–80)* | **2.06%** *(CTR)* | 2.06% | – | **~74 Ft** |
+| **3. App megnyitás** (`app_opened` / LPV) | **54 db** *(44–65)* | **79.4%** | 1.64% | 100% | **~93 Ft** |
+| **4. 1. megálló indítás** (`stop_1_started`) | **27 db** *(22–32)* | **50.0%** | 0.82% | 50.0% | **~185 Ft** |
+| **5. Hang elindítása** (`stop_1_audio_played`) | **18 db** *(14–22)* | **66.7%** | 0.55% | 33.3% | **~278 Ft** |
+| **6. Paywall megnyitás** (`paywall_viewed`) | **11 db** *(8–14)* | **61.1%** | 0.33% | 20.4% | **~455 Ft** |
+| **7. Fizetés indítás** (`checkout_started`) | **3 db** *(2–4)* | **27.3%** | 0.09% | 5.6% | **~1 667 Ft** |
+| **8. Vásárlás** (`purchase_completed`, 3 990 Ft) | **1 db** *(1–2 db)* | **33.3%** | 0.03% | **1.85%** | **2 500 – 5 000 Ft** |
+
+### Döntési Kapuk (Az 5. nap végén):
+* 🛑 **STOP (Kreatív / Horog csere):** `Link CTR < 1.0%` vagy `Link CPC > 130 Ft`; vagy `App -> 1. megálló < 25%`; vagy `0 db checkout_started` és `< 5 db paywall_viewed`.
+* 🟡 **PIVOT (Ár / Paywall / Retargeting finomhangolás):** `20+ stop_1_started`, `10+ paywall_viewed`, `2–3+ checkout_started`, de `0 vásárlás` ➔ árérzékenység tesztelése (`2 990 / 3 490 Ft`) vagy célzott retargeting indítása.
+* 🟢 **GO / SCALE (Büdzséemelés és új séták gyártása):** `CTR >= 1.8%`, `45+ app megnyitás`, `20+ 1. megálló indítás`, `3+ checkout_started` és **legalább 1–2 vásárlás** (2 vásárlásnál `CAC = 2 500 Ft`, `ROAS = 1.60x`, azonnali nyereség).

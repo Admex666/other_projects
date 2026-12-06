@@ -11,6 +11,7 @@ const { handleAiAssistant } = require('../lib/admin/ai-assistant');
 const { fetchFacebookOrganicPosts, CACHE_FILE_PATH } = require('../lib/admin/fetch_facebook_organic');
 const { getKiteroFunnelData } = require('../lib/admin/kitero-funnel');
 const { handleKpiDigest } = require('../lib/admin/kpi-digest');
+const { handleKiteroDailyReport } = require('../lib/admin/kitero-daily-report');
 
 const supabase = createClient(
     process.env.SUPABASE_URL || 'https://ncsathcqpvlrygkphced.supabase.co',
@@ -87,6 +88,11 @@ module.exports = async (req, res) => {
         // ── 0.5. KPI MONITORING & BUSINESS DIGEST ────────────────────────────
         if (type === 'kpi_digest' || action === 'kpi_digest' || action === 'send_kpi_push' || action === 'send_push') {
             return await handleKpiDigest(req, res);
+        }
+
+        // ── 0.6. KITÉRŐ NAPI CRON RIPORT (META + SUPABASE + GEMINI + PUSHBULLET)
+        if (type === 'kitero_daily_push' || action === 'kitero_daily_push') {
+            return await handleKiteroDailyReport(req, res, supabase);
         }
 
         // ── 1. LEADS EMAIL ACTIONS ───────────────────────────────────────────

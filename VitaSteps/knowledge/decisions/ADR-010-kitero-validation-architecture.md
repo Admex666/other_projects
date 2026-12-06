@@ -46,3 +46,12 @@ A VitaSteps növekedési korlátainak feloldására új digitális terméket vez
   1. **Kötött csoportos séta:** 10 000 – 13 000 Ft (5 000 – 6 500 Ft / fő), szigorú fejpénz, merev időbeosztás, 20–30 fős idegen tömeg, eső/lemondás esetén elúszó jegy.
   2. **VitaSteps Kitérő:** 3 490 Ft vs 3 990 Ft / teljes séta (A/B tesztelve), nincs fejpénz (párban ~1 745 Ft – ~1 995 Ft / fő – még mindig olcsóbb, mint egy kávé és süti), 100% szabadság, bármikor megállítható egy kávéra/fagyira, kulcsrakész „adott az élmény” nulla szervezési stresszel, örökös hozzáférés.
 * Közvetlenül a blokk alatt helyezkedik el a korai hozzáférés Név + E-mail bekérő űrlapja.
+
+### 2.6. Pilot Funnel Elvárások & Stop/Go Szabályok (`5 000 Ft` / `5 nap`)
+* **Múltbeli Meta Ads bázis (`434 828 Ft` összköltés):** CPM `1 386 Ft` (ősszel `1 540–2 099 Ft`), Link CTR `2.05%`, Link CPC `68 Ft`, LPV/Click `79.6%`, Purchase/LPV `1.27%` (top kampányokban `1.71%–2.22%`).
+* **Elvárt 5 napos tölcsér (`1 000 Ft/nap`, ~1 515 Ft CPM):**
+  * `3 300` megjelenés $\rightarrow$ `68` link kattintás (`2.06%` CTR, ~74 Ft CPC) $\rightarrow$ `54` app megnyitás (`79.4%` LPV/Click, `1.64%` összeshez) $\rightarrow$ `27` 1. megálló indítás (`50.0%` előzőhöz, `50.0%` app-hoz) $\rightarrow$ `18` hang indítás (`66.7%` előzőhöz, `33.3%` app-hoz) $\rightarrow$ `11` paywall nyitás (`61.1%` előzőhöz, `20.4%` app-hoz) $\rightarrow$ `3` checkout indítás (`27.3%` előzőhöz, `5.6%` app-hoz) $\rightarrow$ `1–2` vásárlás (`33.3%` előzőhöz, `1.85%` app-hoz, `CAC 2 500–5 000 Ft`).
+* **Döntési kapuk:**
+  * **STOP:** `Link CTR < 1.0%` vagy `Link CPC > 130 Ft`; `App -> 1. megálló < 25%`; vagy `0 checkout_started` és `< 5 paywall_viewed`.
+  * **PIVOT:** `20+ stop_1_started`, `10+ paywall_viewed`, `2–3+ checkout_started`, de `0 vásárlás` (árazás `2 990/3 490 Ft` vagy retargeting teszt).
+  * **GO / SCALE:** `CTR >= 1.8%`, `45+ app megnyitás`, `20+ 1. megálló`, `3+ checkout_started`, és `1–2+ vásárlás` (`ROAS >= 1.6x` 2 vásárlásnál).
