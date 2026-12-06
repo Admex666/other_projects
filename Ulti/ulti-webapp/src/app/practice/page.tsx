@@ -554,7 +554,7 @@ export default function PracticePage() {
         setPractice(createPracticeState(nextDealer, nextRound))
     }, [roundNumber, game.dealer_id])
 
-    const handleBid = (bidId: string) => {
+    const handleBid = (bidId: string, selectedBid?: Bid) => {
         if (!isMyTurn || !isBiddingPhase) return
         setErrorBanner(null)
 
@@ -581,7 +581,7 @@ export default function PracticePage() {
             return
         }
 
-        if (bidId === 'pass') {
+        if (bidId === 'pass' || selectedBid?.baseContract === 'pass') {
             if (myHand.length === 12) {
                 setErrorBanner('12 lappal nem passzolhatsz, licitálnod kell!')
                 return
@@ -617,12 +617,36 @@ export default function PracticePage() {
             return
         }
 
-        const matchedBid = AVAILABLE_BIDS.find(b => b.id === bidId)
-        if (!matchedBid) {
+        let bidObj: Bid | null = null
+        if (selectedBid) {
+            if (selectedBid.baseContract) {
+                try {
+                    bidObj = createBid({
+                        id: selectedBid.id,
+                        baseContract: selectedBid.baseContract,
+                        hasUlti: selectedBid.hasUlti,
+                        hasNegyAsz: selectedBid.hasNegyAsz,
+                        isPiros: selectedBid.isPiros,
+                        player_id: HUMAN_ID,
+                    })
+                } catch {
+                    setErrorBanner('Érvénytelen licit kombináció!')
+                    return
+                }
+            } else {
+                bidObj = { ...selectedBid, player_id: HUMAN_ID }
+            }
+        } else {
+            const matchedBid = AVAILABLE_BIDS.find(b => b.id === bidId)
+            if (matchedBid) {
+                bidObj = { ...matchedBid, player_id: HUMAN_ID }
+            }
+        }
+
+        if (!bidObj) {
             setErrorBanner('Érvénytelen licitálási kód!')
             return
         }
-        const bidObj: Bid = { ...matchedBid, player_id: HUMAN_ID }
         if (!isValidNextBid(game.current_bid, bidObj)) {
             setErrorBanner('A licitnek nagyobbnak kell lennie az eddiginél!')
             return
@@ -933,7 +957,7 @@ export default function PracticePage() {
             <div className="w-full max-w-5xl flex-1 flex flex-col justify-center px-2 z-10 relative">
 
                 {isBiddingPhase && isMyTurn && (
-                    <div className="absolute top-1/2 left-1/2 transform -translate-x-1/2 -translate-y-1/2 z-50 w-[92%] sm:w-[520px]">
+                    <div className="absolute top-1/2 left-1/2 transform -translate-x-1/2 -translate-y-1/2 z-50 w-[92%] sm:w-[540px]">
                         <BiddingPanel
                             currentHighestBid={game.current_bid}
                             onBid={handleBid}

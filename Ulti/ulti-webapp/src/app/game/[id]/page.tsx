@@ -5,30 +5,33 @@ import { useRouter } from 'next/navigation'
 import { createClient } from '@/utils/supabase/client'
 import { useGameStore, Game } from '@/store/gameStore'
 import { useAuthStore } from '@/store/authStore'
-import { Table } from '@/components/game/Table'
+import { Table, TableSeat } from '@/components/game/Table'
 import { Hand } from '@/components/game/Hand'
 import { BiddingPanel } from '@/components/game/BiddingPanel'
 import { TrumpSelectionPanel } from '@/components/game/TrumpSelectionPanel'
 import { AnnouncePanel, AnnounceAction } from '@/components/game/AnnouncePanel'
 import { ScorePanel } from '@/components/game/ScorePanel'
 import { Card, Suit } from '@/lib/game/deck'
-import { isNoTrumpContract, normalizeBid, validatePlay } from '@/lib/game/rules'
+import { Bid, getNextCounterClockwisePlayer, isNoTrumpContract, normalizeBid, validatePlay } from '@/lib/game/rules'
 
 export default function GamePage({ params }: { params: Promise<{ id: string }> }) {
     const { id: gameId } = React.use(params)
     const router = useRouter()
-    const supabase = createClient()
+    const supabase = React.useMemo(() => createClient(), [])
     const { user } = useAuthStore()
     const { currentGame, setCurrentGame, myHand, setMyHand } = useGameStore()
     const [selectedCardId, setSelectedCardId] = React.useState<string | undefined>()
     const [talonCardIds, setTalonCardIds] = React.useState<string[]>([])
     const [isNotFound, setIsNotFound] = React.useState(false)
     const [isBidding, setIsBidding] = React.useState(false)
+    const [roomPlayers, setRoomPlayers] = React.useState<{ p1: string; p2: string; p3: string } | null>(null)
+    const [playerNames, setPlayerNames] = React.useState<Record<string, string>>({})
 
     // Helper to apply a game snapshot from DB
-    const applyGameData = React.useCallback((data: any) => {
-        setCurrentGame(data as Game)
-        const hands = data.state?.hands
+    const applyGameData = React.useCallback((data: Game | Record<string, unknown>) => {
+        const gameData = data as Game
+        setCurrentGame(gameData)
+        const hands = gameData.state?.hands
         if (hands && hands[user?.id ?? '']) {
             setMyHand(hands[user!.id])
         }
@@ -38,14 +41,44 @@ export default function GamePage({ params }: { params: Promise<{ id: string }> }
     useEffect(() => {
         if (!user) return
 
-        let channel: any;
+        let channel: ReturnType<typeof supabase.channel> | undefined;
         let gameId_db: string | null = null;
         let pollInterval: ReturnType<typeof setInterval>;
 
         const fetchGame = async () => {
             // Resolve short_code → room UUID
-            const { data: roomData } = await supabase.from('rooms').select('id').eq('short_code', gameId.toUpperCase()).single()
+            const { data: roomData } = await supabase
+                .from('rooms')
+                .select('id, player1_id, player2_id, player3_id')
+                .eq('short_code', gameId.toUpperCase())
+                .single()
             if (!roomData) { setIsNotFound(true); return }
+
+            if (roomData.player1_id && roomData.player2_id && roomData.player3_id) {
+                setRoomPlayers({
+                    p1: roomData.player1_id,
+                    p2: roomData.player2_id,
+                    p3: roomData.player3_id,
+                })
+            }
+
+            const playerIds = [roomData.player1_id, roomData.player2_id, roomData.player3_id]
+                .filter((id): id is string => Boolean(id))
+
+            if (playerIds.length > 0) {
+                const { data: profilesData } = await supabase
+                    .from('profiles')
+                    .select('id, username')
+                    .in('id', playerIds)
+
+                if (profilesData) {
+                    const namesMap: Record<string, string> = {}
+                    for (const profile of profilesData) {
+                        namesMap[profile.id] = profile.username || 'Játékos'
+                    }
+                    setPlayerNames(namesMap)
+                }
+            }
 
             const { data, error } = await supabase.from('games').select('*').eq('room_id', roomData.id).single()
             if (error || !data) { console.error("Error fetching game:", error); setIsNotFound(true); return }
@@ -78,7 +111,7 @@ export default function GamePage({ params }: { params: Promise<{ id: string }> }
             if (channel) supabase.removeChannel(channel)
             clearInterval(pollInterval)
         }
-    }, [gameId, user, applyGameData])
+    }, [gameId, user, applyGameData, supabase])
 
     if (isNotFound) return (
         <div className="min-h-screen bg-slate-900 flex items-center justify-center p-4">
@@ -156,7 +189,7 @@ export default function GamePage({ params }: { params: Promise<{ id: string }> }
         }
     }
 
-    const handleBid = async (bidId: string) => {
+    const handleBid = async (bidId: string, selectedBid?: Bid) => {
         if (isBidding) return
         if (myHand.length === 12 && talonCardIds.length !== 2) {
             alert("Kérlek válassz ki 2 lapot a talonba, mielőtt licitálsz vagy passzolsz!")
@@ -164,11 +197,25 @@ export default function GamePage({ params }: { params: Promise<{ id: string }> }
         }
 
         const dropped = myHand.filter(c => talonCardIds.includes(c.id))
+        const action = bidId === 'take_talon'
+            ? 'take_talon'
+            : (bidId === 'pass' || selectedBid?.baseContract === 'pass')
+                ? 'pass'
+                : 'bid'
 
         setIsBidding(true)
         const res = await fetch('/api/game/bid', {
             method: 'POST',
-            body: JSON.stringify({ gameId: currentGame.id, bidId, droppedCards: dropped }),
+            body: JSON.stringify({
+                gameId: currentGame.id,
+                action,
+                bidId,
+                baseContract: selectedBid?.baseContract,
+                hasUlti: selectedBid?.hasUlti,
+                hasNegyAsz: selectedBid?.hasNegyAsz,
+                isPiros: selectedBid?.isPiros,
+                droppedCards: dropped,
+            }),
             headers: { 'Content-Type': 'application/json' }
         })
         const result = await res.json()
@@ -244,6 +291,36 @@ export default function GamePage({ params }: { params: Promise<{ id: string }> }
             .map(c => c.id)
     })()
 
+    const getRemainingCardCount = (playerId: string): number => {
+        const hand = currentGame.state.hands?.[playerId]
+        if (Array.isArray(hand)) return hand.length
+        return Math.max(0, 10 - (currentGame.state.tricksWon?.length || 0))
+    }
+
+    const rightPlayer: TableSeat | undefined = (() => {
+        if (!roomPlayers) return undefined
+        const rightId = getNextCounterClockwisePlayer(user.id, roomPlayers.p1, roomPlayers.p2, roomPlayers.p3)
+        if (!rightId || rightId === user.id) return undefined
+        return {
+            id: rightId,
+            name: playerNames[rightId] || 'Játékos',
+            cardCount: getRemainingCardCount(rightId),
+        }
+    })()
+
+    const leftPlayer: TableSeat | undefined = (() => {
+        if (!roomPlayers) return undefined
+        const leftId = [roomPlayers.p1, roomPlayers.p2, roomPlayers.p3].find(
+            id => id !== user.id && id !== rightPlayer?.id
+        )
+        if (!leftId) return undefined
+        return {
+            id: leftId,
+            name: playerNames[leftId] || 'Játékos',
+            cardCount: getRemainingCardCount(leftId),
+        }
+    })()
+
     return (
         <div className="min-h-screen bg-slate-900 flex flex-col items-center justify-between overflow-hidden fixed inset-0">
 
@@ -266,7 +343,7 @@ export default function GamePage({ params }: { params: Promise<{ id: string }> }
             <div className="w-full max-w-5xl flex-1 flex flex-col justify-center px-2 z-10">
 
                 {isBiddingPhase && isMyTurn && (
-                    <div className="absolute top-1/2 left-1/2 transform -translate-x-1/2 -translate-y-1/2 z-50 w-[90%] sm:w-[500px]">
+                    <div className="absolute top-1/2 left-1/2 transform -translate-x-1/2 -translate-y-1/2 z-50 w-[92%] sm:w-[540px]">
                         <BiddingPanel
                             currentHighestBid={currentGame.current_bid}
                             onBid={handleBid}
@@ -313,6 +390,13 @@ export default function GamePage({ params }: { params: Promise<{ id: string }> }
                     talonCount={currentGame.state.talon?.length || 0}
                     announcements={currentGame.state.announcements}
                     doubles={currentGame.state.doubles}
+                    myId={user.id}
+                    leftPlayer={leftPlayer}
+                    rightPlayer={rightPlayer}
+                    bidWinnerId={currentGame.current_bid?.player_id || null}
+                    activePlayerId={currentGame.active_player_id}
+                    isBidding={isBiddingPhase}
+                    playerNames={playerNames}
                 />
             </div>
 
