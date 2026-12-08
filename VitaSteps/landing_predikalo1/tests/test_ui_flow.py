@@ -33,7 +33,7 @@ async def run_ui_audit():
 
         welcome_title = await page.locator(".guest-welcome-title").inner_text()
         print(f"   -> Guest welcome title: '{welcome_title}'")
-        assert "VitaSteps Kitérőben" in welcome_title
+        assert "Hallgasd meg" in welcome_title
 
         # Kattintás a "Nézd meg, hogyan néz ki egy séta" CTA-ra (#btn-guest-preview-walk)
         print("1c. Clicking 'Nézd meg, hogyan néz ki egy séta' CTA (#btn-guest-preview-walk)...")

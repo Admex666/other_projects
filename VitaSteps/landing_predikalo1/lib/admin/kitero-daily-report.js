@@ -51,19 +51,23 @@ async function fetchKiteroMetaStats() {
     const actId = process.env.META_AD_ACCOUNT_ID;
 
     if (!token || !actId) {
-        return { configured: false, spend: 0, impressions: 0, linkClicks: 0, lpv: 0, todaySpend: 0, campaigns: [] };
+        return { configured: false, error: 'META_ACCESS_TOKEN vagy META_AD_ACCOUNT_ID hiányzik a szerver környezeti változóiból (Vercel)', spend: 0, impressions: 0, linkClicks: 0, lpv: 0, todaySpend: 0, campaigns: [] };
     }
 
     const fields = 'campaign_name,spend,impressions,inline_link_clicks,actions';
     const untilDate = new Date(Date.now() + 86400000).toISOString().slice(0, 10);
     const timeRange = encodeURIComponent(JSON.stringify({ since: PILOT_START_DATE, until: untilDate }));
     const [maxRes, todayRes] = await Promise.all([
-        fetch(`https://graph.facebook.com/v20.0/${actId}/insights?time_range=${timeRange}&level=campaign&limit=50&fields=${fields}&access_token=${encodeURIComponent(token)}`),
-        fetch(`https://graph.facebook.com/v20.0/${actId}/insights?date_preset=today&level=campaign&limit=50&fields=${fields}&access_token=${encodeURIComponent(token)}`)
+        fetch(`https://graph.facebook.com/v20.0/${actId}/insights?time_range=${timeRange}&level=campaign&limit=50&fields=${fields}&access_token=${encodeURIComponent(token)}`, { signal: AbortSignal.timeout(6000) }),
+        fetch(`https://graph.facebook.com/v20.0/${actId}/insights?date_preset=today&level=campaign&limit=50&fields=${fields}&access_token=${encodeURIComponent(token)}`, { signal: AbortSignal.timeout(6000) })
     ]);
 
     const maxJson = await maxRes.json();
     const todayJson = await todayRes.json();
+
+    if (maxJson.error) {
+        return { configured: true, error: `Meta API hiba: ${maxJson.error.message}`, spend: 0, impressions: 0, linkClicks: 0, lpv: 0, todaySpend: 0, campaigns: [] };
+    }
 
     const isKiteroCampaign = (name) => {
         const n = String(name || '').toLowerCase();
@@ -163,12 +167,12 @@ async function generateGeminiOpinion(metricsSummary) {
             const res = await fetch(url, {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
+                signal: AbortSignal.timeout(7000),
                 body: JSON.stringify({
                     contents: [{ parts: [{ text: prompt }] }],
                     generationConfig: {
                         temperature: 0.4,
-                        maxOutputTokens: 4096,
-                        thinkingConfig: { thinkingBudget: 0 }
+                        maxOutputTokens: 2048
                     }
                 })
             });
@@ -252,9 +256,15 @@ async function handleKiteroDailyReport(req, res, supabase) {
         const todayStr = new Date().toISOString().slice(0, 10);
         const title = `🧭 Kitérő Napi Riport (${todayStr})`;
 
+        const campaignStatusText = meta.error
+            ? `⚠️ ${meta.error}`
+            : meta.campaigns.length > 0
+                ? meta.campaigns.join(', ')
+                : 'Még nincs aktív Kitérő kampány';
+
         const bodyLines = [
             `📅 Időszak: ${PILOT_START_DATE}-tól | Költés: ${meta.spend} / ${PILOT_PLAN.totalBudgetHuf} Ft (${metricsSummary.budgetProgressPct}) | Ma: ${meta.todaySpend} Ft`,
-            `📣 Kampányok: ${meta.campaigns.length > 0 ? meta.campaigns.join(', ') : 'Még nincs aktív Kitérő kampány'}`,
+            `📣 Kampányok: ${campaignStatusText}`,
             '',
             '📊 TÉNY | Arányos terv (%) | Teljes terv (%):',
             `• Megjelenés: ${meta.impressions} | Ar: ${expectedProRated.impressions} (${ratioVsPlan(meta.impressions, expectedProRated.impressions)}) | Össz: ${PILOT_PLAN.expectedTotals.impressions} (${ratioVsPlan(meta.impressions, PILOT_PLAN.expectedTotals.impressions)})`,

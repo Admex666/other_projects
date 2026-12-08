@@ -3,7 +3,7 @@
  */
 
 import { state, loadSavedProgress } from './state.js';
-import { setupAudioDeck, unlockMobileAudio } from './audio.js';
+import { setupAudioDeck, unlockMobileAudio, playAudio } from './audio.js';
 import { initMap } from './map.js';
 import { startGeolocationTracking, setupWakeLock, requestWakeLock } from './gps.js';
 import {
@@ -187,7 +187,7 @@ function setupGuestWelcomeModal() {
     overlay.style.display = 'flex';
   }
 
-  // Fő CTA: "Nézd meg, hogyan néz ki egy séta"
+  // Fő CTA: "1. Megálló Hanganyag Indítása (Ingyen)"
   btnPreview.addEventListener('click', () => {
     overlay.style.display = 'none';
     state.guestPreviewSeenStop1 = true;
@@ -199,7 +199,8 @@ function setupGuestWelcomeModal() {
     unlockMobileAudio();
     selectStop(0);
     showScreen('screen-story');
-    showToast('Íme az 1. megálló története és hanganyaga! Próbáld ki a narrációt.');
+    playAudio('hook');
+    showToast('Most szól az 1. megálló bevezetője! Hallgasd meg Imre történetét.');
   });
 
   // Másodlagos gomb: "Már van fiókom / Belépés"

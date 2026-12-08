@@ -1,0 +1,410 @@
+<!DOCTYPE html>
+<html lang="hu">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>VitaSteps Kitérő — Onboarding & 1. Megálló UX Összehasonlítás</title>
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200" rel="stylesheet">
+  <style>
+    :root {
+      --bg: #F4F2EA;
+      --card: #FFFFFF;
+      --card-alt: #F8F7F2;
+      --border: #E2DFD3;
+      --text: #1B241E;
+      --text-dim: #5A685F;
+      --accent: #365A45;
+      --accent-light: #EAF2ED;
+      --danger: #DC2626;
+      --danger-bg: #FEF2F2;
+      --success: #16A34A;
+      --success-bg: #F0FDF4;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: 'Outfit', sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      padding: 28px 16px 48px;
+      line-height: 1.45;
+    }
+    .page-header {
+      max-width: 1080px;
+      margin: 0 auto 28px;
+      text-align: center;
+    }
+    .page-header h1 {
+      font-size: 24px;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      margin-bottom: 6px;
+    }
+    .page-header p {
+      font-size: 14px;
+      color: var(--text-dim);
+    }
+    .compare-grid {
+      max-width: 1080px;
+      margin: 0 auto;
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(340px, 1fr));
+      gap: 28px;
+      align-items: start;
+    }
+    .col-wrap {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .col-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 14px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 800;
+      align-self: center;
+    }
+    .col-badge.old {
+      background: var(--danger-bg);
+      color: var(--danger);
+      border: 1px solid rgba(220, 38, 38, 0.25);
+    }
+    .col-badge.new {
+      background: var(--success-bg);
+      color: var(--success);
+      border: 1px solid rgba(22, 163, 74, 0.25);
+    }
+    .phone-frame {
+      background: #141815;
+      border-radius: 34px;
+      padding: 14px;
+      box-shadow: 0 20px 44px rgba(0, 0, 0, 0.14);
+    }
+    .phone-screen {
+      background: #F8F7F2;
+      border-radius: 24px;
+      overflow: hidden;
+      min-height: 540px;
+      display: flex;
+      flex-direction: column;
+      padding: 18px;
+      gap: 14px;
+    }
+    .step-label {
+      font-size: 11px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--text-dim);
+    }
+    .sheet {
+      background: #FFFFFF;
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 20px 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      box-shadow: 0 8px 24px rgba(0,0,0,0.06);
+    }
+    .badge-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: var(--accent-light);
+      color: var(--accent);
+      font-size: 11px;
+      font-weight: 700;
+      padding: 5px 10px;
+      border-radius: 999px;
+      align-self: flex-start;
+    }
+    .badge-pill.free {
+      background: #DCFCE7;
+      color: #15803D;
+    }
+    .sheet h2 {
+      font-size: 20px;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      line-height: 1.2;
+    }
+    .sheet p {
+      font-size: 13px;
+      color: var(--text-dim);
+    }
+    .highlights {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      background: var(--card-alt);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px;
+    }
+    .hi-row {
+      display: flex;
+      align-items: flex-start;
+      gap: 8px;
+      font-size: 12.5px;
+      font-weight: 500;
+    }
+    .hi-row .material-symbols-outlined {
+      font-size: 18px;
+      color: var(--accent);
+      flex-shrink: 0;
+    }
+    .hi-row.warn {
+      background: #FEF2F2;
+      padding: 6px 8px;
+      border-radius: 8px;
+      color: #991B1B;
+    }
+    .hi-row.warn .material-symbols-outlined { color: #DC2626; }
+    .hi-row.good {
+      background: #F0FDF4;
+      padding: 6px 8px;
+      border-radius: 8px;
+      color: #166534;
+    }
+    .hi-row.good .material-symbols-outlined { color: #16A34A; }
+
+    .cta-btn {
+      width: 100%;
+      border: none;
+      border-radius: 12px;
+      padding: 13px 16px;
+      font-family: inherit;
+      font-size: 14px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      cursor: pointer;
+    }
+    .cta-btn.primary {
+      background: var(--accent);
+      color: #FFFFFF;
+    }
+    .cta-btn.pulse {
+      background: #2C5E42;
+      box-shadow: 0 6px 18px rgba(54, 90, 69, 0.35);
+    }
+    .sub-link {
+      background: none;
+      border: none;
+      color: var(--text-dim);
+      font-size: 12px;
+      font-weight: 600;
+      text-align: center;
+      cursor: pointer;
+      text-decoration: underline;
+    }
+    .story-mini {
+      background: #FFFFFF;
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .player-old {
+      background: var(--card-alt);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 10px 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .player-new {
+      background: linear-gradient(135deg, #365A45 0%, #244030 100%);
+      color: #FFFFFF;
+      border-radius: 14px;
+      padding: 12px 14px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      box-shadow: 0 8px 20px rgba(54, 90, 69, 0.25);
+    }
+    .play-circle-old {
+      width: 38px;
+      height: 38px;
+      border-radius: 50%;
+      background: var(--accent);
+      color: #fff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .play-circle-new {
+      width: 46px;
+      height: 46px;
+      border-radius: 50%;
+      background: #FFFFFF;
+      color: var(--accent);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+    .why-section {
+      max-width: 1080px;
+      margin: 28px auto 0;
+      background: #FFFFFF;
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 20px 24px;
+    }
+    .why-section h3 {
+      font-size: 17px;
+      font-weight: 800;
+      margin-bottom: 12px;
+    }
+    .why-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 14px;
+    }
+    .why-card {
+      background: var(--card-alt);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px 14px;
+      font-size: 13px;
+    }
+    .why-card strong { display: block; margin-bottom: 4px; color: var(--accent); }
+  </style>
+</head>
+<body>
+  <div class="page-header">
+    <h1>Onboarding &amp; 1. Megálló UX: Régi vs. Új</h1>
+    <p>Cél: a 194 app-megnyitóból ne csak 17.5% indítsa el az 1. megállót és ne csak 29% a hanganyagot.</p>
+  </div>
+
+  <div class="compare-grid">
+    <!-- BAL OLDAL: RÉGI -->
+    <div class="col-wrap">
+      <div class="col-badge old">❌ RÉGI (Jelenlegi éles verzió)</div>
+      <div class="phone-frame">
+        <div class="phone-screen">
+          <div class="step-label">1. lépés: Nyitó Welcome Ablak (194-ből ~160 itt kiesik)</div>
+          <div class="sheet">
+            <div class="badge-pill">
+              <span class="material-symbols-outlined" style="font-size:15px;">explore</span>
+              VitaSteps Kitérő Élmény
+            </div>
+            <h2>Üdv a VitaSteps Kitérőben!</h2>
+            <p>Fedezd fel Budapest rejtett történeteit a saját tempódban, interaktív térképpel és hangos történetmeséléssel.</p>
+            <div class="highlights">
+              <div class="hi-row">
+                <span class="material-symbols-outlined">headphones</span>
+                <span>Hangos narráció &amp; rejtett helyszíni történetek</span>
+              </div>
+              <div class="hi-row warn">
+                <span class="material-symbols-outlined">pin_drop</span>
+                <span><strong>Hiba:</strong> „A történetek automatikusan megnyílnak, ahogy odaérsz” → A kanapén ülő user azt hiszi, helyszínre kell mennie!</span>
+              </div>
+            </div>
+            <button class="cta-btn primary">
+              <span class="material-symbols-outlined">play_circle</span>
+              Nézd meg, hogyan néz ki egy séta
+            </button>
+            <button class="sub-link">Már van fiókom / Belépés</button>
+          </div>
+
+          <div class="step-label">2. lépés: 1. Megálló (Néma indulás, kicsi lejátszó)</div>
+          <div class="story-mini">
+            <div style="font-size:15px; font-weight:800;">Mexikói úti járműtelep</div>
+            <div class="player-old">
+              <div>
+                <div style="font-size:12px; font-weight:700;">Rövid kedvcsináló</div>
+                <div style="font-size:11px; color:var(--text-dim);">00:00 / 02:30 (Imre)</div>
+              </div>
+              <div class="play-circle-old">
+                <span class="material-symbols-outlined">play_arrow</span>
+              </div>
+            </div>
+            <div style="font-size:11.5px; color:var(--danger); font-weight:600;">
+              ⚠️ A hang nem indul el a gombnyomásra — külön még meg kell keresni a Play gombot.
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- JOBB OLDAL: ÚJ -->
+    <div class="col-wrap">
+      <div class="col-badge new">✅ ÚJ (Konverzió-optimalizált javaslat)</div>
+      <div class="phone-frame">
+        <div class="phone-screen">
+          <div class="step-label">1. lépés: Hirdetéshez illeszkedő, azonnali belépő</div>
+          <div class="sheet">
+            <div class="badge-pill free">
+              <span class="material-symbols-outlined" style="font-size:15px;">lock_open</span>
+              1. megálló INGYEN • Otthonról is hallgatható
+            </div>
+            <h2>Hallgasd meg az 1. titkot most!</h2>
+            <p>A Kisföldalatti nyomában (9 állomás). Próbáld ki az első megálló sztoriját <strong>itt helyben, a telefonodon</strong>.</p>
+            <div class="highlights">
+              <div class="hi-row good">
+                <span class="material-symbols-outlined">sofa</span>
+                <span><strong>Kanapéról is működik:</strong> Most rögtön elindíthatod az 1. hanganyagot</span>
+              </div>
+              <div class="hi-row">
+                <span class="material-symbols-outlined">headphones</span>
+                <span>Terepen pedig zsebre tett telefonnal, GPS-re magától indul</span>
+              </div>
+            </div>
+            <button class="cta-btn primary pulse">
+              <span class="material-symbols-outlined">headphones</span>
+              1. Megálló Hanganyag Indítása (Ingyen)
+            </button>
+            <button class="sub-link">Már megvettem / Belépés</button>
+          </div>
+
+          <div class="step-label">2. lépés: Azonnal elinduló hang + Kiemelt lejátszó</div>
+          <div class="story-mini">
+            <div style="display:flex; justify-content:space-between; align-items:center;">
+              <div style="font-size:15px; font-weight:800;">1. Mexikói úti járműtelep</div>
+              <span class="badge-pill free" style="font-size:10px; padding:3px 8px;">INGYENES ÍZELÍTŐ</span>
+            </div>
+            <div class="player-new">
+              <div class="play-circle-new">
+                <span class="material-symbols-outlined">pause</span>
+              </div>
+              <div style="flex:1;">
+                <div style="font-size:12.5px; font-weight:700;">Most szól: Rövid kedvcsináló</div>
+                <div style="font-size:11px; opacity:0.85;">Imre narrációja • 00:08 / 02:30</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="why-section">
+    <h3>Miért jobb az új megoldás a mért adatok alapján?</h3>
+    <div class="why-grid">
+      <div class="why-card">
+        <strong>1. Megszünteti a „helyszínre kell mennem” tévhitet</strong>
+        A régi szöveg („automatikusan megnyílnak, ahogy odaérsz”) miatt a hirdetésből a kanapéról kattintók ~82%-a kilépett az első képernyőn. Az új szöveg egyértelműsíti, hogy most rögtön kipróbálható otthonról is.
+      </div>
+      <div class="why-card">
+        <strong>2. 1 kattintás = azonnal szól a hang (Auto-Play)</strong>
+        A fő gombra kattintás böngészőben érvényes user-interakciónak számít, így az app egyből elindíthatja Imre hangját (`playAudio('hook')`). Nem 29% fogja elindítani a hangot, hanem közel 90%+.
+      </div>
+      <div class="why-card">
+        <strong>3. Így több ember ér el a Paywallig</strong>
+        Mivel eddig a hangindítók 70%-a eljutott a Paywallig, ha az app-nyitás → hangindítás arányt 5%-ról (10/194) csak 25–30%-ra emeljük, ugyanebből a 16 Ft-os kattintásból 5× több vásárlási lehetőség keletkezik.
+      </div>
+    </div>
+  </div>
+</body>
+</html>
