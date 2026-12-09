@@ -4,7 +4,7 @@ from fastapi import APIRouter, Request, BackgroundTasks, HTTPException
 from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse
 from typing import List, Dict, Optional, Any
 from datetime import datetime, timedelta, timezone
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, model_validator
 
 def _get_future_date(days: int = 21) -> datetime:
     return datetime.now(timezone.utc).date() + timedelta(days=days)
@@ -70,6 +70,13 @@ class MasterPlannerIntake(BaseModel):
     flight_max_stops: int = 1
     preferred_departure_time: str = "any"
     max_flight_duration_h: Optional[float] = None
+    out_time_min: Optional[str] = None
+    out_time_max: Optional[str] = None
+    in_time_min: Optional[str] = None
+    in_time_max: Optional[str] = None
+    preferred_out_time: Optional[str] = None
+    preferred_in_time: Optional[str] = None
+    flight_weights: Optional[Dict[str, float]] = None
     hotel_min_stars: int = 3
     hotel_min_rating: float = 7.5
     hotel_types: Optional[List[str]] = None
@@ -120,6 +127,20 @@ class PlannerFlightSearchRequest(BaseModel):
     in_time_max: Optional[str] = None
     flight_weights: Optional[Dict[str, float]] = None
     dummy_mode: Optional[bool] = False
+
+    @model_validator(mode="before")
+    @classmethod
+    def _unify_flight_aliases(cls, data: Any) -> Any:
+        if isinstance(data, dict):
+            d = dict(data)
+            if d.get("direct_only") is None and d.get("flight_direct_only") is not None:
+                d["direct_only"] = d["flight_direct_only"]
+            if d.get("max_stops") is None and d.get("flight_max_stops") is not None:
+                d["max_stops"] = d["flight_max_stops"]
+            if d.get("max_duration_h") is None and d.get("max_flight_duration_h") is not None:
+                d["max_duration_h"] = d["max_flight_duration_h"]
+            return d
+        return data
 
 class PlannerStaySearchRequest(BaseModel):
     city: str = "Róma"

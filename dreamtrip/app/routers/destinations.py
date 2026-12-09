@@ -2,6 +2,8 @@
 Optivoya Router: Destination Matcher Module (Candidate Scoring, Climate, Safety & Ranking)
 """
 from typing import List, Dict, Optional, Any
+from datetime import date
+import logging
 from pydantic import BaseModel
 from fastapi import APIRouter, Request, BackgroundTasks, HTTPException
 from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse
@@ -10,6 +12,8 @@ from app.core.config import templates, IS_PRODUCTION
 from app.core.auth import get_current_user
 from app.services.destination_service import get_filtered_destinations, load_all_destinations
 from app.services.destination_scoring_service import calculate_destination_rankings
+
+logger = logging.getLogger(__name__)
 
 router = APIRouter(tags=["Destinations"])
 
@@ -118,6 +122,38 @@ async def get_destination_experience_profile(destination_id: str):
         raise HTTPException(status_code=404, detail="Experience profile not found for destination")
     return profile
 
+_EVENT_CATEGORY_MAP = {
+    "party_nightlife": "nightlife",
+    "music": "culture",
+    "culture_arts": "culture",
+    "community_festival": "culture",
+    "gastronomy": "gastronomy",
+    "sports_wellness": "active_adventure",
+    "other": "other",
+}
+
+
+def _resolve_city_name(destination_id: str, city: Optional[str]) -> str:
+    if city and city.strip():
+        return city.strip()
+    parts = [p for p in destination_id.strip().split("_") if p]
+    if len(parts) >= 2:
+        if len(parts[0]) == 2 and parts[0].isalpha():
+            parts = parts[1:]
+        elif len(parts[-1]) == 2 and parts[-1].isalpha():
+            parts = parts[:-1]
+    return " ".join(parts).title() if parts else destination_id.strip()
+
+
+def _parse_iso_date(raw: Optional[str]) -> Optional[date]:
+    if not raw or not raw.strip():
+        return None
+    try:
+        return date.fromisoformat(raw.strip()[:10])
+    except ValueError:
+        return None
+
+
 @router.get("/api/destinations/{destination_id}/activities")
 @router.get("/api/v2/destinations/{destination_id}/activities")
 async def get_destination_activities(
@@ -125,9 +161,13 @@ async def get_destination_activities(
     category: Optional[str] = None,
     persona: Optional[str] = None,
     price_level: Optional[str] = None,
-    indoor_outdoor: Optional[str] = None
+    indoor_outdoor: Optional[str] = None,
+    city: Optional[str] = None,
+    start_date: Optional[str] = None,
+    end_date: Optional[str] = None,
+    include_live_events: bool = True,
 ):
-    """Returns canonical experience entities for destination with optional multi-dimensional filters."""
+    """Returns canonical experience entities and optional live date-specific events for destination."""
     from app.services.experience.cache import experience_cache
     dest_key = destination_id.upper()
     if not dest_key.startswith("IT_") and "bari" in dest_key.lower():
@@ -149,11 +189,56 @@ async def get_destination_activities(
     from app.services.experience.trip_generator import trip_generator
     recommended = trip_generator.generate_recommended_experiences(dest_key, persona=persona, limit=8)
 
+    live_events: List[Dict[str, Any]] = []
+    if include_live_events:
+        parsed_start = _parse_iso_date(start_date)
+        parsed_end = _parse_iso_date(end_date)
+        city_name = _resolve_city_name(destination_id, city)
+        if parsed_start and parsed_end and city_name:
+            try:
+                from app.models.event import EventQuery
+                from app.services.event_intelligence_service import EventIntelligenceService
+
+                event_service = EventIntelligenceService()
+                search_res = await event_service.search_events(
+                    EventQuery(
+                        city=city_name,
+                        start_date=parsed_start,
+                        end_date=parsed_end,
+                    )
+                )
+                for cat_summary in (search_res.categories or {}).values():
+                    for ev in cat_summary.events:
+                        raw_cat = ev.category.value if hasattr(ev.category, "value") else str(ev.category)
+                        mapped_cat = _EVENT_CATEGORY_MAP.get(raw_cat, "other")
+                        if category and mapped_cat != category:
+                            continue
+                        live_events.append({
+                            "entity_id": ev.id,
+                            "name": ev.title,
+                            "canonical_name": ev.title,
+                            "category": mapped_cat,
+                            "is_live_event": True,
+                            "event_date": ev.start_datetime.strftime("%Y-%m-%d %H:%M"),
+                            "source": ev.source,
+                            "source_url": ev.source_url,
+                            "price_eur": float(ev.price_min) if ev.price_min is not None else None,
+                            "is_free": bool(ev.is_free),
+                            "is_nye_relevant": bool(ev.is_nye_relevant),
+                            "venue_name": ev.venue.name if ev.venue else None,
+                            "description": ev.description,
+                        })
+                live_events.sort(key=lambda item: (not item["is_nye_relevant"], item["event_date"]))
+            except Exception as exc:
+                logger.warning("Live event fetch failed for %s (%s): %s", dest_key, city_name, exc)
+
     return {
         "destination_id": dest_key,
         "count": len(filtered),
         "activities": filtered,
-        "recommended": recommended
+        "recommended": recommended,
+        "live_events": live_events,
+        "live_events_count": len(live_events),
     }
 
 @router.get("/api/destinations/{destination_id}/itinerary")

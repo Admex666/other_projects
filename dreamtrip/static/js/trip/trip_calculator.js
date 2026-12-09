@@ -273,7 +273,15 @@
                 || [];
             if (acts && acts.length > 0) {
                 let programCostPerPerson = 0;
+                const eurRateAct = window.OPTIVOYA_EUR_RATE || 395;
                 acts.forEach(a => {
+                    if (a.is_live_event) {
+                        if (a.is_free) programCostPerPerson += 0;
+                        else if (a.price_eur !== null && a.price_eur !== undefined && !Number.isNaN(Number(a.price_eur))) {
+                            programCostPerPerson += Math.round(Number(a.price_eur) * eurRateAct);
+                        }
+                        return;
+                    }
                     const pl = String(a.price_level || '1').toLowerCase();
                     if (pl === 'free' || pl === '0') programCostPerPerson += 0;
                     else if (pl === 'budget' || pl === '1') programCostPerPerson += 2500;

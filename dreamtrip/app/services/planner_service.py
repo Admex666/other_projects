@@ -283,7 +283,8 @@ def calculate_planner_destinations_sync(
         weights=w_dict or {"total_cost": 34.0, "weather": 33.0, "safety": 33.0},
         target_temp=target_temp,
         adults=adults,
-        experience_preferences=experience_preferences
+        experience_preferences=experience_preferences,
+        month=month,
     )
 
     if progress_callback:

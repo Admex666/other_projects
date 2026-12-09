@@ -15,7 +15,7 @@ from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse
 
 from app.core.config import templates
 from app.core.auth import get_current_user
-from app.scrapers.scraper import get_kiwi_tokens, search_flights_by_city_name_v2, create_return_combinations
+from app.scrapers.scraper import get_kiwi_tokens, search_flights_by_city_name_v2, create_return_combinations, _http_get
 
 router = APIRouter(tags=["Flights"])
 
@@ -258,7 +258,7 @@ async def autocomplete_locations(term: str = "", mode: str = "all"):
     
     url = f"https://api.skypicker.com/locations?term={requests.utils.quote(clean_term)}&limit=15&active_only=true"
     try:
-        r = requests.get(url, timeout=5)
+        r = _http_get(url, timeout=5)
         if r.status_code == 200:
             data = r.json().get("locations", [])
             results_loc = []

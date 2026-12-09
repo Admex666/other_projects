@@ -3,6 +3,24 @@ import json
 import time
 import math
 import requests
+try:
+    from curl_cffi import requests as c_requests
+except ImportError:
+    c_requests = None
+
+
+def _http_get(url: str, **kwargs):
+    """HTTP GET with curl_cffi Chrome TLS impersonation and requests fallback."""
+    if c_requests is not None:
+        return c_requests.get(url, impersonate="chrome", **kwargs)
+    return requests.get(url, **kwargs)
+
+
+def _http_post(url: str, **kwargs):
+    """HTTP POST with curl_cffi Chrome TLS impersonation and requests fallback."""
+    if c_requests is not None:
+        return c_requests.post(url, impersonate="chrome", **kwargs)
+    return requests.post(url, **kwargs)
 import pandas as pd
 from datetime import datetime, timedelta
 from typing import Optional, List, Callable
@@ -198,7 +216,7 @@ def _perform_single_search(
         headers["kw-x-rand-id"] = tokens["rand_id"]
     
     try:
-        response = requests.post(
+        response = _http_post(
             "https://api.skypicker.com/umbrella/v2/graphql?featureName=SearchOneWayItinerariesQuery",
             json=graphql_payload,
             headers=headers,
@@ -207,6 +225,10 @@ def _perform_single_search(
         
         if debug:
             print(f"[DEBUG] Response status: {response.status_code}")
+        
+        if response.status_code != 200:
+            print(f"[ERROR] GraphQL API HTTP {response.status_code}: {response.text[:200]}")
+            return []
         
         data = response.json()
         
@@ -584,7 +606,9 @@ def get_city_id_api(city_name: str) -> Optional[str]:
         "szófia": "Sofia",
         "bukarest": "Bucharest",
         "belgrád": "Belgrade",
-        "szarajevó": "Sarajevo"
+        "szarajevó": "Sarajevo",
+        "páfosz": "Paphos",
+        "larnaca": "Larnaca"
     }
 
     clean_lower = clean.lower()
@@ -595,21 +619,23 @@ def get_city_id_api(city_name: str) -> Optional[str]:
 
     url = f"https://api.skypicker.com/locations?term={requests.utils.quote(term)}&limit=10"
     try:
-        response = requests.get(url, timeout=10)
-        if response.status_code == 200:
-            data = response.json().get('locations', [])
-            # 1. Elsődlegesen város szintű azonosítót keresünk (e.g. 'budapest_hu')
-            for loc in data:
-                if loc.get('type') == 'city':
-                    return loc.get('id')
-            # 2. Ha csak repülőtér van, de van szülő városa
-            for loc in data:
-                if loc.get('type') == 'airport' and loc.get('city'):
-                    return loc.get('city', {}).get('id')
-            # 3. Fallback bármelyik reptér/város ID-ra
-            for loc in data:
-                if loc.get('type') in ['city', 'airport']:
-                    return loc.get('id')
+        response = _http_get(url, timeout=10)
+        if response.status_code != 200:
+            print(f"[ERROR] Városkeresés HTTP {response.status_code} ({city_name})")
+            return None
+        data = response.json().get('locations', [])
+        # 1. Elsődlegesen város szintű azonosítót keresünk (e.g. 'budapest_hu')
+        for loc in data:
+            if loc.get('type') == 'city':
+                return loc.get('id')
+        # 2. Ha csak repülőtér van, de van szülő városa
+        for loc in data:
+            if loc.get('type') == 'airport' and loc.get('city'):
+                return loc.get('city', {}).get('id')
+        # 3. Fallback bármelyik reptér/város ID-ra
+        for loc in data:
+            if loc.get('type') in ['city', 'airport']:
+                return loc.get('id')
     except Exception as e:
         print(f"[ERROR] API hiba a városkeresésnél ({city_name}): {e}")
     return None

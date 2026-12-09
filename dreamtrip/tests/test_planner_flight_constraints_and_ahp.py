@@ -240,3 +240,39 @@ def test_scraper_receives_server_side_stopover_filters():
     for call in captured_calls:
         assert call["direct_flights_only"] is False
         assert call["max_stopovers"] == 1
+
+
+def test_planner_flight_search_request_unified_aliases():
+    from app.routers.planner import PlannerFlightSearchRequest as V1FlightReq, MasterPlannerIntake as V1Intake
+    from app.api.v2.planner import PlannerFlightSearchRequest as V2FlightReq, MasterPlannerIntake as V2Intake
+
+    for cls in (V1FlightReq, V2FlightReq):
+        # Canonical field names
+        req_canonical = cls(direct_only=True, max_stops=0, max_duration_h=4.0)
+        assert req_canonical.direct_only is True
+        assert req_canonical.max_stops == 0
+        assert req_canonical.max_duration_h == 4.0
+
+        # Intake-style alias field names
+        req_alias = cls(flight_direct_only=True, flight_max_stops=0, max_flight_duration_h=4.0)
+        assert req_alias.direct_only is True
+        assert req_alias.max_stops == 0
+        assert req_alias.max_duration_h == 4.0
+
+    for intake_cls in (V1Intake, V2Intake):
+        intake = intake_cls(
+            out_time_min="07:00",
+            out_time_max="12:00",
+            in_time_min="16:00",
+            in_time_max="22:00",
+            preferred_out_time="09:00",
+            preferred_in_time="19:00",
+            flight_weights={"price": 40.0, "duration": 20.0, "stops": 15.0, "schedule": 15.0, "stay": 10.0},
+        )
+        assert intake.out_time_min == "07:00"
+        assert intake.out_time_max == "12:00"
+        assert intake.in_time_min == "16:00"
+        assert intake.in_time_max == "22:00"
+        assert intake.preferred_out_time == "09:00"
+        assert intake.preferred_in_time == "19:00"
+        assert intake.flight_weights["price"] == 40.0

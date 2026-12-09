@@ -18,6 +18,7 @@ from app.services.events.resident_advisor_connector import ResidentAdvisorConnec
 from app.services.events.eventbrite_connector import EventbriteConnector
 from app.services.events.ticketmaster_connector import TicketmasterConnector
 from app.services.events.local_agenda_connector import LocalAgendaConnector
+from app.services.events.getyourguide_connector import GetYourGuideConnector
 
 logger = logging.getLogger(__name__)
 
@@ -52,6 +53,7 @@ class EventIntelligenceService:
                 ResidentAdvisorConnector(),
                 EventbriteConnector(),
                 LocalAgendaConnector(),
+                GetYourGuideConnector(),
             ]
 
     def get_supported_cities(self) -> List[str]:

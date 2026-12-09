@@ -204,6 +204,8 @@
             const loader = document.getElementById('wizardLoading');
             if (loader) loader.style.display = 'none';
 
+            this.syncToUrlAndStorage();
+
             window.scrollTo({ top: 0, behavior: 'smooth' });
             return true;
         },
@@ -285,6 +287,184 @@
                     data: data
                 }));
             } catch (e) { }
+        },
+
+        syncToUrlAndStorage() {
+            const SNAPSHOT_KEY = 'optivoya_planner_snapshot_v1';
+            const buildSnapshot = (limit) => ({
+                ts: Date.now(),
+                step: this.step,
+                criteria_completed: this.criteria_completed,
+                intake: this.intake,
+                destinations: limit ? (this.destinations || []).slice(0, limit) : (this.destinations || []),
+                selectedDest: this.selectedDest,
+                flights: limit ? (this.flights || []).slice(0, limit) : (this.flights || []),
+                selectedFlight: this.selectedFlight,
+                stays: limit ? (this.stays || []).slice(0, limit) : (this.stays || []),
+                selectedStay: this.selectedStay,
+                selectedActivities: this.selectedActivities || []
+            });
+
+            try {
+                sessionStorage.setItem(SNAPSHOT_KEY, JSON.stringify(buildSnapshot(0)));
+            } catch (e) {
+                try {
+                    sessionStorage.setItem(SNAPSHOT_KEY, JSON.stringify(buildSnapshot(25)));
+                } catch (e2) {
+                    console.warn('[PlannerState] Snapshot storage quota exceeded:', e2);
+                }
+            }
+
+            try {
+                const url = new URL(window.location.href);
+                const sp = url.searchParams;
+                sp.set('step', String(this.step ?? 0));
+
+                if (this.intake?.origin) sp.set('origin', this.intake.origin);
+                else sp.delete('origin');
+
+                if (this.intake?.date_mode) sp.set('mode', this.intake.date_mode);
+                else sp.delete('mode');
+
+                const outDate = this.intake?.date_mode === 'interval'
+                    ? this.intake?.out_from
+                    : (this.intake?.exact_out_date || this.intake?.out_from);
+                const inDate = this.intake?.date_mode === 'interval'
+                    ? this.intake?.in_to
+                    : (this.intake?.exact_in_date || this.intake?.in_to);
+
+                if (outDate) sp.set('out', outDate);
+                else sp.delete('out');
+
+                if (inDate) sp.set('in', inDate);
+                else sp.delete('in');
+
+                if (this.intake?.adults != null) sp.set('adults', String(this.intake.adults));
+                else sp.delete('adults');
+
+                const destName = this.selectedDest?.name || this.selectedDest?.city;
+                if (destName) sp.set('dest', destName);
+                else sp.delete('dest');
+
+                sp.set('direct', this.intake?.flight_direct_only ? '1' : '0');
+
+                const newUrl = `${url.pathname}${sp.toString() ? '?' + sp.toString() : ''}${url.hash || ''}`;
+                if (window.history && typeof window.history.replaceState === 'function') {
+                    window.history.replaceState(null, '', newUrl);
+                }
+            } catch (e) {
+                console.warn('[PlannerState] URL sync failed:', e);
+            }
+        },
+
+        restoreFromUrlAndStorage() {
+            try {
+                const urlParams = new URLSearchParams(window.location.search);
+                if (urlParams.has('load_trip')) {
+                    return false;
+                }
+
+                const SNAPSHOT_KEY = 'optivoya_planner_snapshot_v1';
+                const raw = sessionStorage.getItem(SNAPSHOT_KEY);
+                if (!raw) return false;
+
+                const snap = JSON.parse(raw);
+                const MAX_AGE_MS = 12 * 60 * 60 * 1000; // 12 hours
+                if (!snap || !snap.ts || (Date.now() - snap.ts > MAX_AGE_MS)) {
+                    sessionStorage.removeItem(SNAPSHOT_KEY);
+                    return false;
+                }
+
+                this.criteria_completed = Boolean(snap.criteria_completed);
+
+                if (snap.intake && typeof snap.intake === 'object') {
+                    const base = this.intake;
+                    this.intake = Object.assign({}, base, snap.intake);
+                    if (snap.intake.flight_weights) {
+                        this.intake.flight_weights = Object.assign({}, base.flight_weights, snap.intake.flight_weights);
+                    }
+                    if (snap.intake.ahp_weights) {
+                        this.intake.ahp_weights = Object.assign({}, base.ahp_weights, snap.intake.ahp_weights);
+                    }
+                    if (snap.intake.experience_preferences) {
+                        this.intake.experience_preferences = Object.assign({}, base.experience_preferences, snap.intake.experience_preferences);
+                    }
+                    if (snap.intake.logistics_preferences) {
+                        this.intake.logistics_preferences = Object.assign({}, base.logistics_preferences, snap.intake.logistics_preferences);
+                    }
+                    if (snap.intake.promethee_params) {
+                        this.intake.promethee_params = Object.assign({}, base.promethee_params, snap.intake.promethee_params);
+                    }
+                    if (snap.intake.stay_weights) {
+                        this.intake.stay_weights = Object.assign({}, base.stay_weights, snap.intake.stay_weights);
+                    }
+                }
+
+                this.destinations = Array.isArray(snap.destinations) ? snap.destinations : [];
+                this.selectedDest = snap.selectedDest || null;
+                this.flights = Array.isArray(snap.flights) ? snap.flights : [];
+                this.selectedFlight = snap.selectedFlight || null;
+                this.stays = Array.isArray(snap.stays) ? snap.stays : [];
+                this.selectedStay = snap.selectedStay || null;
+                this.selectedActivities = Array.isArray(snap.selectedActivities) ? snap.selectedActivities : [];
+
+                // Sync key DOM inputs
+                const setVal = (id, val) => {
+                    if (val === undefined || val === null) return;
+                    const el = document.getElementById(id);
+                    if (el) el.value = String(val);
+                };
+
+                setVal('origin', this.intake.origin);
+                setVal('adults_count', this.intake.adults);
+                setVal('children_count', this.intake.children);
+                const adultsDisp = document.getElementById('adults_display');
+                if (adultsDisp && this.intake.adults != null) adultsDisp.innerText = String(this.intake.adults);
+                const childrenDisp = document.getElementById('children_display');
+                if (childrenDisp && this.intake.children != null) childrenDisp.innerText = String(this.intake.children);
+
+                const directCb = document.getElementById('mod_direct_only');
+                if (directCb) directCb.checked = Boolean(this.intake.flight_direct_only);
+
+                setVal('mod_out_time_min', this.intake.out_time_min);
+                setVal('mod_out_time_max', this.intake.out_time_max);
+                setVal('mod_in_time_min', this.intake.in_time_min);
+                setVal('mod_in_time_max', this.intake.in_time_max);
+                setVal('mod_flight_out_time', this.intake.preferred_out_time || '');
+                setVal('mod_flight_in_time', this.intake.preferred_in_time || '');
+
+                if (this.intake.flight_weights) {
+                    setVal('mod_fw_price', this.intake.flight_weights.price);
+                    setVal('mod_fw_duration', this.intake.flight_weights.duration);
+                    setVal('mod_fw_stops', this.intake.flight_weights.stops);
+                    setVal('mod_fw_schedule', this.intake.flight_weights.schedule);
+                    setVal('mod_fw_stay', this.intake.flight_weights.stay);
+                }
+
+                window.PlannerIntake?.updateDecisionDNACard?.();
+                window.PlannerFlights?.updateFlightWeightLabels?.();
+
+                const urlStepRaw = urlParams.get('step');
+                const parsedUrlStep = urlStepRaw !== null ? parseInt(urlStepRaw, 10) : NaN;
+                const targetStep = !isNaN(parsedUrlStep) ? parsedUrlStep : (typeof snap.step === 'number' ? snap.step : 0);
+
+                let resolvedStep = Math.max(0, Math.min(5, targetStep));
+                if (!this.canAccessStep(resolvedStep)) {
+                    resolvedStep = 0;
+                    for (let s = 5; s >= 0; s--) {
+                        if (this.canAccessStep(s)) {
+                            resolvedStep = s;
+                            break;
+                        }
+                    }
+                }
+
+                this.setStep(resolvedStep, true);
+                return true;
+            } catch (e) {
+                console.warn('[PlannerState] Snapshot restore failed:', e);
+                return false;
+            }
         }
     };
 

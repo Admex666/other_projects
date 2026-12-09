@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import asyncio
 import logging
 import json
 import httpx
@@ -12,20 +13,166 @@ from app.services.events.base import BaseEventConnector
 logger = logging.getLogger(__name__)
 
 EVENTBRITE_CITY_SLUGS: Dict[str, str] = {
+    # Nyugat- és Dél-Európa
     "barcelona": "spain--barcelona",
+    "madrid": "spain--madrid",
     "valencia": "spain--valencia",
     "malaga": "spain--malaga",
     "málaga": "spain--malaga",
     "alicante": "spain--alicante",
     "seville": "spain--seville",
     "sevilla": "spain--seville",
+    "palma de mallorca": "spain--palma-de-mallorca",
+    "palma": "spain--palma-de-mallorca",
+    "tenerife": "spain--santa-cruz-de-tenerife",
     "lisbon": "portugal--lisbon",
     "lisszabon": "portugal--lisbon",
+    "porto": "portugal--porto",
+    "faro": "portugal--faro",
+    "funchal": "portugal--funchal",
+    "madeira": "portugal--funchal",
+    "madeira (funchal)": "portugal--funchal",
+    "rome": "italy--rome",
+    "róma": "italy--rome",
+    "milan": "italy--milan",
+    "milánó": "italy--milan",
+    "naples": "italy--naples",
+    "nápoly": "italy--naples",
+    "bologna": "italy--bologna",
+    "florence": "italy--florence",
+    "firenze": "italy--florence",
+    "venice": "italy--venice",
+    "velence": "italy--venice",
     "catania": "italy--catania",
+    "bari": "italy--bari",
+    "palermo": "italy--palermo",
+    "paris": "france--paris",
+    "párizs": "france--paris",
+    "nice": "france--nice",
+    "nizza": "france--nice",
+    "lyon": "france--lyon",
+    "marseille": "france--marseille",
+    "bordeaux": "france--bordeaux",
+    "london": "united-kingdom--london",
+    "edinburgh": "united-kingdom--edinburgh",
+    "manchester": "united-kingdom--manchester",
+    "birmingham": "united-kingdom--birmingham",
+    "dublin": "ireland--dublin",
+    "cork": "ireland--cork",
+    "amsterdam": "netherlands--amsterdam",
+    "amszterdam": "netherlands--amsterdam",
+    "eindhoven": "netherlands--eindhoven",
+    "brussels": "belgium--brussels",
+    "brüsszel": "belgium--brussels",
+    "luxembourg": "luxembourg--luxembourg",
+    "luxemburg": "luxembourg--luxembourg",
+    "berlin": "germany--berlin",
+    "munich": "germany--munich",
+    "münchen": "germany--munich",
+    "frankfurt": "germany--frankfurt",
+    "hamburg": "germany--hamburg",
+    "cologne": "germany--cologne",
+    "köln": "germany--cologne",
+    "vienna": "austria--vienna",
+    "bécs": "austria--vienna",
+    "salzburg": "austria--salzburg",
+    "innsbruck": "austria--innsbruck",
+    "zurich": "switzerland--zurich",
+    "zürich": "switzerland--zurich",
+    "geneva": "switzerland--geneva",
+    "genf": "switzerland--geneva",
+    "basel": "switzerland--basel",
+    "bázel": "switzerland--basel",
+    # Közép- és Kelet-Európa, Balkán, Baltikum
+    "budapest": "hungary--budapest",
+    "prague": "czech-republic--prague",
+    "prága": "czech-republic--prague",
+    "warsaw": "poland--warsaw",
+    "varsó": "poland--warsaw",
+    "krakow": "poland--krakow",
+    "krakkó": "poland--krakow",
+    "cracow": "poland--krakow",
+    "gdansk": "poland--gdansk",
+    "gdańsk": "poland--gdansk",
+    "wroclaw": "poland--wroclaw",
+    "wrocław": "poland--wroclaw",
+    "bratislava": "slovakia--bratislava",
+    "pozsony": "slovakia--bratislava",
+    "tallinn": "estonia--tallinn",
+    "riga": "latvia--riga",
+    "vilnius": "lithuania--vilnius",
+    "ljubljana": "slovenia--ljubljana",
+    "zagreb": "croatia--zagreb",
+    "zágráb": "croatia--zagreb",
+    "split": "croatia--split",
+    "dubrovnik": "croatia--dubrovnik",
+    "zadar": "croatia--zadar",
+    "zára": "croatia--zadar",
+    "zára (zadar)": "croatia--zadar",
+    "belgrade": "serbia--belgrade",
+    "belgrád": "serbia--belgrade",
+    "sarajevo": "bosnia-and-herzegovina--sarajevo",
+    "szarajevó": "bosnia-and-herzegovina--sarajevo",
+    "podgorica": "montenegro--podgorica",
+    "tirana": "albania--tirana",
+    "skopje": "north-macedonia--skopje",
+    "szkopje": "north-macedonia--skopje",
+    "sofia": "bulgaria--sofia",
+    "szófia": "bulgaria--sofia",
+    "varna": "bulgaria--varna",
+    "várna": "bulgaria--varna",
+    "burgas": "bulgaria--burgas",
+    "burgasz": "bulgaria--burgas",
+    "bucharest": "romania--bucharest",
+    "bukarest": "romania--bucharest",
+    "cluj-napoca": "romania--cluj-napoca",
+    "cluj napoca": "romania--cluj-napoca",
+    "kolozsvár": "romania--cluj-napoca",
+    "timisoara": "romania--timisoara",
+    "timișoara": "romania--timisoara",
+    "temesvár": "romania--timisoara",
+    "chisinau": "moldova--chisinau",
+    "chișinău": "moldova--chisinau",
+    # Észak-Európa
+    "copenhagen": "denmark--copenhagen",
+    "koppenhága": "denmark--copenhagen",
+    "billund": "denmark--billund",
+    "stockholm": "sweden--stockholm",
+    "gothenburg": "sweden--gothenburg",
+    "göteborg": "sweden--gothenburg",
+    "oslo": "norway--oslo",
+    "bergen": "norway--bergen",
+    "helsinki": "finland--helsinki",
+    "reykjavik": "iceland--reykjavik",
+    "reykjavík": "iceland--reykjavik",
+    # Mediterrán szigetek, Görögország, Törökország
+    "athens": "greece--athens",
+    "athén": "greece--athens",
+    "thessaloniki": "greece--thessaloniki",
+    "thesszaloniki": "greece--thessaloniki",
+    "santorini": "greece--santorini",
+    "szantorini": "greece--santorini",
+    "heraklion": "greece--heraklion",
+    "kréta": "greece--heraklion",
+    "kréta (heraklion)": "greece--heraklion",
+    "crete": "greece--heraklion",
     "valletta": "malta--valletta",
     "malta": "malta--valletta",
     "paphos": "cyprus--paphos",
     "páfosz": "cyprus--paphos",
+    "larnaca": "cyprus--larnaca",
+    "istanbul": "turkey--istanbul",
+    "isztambul": "turkey--istanbul",
+    # Távoli célpontok
+    "dubai": "united-arab-emirates--dubai",
+    "dubaj": "united-arab-emirates--dubai",
+    "new york": "ny--new-york",
+    "tokyo": "japan--tokyo",
+    "tokió": "japan--tokyo",
+    "bangkok": "thailand--bangkok",
+    "bali": "indonesia--bali",
+    "denpasar": "indonesia--bali",
+    "sydney": "australia--sydney",
 }
 
 
@@ -53,25 +200,29 @@ class EventbriteConnector(BaseEventConnector):
             logger.info("Eventbrite: no slug for city '%s', skipping", city)
             return []
 
-        # Tervezett query utak: NYE keresés esetén new-years-eve--events, egyébként all-events és music
-        query_paths = []
-        if is_nye_only or (start_date.month == 12 and end_date.month == 1):
-            query_paths.append("new-years-eve--events")
-            query_paths.append("party--events")
+        # Tervezett query utak: NYE keresés esetén new-years-eve--events és party--events,
+        # decemberi-januári nem csak NYE keresésnél kiegészítve music--events-szel,
+        # egyéb időszakban all-events, music--events, arts--events (max 3 párhuzamos kérés)
+        query_paths: List[str] = []
+        if is_nye_only:
+            query_paths = ["new-years-eve--events", "party--events"]
+        elif start_date.month == 12 and end_date.month == 1:
+            query_paths = ["new-years-eve--events", "party--events", "music--events"]
         else:
-            query_paths.append("all-events")
-            query_paths.append("music--events")
+            query_paths = ["all-events", "music--events", "arts--events"]
 
         collected_events: Dict[str, EventItem] = {}
+        semaphore = asyncio.Semaphore(3)
 
-        async with httpx.AsyncClient(timeout=14.0, follow_redirects=True) as client:
-            for q_path in query_paths:
-                url = f"https://www.eventbrite.com/d/{slug}/{q_path}/"
+        async def _fetch_path(client: httpx.AsyncClient, q_path: str) -> List[EventItem]:
+            url = f"https://www.eventbrite.com/d/{slug}/{q_path}/"
+            path_events: List[EventItem] = []
+            async with semaphore:
                 try:
                     resp = await client.get(url, headers=self.headers)
                     if resp.status_code != 200:
                         logger.warning("Eventbrite returned status %s for url %s", resp.status_code, url)
-                        continue
+                        return path_events
 
                     soup = BeautifulSoup(resp.text, "html.parser")
                     scripts = soup.find_all("script", type="application/ld+json")
@@ -84,7 +235,6 @@ class EventbriteConnector(BaseEventConnector):
                         except Exception:
                             continue
 
-                        # ItemList keresése
                         items = []
                         if isinstance(data, dict) and data.get("@type") == "ItemList":
                             items = data.get("itemListElement", [])
@@ -123,7 +273,6 @@ class EventbriteConnector(BaseEventConnector):
                             if is_nye_only and not is_nye:
                                 continue
 
-                            # Venue adatok
                             loc = item_obj.get("location", {})
                             venue_name = loc.get("name") if isinstance(loc, dict) else f"Event Venue {city.title()}"
                             venue_addr = None
@@ -140,11 +289,9 @@ class EventbriteConnector(BaseEventConnector):
 
                             category = self.classify_category(title, None, default=EventCategory.PARTY_NIGHTLIFE if is_nye else EventCategory.CULTURE_ARTS)
                             tags = self.extract_tags(title, None)
-
-                            # Eventbrite egyedi azonosító kinyerése az URL végéből
                             ev_id = "ev_eb_" + source_url.rstrip("/").split("-")[-1]
 
-                            event_item = EventItem(
+                            path_events.append(EventItem(
                                 id=ev_id,
                                 title=title,
                                 description=f"Eventbrite listing in {city.title()}",
@@ -165,12 +312,17 @@ class EventbriteConnector(BaseEventConnector):
                                 confidence_score=0.85,
                                 status=EventStatus.CONFIRMED,
                                 is_nye_relevant=is_nye
-                            )
-
-                            if event_item.id not in collected_events:
-                                collected_events[event_item.id] = event_item
+                            ))
 
                 except Exception as e:
                     logger.error("Eventbrite scraper error for %s on %s: %s", city, q_path, e)
+            return path_events
+
+        async with httpx.AsyncClient(timeout=8.0, follow_redirects=True) as client:
+            results = await asyncio.gather(*[_fetch_path(client, qp) for qp in query_paths])
+            for ev_list in results:
+                for event_item in ev_list:
+                    if event_item.id not in collected_events:
+                        collected_events[event_item.id] = event_item
 
         return list(collected_events.values())

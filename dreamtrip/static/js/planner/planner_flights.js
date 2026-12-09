@@ -375,6 +375,7 @@
             state.selectedFlight = fl;
             state.stays = [];
             state.selectedStay = null;
+            state.syncToUrlAndStorage?.();
 
             const outDate = (fl.out_dep_time || fl.out_date || '').split('T')[0];
             const inDate = (fl.in_dep_time || fl.in_date || '').split('T')[0];

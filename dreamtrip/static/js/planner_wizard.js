@@ -219,10 +219,17 @@
         // 8. Initialize Stepper accessibility states
         state.updateStepperUI();
 
-        // 9. Auto-resume from TripCart
+        // 8b. Restore from URL + sessionStorage snapshot (if load_trip is not active)
+        const urlParams = new URLSearchParams(window.location.search);
+        const hasLoadTrip = urlParams.has('load_trip');
+        const restoredFromSnapshot = !hasLoadTrip && (window.PlannerState?.restoreFromUrlAndStorage?.() || false);
+
+        // 9. Auto-resume from TripCart (only if not already restored from snapshot or explicit resume/change/load_trip)
         setTimeout(() => {
             if (window.PlannerSummary) {
-                window.PlannerSummary.resumeSessionFromCart();
+                if (!restoredFromSnapshot || urlParams.get('resume') || urlParams.get('change') || hasLoadTrip) {
+                    window.PlannerSummary.resumeSessionFromCart();
+                }
             }
         }, 150);
     });

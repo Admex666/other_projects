@@ -345,6 +345,16 @@
                                     Élmény: ${Math.round(dest.subscores.experience * 100)}/100
                                 </span>
                                 ` : ''}
+                                ${(dest.winter_badge || m.winter_badge) ? (() => {
+                                    const wBadge = dest.winter_badge || m.winter_badge;
+                                    const wAppeal = dest.winter_appeal || m.winter_appeal;
+                                    const badgeStyle = wAppeal === 'high'
+                                        ? 'background: rgba(14, 165, 233, 0.12); color: #0284c7; border: 1px solid rgba(14, 165, 233, 0.3);'
+                                        : (wAppeal === 'low_seasonal'
+                                            ? 'background: rgba(245, 158, 11, 0.12); color: #b45309; border: 1px solid rgba(245, 158, 11, 0.3);'
+                                            : 'background: var(--bg-surface-subtle); color: var(--text-secondary); border: 1px solid var(--border-subtle);');
+                                    return `<span style="${badgeStyle} padding: 5px 11px; border-radius: 999px; display: inline-flex; align-items: center; gap: 5px; font-size: 11.5px; font-weight: 700;" title="Szezonális téli értékelés">${wBadge}</span>`;
+                                })() : ''}
                             </div>
 
                             <!-- EXPERIENCE HIGHLIGHTS & VIBE BLOCK -->
@@ -433,6 +443,7 @@
             state.selectedFlight = null;
             state.stays = [];
             state.selectedStay = null;
+            state.syncToUrlAndStorage?.();
 
             const cityClean = (dest.city || dest.name || '').toUpperCase().replace(/\s+/g, '_');
             const countryCode = (dest.country ? dest.country.slice(0, 2) : 'EU').toUpperCase();

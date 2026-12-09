@@ -122,7 +122,15 @@
             const sumActPrice = document.getElementById('sumActivitiesPrice');
 
             let totalActCostPerPerson = 0;
+            const eurRateAct = window.OPTIVOYA_EUR_RATE || 395;
             acts.forEach(a => {
+                if (a.is_live_event) {
+                    if (a.is_free) totalActCostPerPerson += 0;
+                    else if (a.price_eur !== null && a.price_eur !== undefined && !Number.isNaN(Number(a.price_eur))) {
+                        totalActCostPerPerson += Math.round(Number(a.price_eur) * eurRateAct);
+                    }
+                    return;
+                }
                 const pl = String(a.price_level || '1').toLowerCase();
                 if (pl === 'free' || pl === '0') totalActCostPerPerson += 0;
                 else if (pl === 'budget' || pl === '1') totalActCostPerPerson += 2500;

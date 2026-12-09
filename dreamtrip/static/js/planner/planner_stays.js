@@ -315,6 +315,7 @@
             if (ratingInput) state.intake.hotel_min_rating = parseFloat(ratingInput.value) || 0;
 
             state.selectedStay = null;
+            state.syncToUrlAndStorage?.();
 
             if (window.TripCart) {
                 const trip = window.TripCart.getTrip();

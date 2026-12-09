@@ -294,6 +294,16 @@
                         <div>
                             <h2 style="font-size: 22px; font-weight: 800; color: var(--text-main); margin-bottom: 2px;">${res.name}</h2>
                             <span style="font-size: 13px; color: var(--text-muted);">${res.country} (${res.region || 'Régió'})</span>
+                            ${(res.winter_badge || m.winter_badge) ? (() => {
+                                const wBadge = res.winter_badge || m.winter_badge;
+                                const wAppeal = res.winter_appeal || m.winter_appeal;
+                                const badgeStyle = wAppeal === 'high'
+                                    ? 'background: rgba(14, 165, 233, 0.12); color: #0284c7; border: 1px solid rgba(14, 165, 233, 0.3);'
+                                    : (wAppeal === 'low_seasonal'
+                                        ? 'background: rgba(245, 158, 11, 0.12); color: #b45309; border: 1px solid rgba(245, 158, 11, 0.3);'
+                                        : 'background: var(--bg-surface-subtle); color: var(--text-secondary); border: 1px solid var(--border-subtle);');
+                                return `<div style="margin-top: 6px;"><span style="${badgeStyle} padding: 3px 9px; border-radius: 999px; display: inline-flex; align-items: center; gap: 4px; font-size: 11px; font-weight: 700;">${wBadge}</span></div>`;
+                            })() : ''}
                         </div>
                         <div style="text-align: right;">
                             <span style="font-size: 24px; font-weight: 800; font-family: var(--font-mono); color: var(--primary); display: block;">${res.score}/100</span>

@@ -171,9 +171,113 @@ def evaluate_destination_candidate(
             "temp_min": temp_min,
             "temp_max": temp_max,
             "avg_temp": avg_temp,
+            "month": month,
             "safety_index": safety_index,
             "cost_breakdown": cost_breakdown
         }
+    }
+
+_EXP_ALIAS = {
+    "gastronomy": "food",
+    "food": "food",
+    "sightseeing": "culture",
+    "culture": "culture",
+    "relaxation": "romance",
+    "shopping": "locality",
+    "family": "locality",
+    "adventure": "adventure",
+    "nightlife": "nightlife",
+    "romance": "romance",
+    "beach": "beach",
+    "nature": "nature",
+    "authenticity": "authenticity",
+}
+
+_WINTER_BOOST_DIMS = {"culture", "food", "nightlife", "authenticity"}
+
+
+def _extract_numeric_dims(dims: Optional[Dict[str, Any]]) -> Dict[str, float]:
+    """Kinyeri a numerikus dimenzió-pontszámokat (0-100) az ExperienceVector dims szótárból."""
+    if not dims:
+        return {}
+    out: Dict[str, float] = {}
+    for k, v in dims.items():
+        if k == "tourist_intensity":
+            continue
+        out[k] = float(v.get("absolute", 50.0)) if isinstance(v, dict) else float(v)
+    return out
+
+
+def _compute_seasonal_winter_adjustment(
+    month: Optional[int],
+    temp_max: float,
+    dims: Optional[Dict[str, Any]],
+    event_count: int = 0,
+    user_exp_prefs: Optional[Dict[str, float]] = None,
+) -> Dict[str, Any]:
+    """
+    Szezonális téli vonzerő-korrekció (Winter Seasonal Attractiveness Scoring).
+    Ha téli hónap (11, 12, 1, 2, 3) és temp_max < 18.0°C:
+    - A 'beach' dimenziót 0.25x szorzóval csökkenti.
+    - A téliesebb dimenziókat (culture, food, nightlife, authenticity) 1.15x-re erősíti (max 100).
+    - Kiszámítja a winter_appeal ('high' | 'medium' | 'low_seasonal') és winter_badge mezőket.
+    """
+    raw_dims = _extract_numeric_dims(dims)
+    is_winter = (month in (11, 12, 1, 2, 3)) and (temp_max < 18.0)
+
+    if not is_winter:
+        return {
+            "is_winter": False,
+            "adjusted_dims": raw_dims,
+            "s_exp_winter": None,
+            "winter_appeal": None,
+            "winter_badge": None,
+        }
+
+    adjusted_dims: Dict[str, float] = {}
+    for k, val in raw_dims.items():
+        if k == "beach":
+            adjusted_dims[k] = val * 0.25
+        elif k in _WINTER_BOOST_DIMS:
+            adjusted_dims[k] = min(100.0, val * 1.15)
+        else:
+            adjusted_dims[k] = val
+
+    if user_exp_prefs and sum(user_exp_prefs.values()) > 0 and adjusted_dims:
+        total_pref = sum(user_exp_prefs.values()) or 1.0
+        weighted_fit = 0.0
+        for ukey, uweight in user_exp_prefs.items():
+            norm_w = float(uweight) / total_pref
+            dest_key = _EXP_ALIAS.get(ukey, ukey)
+            dim_score = adjusted_dims.get(dest_key, adjusted_dims.get(ukey, 40.0))
+            weighted_fit += norm_w * (dim_score / 100.0)
+        s_exp_winter = min(1.0, max(0.30, weighted_fit))
+    elif adjusted_dims:
+        scores_100 = sorted(adjusted_dims.values(), reverse=True)
+        top3_avg = sum(scores_100[:3]) / max(len(scores_100[:3]), 1)
+        s_exp_winter = min(1.0, max(0.30, top3_avg / 100.0))
+    else:
+        s_exp_winter = 0.65
+
+    beach_raw = raw_dims.get("beach", 0.0)
+    culture_raw = raw_dims.get("culture", 0.0)
+
+    if beach_raw >= 75.0 and culture_raw < 75.0 and temp_max < 18.0:
+        winter_appeal = "low_seasonal"
+        winter_badge = "🏖️ Nyári fókuszú úti cél (télen szűkebb)"
+    elif s_exp_winter >= 0.72 or event_count >= 3:
+        winter_appeal = "high"
+        winter_badge = "❄️ Erős téli kínálat"
+    else:
+        winter_appeal = "medium"
+        winter_badge = "🌤️ Mérsékelt téli kínálat"
+
+    return {
+        "is_winter": True,
+        "adjusted_dims": adjusted_dims,
+        "s_exp_winter": round(s_exp_winter, 3),
+        "winter_appeal": winter_appeal,
+        "winter_badge": winter_badge,
     }
 
 # ---------------------------------------------------------------------------
@@ -201,7 +305,8 @@ def calculate_destination_rankings(
     weights: Dict[str, float],
     target_temp: float = 24.0,
     adults: int = 2,
-    experience_preferences: Optional[Dict[str, float]] = None
+    experience_preferences: Optional[Dict[str, float]] = None,
+    month: Optional[int] = None,
 ) -> List[Dict[str, Any]]:
     """
     Kiszámítja a desztinációk rangsorát a 4-Pilléres Döntési Modell alapján.
@@ -288,67 +393,57 @@ def calculate_destination_rankings(
         if not exp_profile and "bari" in str(c.get("name", "")).lower():
             exp_profile = experience_cache.get_destination_profile("IT_BARI")
 
-        # --- Experience Fit: preferencia-illeszkedés ---
+        # --- Experience Fit: preferencia-illeszkedés + téli szezonális korrekció ---
         vibe_vector = None
         vibe_summary = ""
         top_dims = []
         hidden_gem = 0.0
         s_exp_raw = None
 
+        event_count = c.get("event_count", 0)
+        effective_month = month if month is not None else (m.get("month") or c.get("month"))
+        temp_max_val = float(m.get("temp_max", m.get("avg_temp", 24.0)))
+
         if exp_profile:
             vibe_vector = exp_profile.get("experience_vector", {})
 
-        if vibe_vector and vibe_vector.get("dimensions"):
-            dims = vibe_vector["dimensions"]
+        dims = vibe_vector.get("dimensions") if vibe_vector else None
+        winter_adj = _compute_seasonal_winter_adjustment(
+            month=effective_month,
+            temp_max=temp_max_val,
+            dims=dims,
+            event_count=event_count,
+            user_exp_prefs=experience_preferences,
+        )
+
+        if vibe_vector and dims:
             vibe_summary = vibe_vector.get("vibe_summary", "")
             top_dims = vibe_vector.get("top_dimensions", [])
             hidden_gem = vibe_vector.get("hidden_gem_score", 0.0)
+
+            dest_raw = winter_adj["adjusted_dims"] if winter_adj["is_winter"] else _extract_numeric_dims(dims)
 
             if experience_preferences and sum(experience_preferences.values()) > 0:
                 # Személyre szabott illeszkedés a felhasználó választott élményelemeivel (Súlyozott dimenzió-illeszkedés)
                 total_pref = sum(experience_preferences.values()) or 1.0
                 user_norm = {k: float(v) / total_pref for k, v in experience_preferences.items()}
 
-                _ALIAS = {
-                    "gastronomy": "food",
-                    "food": "food",
-                    "sightseeing": "culture",
-                    "culture": "culture",
-                    "relaxation": "romance",
-                    "shopping": "locality",
-                    "family": "locality",
-                    "adventure": "adventure",
-                    "nightlife": "nightlife",
-                    "romance": "romance",
-                    "beach": "beach",
-                    "nature": "nature",
-                    "authenticity": "authenticity",
-                }
-                dest_raw = {}
-                excl = {"tourist_intensity"}
-                for dim_key, dim_val in dims.items():
-                    if dim_key not in excl:
-                        dest_raw[dim_key] = dim_val.get("absolute", 50.0) if isinstance(dim_val, dict) else float(dim_val)
-
-                # Dimenzió-súlyozott illeszkedési átlag (0.0 - 1.0)
                 weighted_fit = 0.0
                 for ukey, uweight in user_norm.items():
-                    dest_key = _ALIAS.get(ukey, ukey)
+                    dest_key = _EXP_ALIAS.get(ukey, ukey)
                     dim_score = dest_raw.get(dest_key, dest_raw.get(ukey, 40.0))
                     weighted_fit += uweight * (dim_score / 100.0)
 
                 s_exp_raw = min(1.0, max(0.30, weighted_fit))
             else:
-                excl = {"tourist_intensity"}
-                scores_100 = sorted(
-                    [v["absolute"] if isinstance(v, dict) else float(v)
-                     for k, v in dims.items() if k not in excl],
-                    reverse=True
-                )
+                scores_100 = sorted(dest_raw.values(), reverse=True)
                 top3_avg = sum(scores_100[:3]) / max(len(scores_100[:3]), 1)
                 total_ent = exp_profile.get("total_experiences") or exp_profile.get("summary", {}).get("total_entities", 25)
                 ent_bonus = min(1.0, total_ent / 45.0)
                 s_exp_raw = min(1.0, max(0.40, (top3_avg / 100.0) * 0.80 + ent_bonus * 0.20))
+
+            if winter_adj["is_winter"] and winter_adj["winter_appeal"] == "low_seasonal":
+                s_exp_raw = min(s_exp_raw, 0.65)
 
         elif exp_profile:
             total_ent = exp_profile.get("total_experiences") or exp_profile.get("summary", {}).get("total_entities", 20)
@@ -357,7 +452,6 @@ def calculate_destination_rankings(
             s_exp_raw = 0.70
 
         # Live Event Intelligence integration (diversity, presence & NYE vibrancy)
-        event_count = c.get("event_count", 0)
         event_categories = c.get("event_categories", [])
         top_events = c.get("top_events", [])
         is_event_enriched = c.get("is_event_enriched", False)
@@ -406,6 +500,15 @@ def calculate_destination_rankings(
 
         # Objektív indoklások generálása
         reasons_pos = []
+        reasons_neg = []
+        winter_badge = winter_adj["winter_badge"]
+        winter_appeal = winter_adj["winter_appeal"]
+
+        if winter_appeal == "high":
+            reasons_pos.append("❄️ Erős téli kulturális és programkínálat")
+        elif winter_appeal == "low_seasonal":
+            reasons_neg.append("🏖️ Nyári fókuszú úti cél (télen hűvösebb és szűkebb tengerparti kínálat)")
+
         if event_count > 0:
             nye_count = sum(1 for e in top_events if e.get("is_nye_relevant"))
             if nye_count > 0:
@@ -435,10 +538,15 @@ def calculate_destination_rankings(
         tradeoff = None
         if w_cost > 0 and s_cost <= 0.30:
             tradeoff = f"💰 Magasabb összköltség (~{total_cost_str} Ft)"
+            reasons_neg.append(tradeoff)
         elif w_safety > 0 and s_safety <= 0.45:
             tradeoff = f"⚠️ Átlagos közbiztonsági szint ({int(safety_idx_val)}/100)"
+            reasons_neg.append(tradeoff)
         elif w_weather > 0 and s_weather <= 0.40:
             tradeoff = f"🌡️ Érezhető hőmérséklet-eltérés (Nappal: {temp_max_val}°C)"
+            reasons_neg.append(tradeoff)
+        elif reasons_neg:
+            tradeoff = reasons_neg[0]
 
         try:
             print(f"{c['name']:<18} | {total_trip_val:>15,.0f} | {temp_max_val:>10.1f} | {safety_idx_val:>4.0f} | {s_exp*100:>5.0f}p | {final_score:>6.1f}p")
@@ -453,6 +561,8 @@ def calculate_destination_rankings(
             "region": c.get("region", "Europe"),
             "image": c.get("image", ""),
             "score": final_score,
+            "winter_badge": winter_badge,
+            "winter_appeal": winter_appeal,
             "event_count": event_count,
             "top_events": top_events,
             "event_categories": event_categories,
@@ -494,6 +604,8 @@ def calculate_destination_rankings(
                 "safety_raw": safety_idx_val,
                 "numbeo_breakdown": m.get("cost_breakdown", {}),
                 "adults": adults,
+                "winter_badge": winter_badge,
+                "winter_appeal": winter_appeal,
                 "event_count": event_count,
                 "event_categories": event_categories,
                 "is_event_enriched": is_event_enriched,
@@ -505,6 +617,8 @@ def calculate_destination_rankings(
                 "program_cost_badge": event_pricing.get("price_badge", "N/A"),
             },
             "experience_profile": exp_profile,
+            "reasons_pos": reasons_pos,
+            "reasons_neg": reasons_neg,
             "highlights": reasons_pos[:3],
             "tradeoff": tradeoff,
             "explanation": " • ".join(reasons_pos[:3]) + (f" | Kompromisszum: {tradeoff}" if tradeoff else "")

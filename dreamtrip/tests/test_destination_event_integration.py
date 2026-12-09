@@ -457,3 +457,66 @@ def test_destination_results_template_rendering():
     assert "Razzmatazz NYE 2026" in body
     assert "https://ra.co/events/12345" in body
     assert "[Valós ár]" in body or "Valós ár" in body
+
+
+def test_destination_activities_endpoint_includes_live_events(monkeypatch, sample_events):
+    """GET /api/destinations/{id}/activities visszaadja a live_events mezőt is."""
+    from fastapi.testclient import TestClient
+    from app.main import app
+
+    bcn_events = [ev for ev in sample_events if ev.city == "Barcelona"]
+
+    async def mock_search_events(self, query: EventQuery) -> EventSearchResult:
+        return EventSearchResult(
+            city=query.city,
+            query_start_date=query.start_date,
+            query_end_date=query.end_date,
+            total_events=len(bcn_events),
+            categories={
+                "party_nightlife": CategoryEventSummary(
+                    category=EventCategory.PARTY_NIGHTLIFE,
+                    count=1,
+                    events=[bcn_events[0]],
+                ),
+                "gastronomy": CategoryEventSummary(
+                    category=EventCategory.GASTRONOMY,
+                    count=1,
+                    events=[bcn_events[1]],
+                ),
+                "music": CategoryEventSummary(
+                    category=EventCategory.MUSIC,
+                    count=1,
+                    events=[bcn_events[2]],
+                ),
+            },
+            sources_used=["eventbrite", "local_agenda", "ticketmaster"],
+        )
+
+    monkeypatch.setattr(EventIntelligenceService, "search_events", mock_search_events)
+
+    client = TestClient(app)
+    resp = client.get(
+        "/api/destinations/barcelona_es/activities",
+        params={
+            "city": "Barcelona",
+            "start_date": "2026-12-28",
+            "end_date": "2027-01-03",
+        },
+    )
+    assert resp.status_code == 200
+    payload = resp.json()
+    assert "live_events" in payload
+    assert payload["live_events_count"] == 3
+    assert len(payload["live_events"]) == 3
+
+    first_ev = payload["live_events"][0]
+    assert first_ev["is_live_event"] is True
+    assert first_ev["source_url"].startswith("https://")
+    assert first_ev["entity_id"] in {"ev_bcn_1", "ev_bcn_2", "ev_bcn_3"}
+
+    nye_ev = next(e for e in payload["live_events"] if e["entity_id"] == "ev_bcn_1")
+    assert nye_ev["category"] == "nightlife"
+    assert nye_ev["price_eur"] == 45.0
+    assert nye_ev["is_nye_relevant"] is True
+    assert nye_ev["venue_name"] == "Poble Espanyol"
+
