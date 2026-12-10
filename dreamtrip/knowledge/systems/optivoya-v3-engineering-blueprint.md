@@ -36,7 +36,7 @@ Ez a dokumentum az Optivoya új generációs, **ajtótól-ajtóig (felszállást
 A rendszert **5 független, egyirányú adatfolyamot alkotó Domain Modul** alkotja a `Shared Intelligence Layer` (`app/services/`) részeként:
 
 1. **Preference Domain (`PreferenceProfile`)**: Szabad súlyok ($s_i \ge 0 \to 100\%$), aszimmetrikus klímakomfort, lépcsős átszállás-küszöb, WTP küszöb-kalibráció (`WTP_óra`, `WTP_km`), és hard constraintek.
-2. **Supply / Connector Domain (`SupplyAdapters`)**: Külső források (`Kiwi curl_cffi`, `Cozycozy`, `Open-Meteo`, `Numbeo`, `Eventbrite`, `Resident Advisor`, `GetYourGuide 24h cache`, `Airports/OSM`) egységes adapterek mögött, `ADR-004` őszinteségi szabállyal.
+2. **Supply / Connector Domain (`SupplyAdapters`)**: Külső források (`Kiwi curl_cffi`, `Cozycozy`, `Open-Meteo`, `Numbeo`, `Eventbrite`, `Resident Advisor`, `GetYourGuide 24h cache`, `GoogleMapsConnector 2-tier Playwright + 7d cache`, `Airports/OSM`) egységes adapterek mögött, `ADR-004` őszinteségi szabállyal. A `GoogleMapsConnector` a `/api/destinations/{id}/activities` végponton (`include_google_maps=True` fallback ha `< 12` POI) és a `DeepPool DayPlanner`-ben is biztosítja a valós `category`, `address`, `hours_status` és opcionális Top-N heti `opening_hours` adatokat (`data/google_maps_poi_cache.json`, 7 napos TTL).
 3. **Scoring & Ranking Domain (`DecisionEngine` — Tiszta PROMETHEE II)**: Kétlépcsős előszűréssel (Two-Stage Pruning: először olcsó/gyors szűrés a Top 8–10 városra, majd mély szállás + élő esemény lekérdezés). A nyers fizikai értékek versenyeznek a normalizált súlyokkal, a WTP *kizárólag* a PROMETHEE `p` küszöböket kalibrálja (nincs kettős büntetés!).
 4. **Door-to-Door Logistics & DayPlanner (`LogisticsEngine`)**: Valós reptér-koordinátás transzfer (időpont-függő `Taxi` vs. `vonaljegy × 3` tömegközlekedés), opcionális poggyászkalkuláció (külön figyelve a kombinált légitársaságokra), zárolt szállás-éjszakák, és mély poolból (`Evergreen POI` + `Live Events`) felépített, napokra bontott ütemterv étkezésekkel.
 5. **Ledger & Dependency Cascade (`TripLedger`)**: Tételes, levezetett költségkönyvelés (`[Valós ár]` vs. `[Becsült]`) és automatikus kaszkád-érvénytelenítés (járatcsere $\implies$ transzfer + szállás éjszakák + napi terv automatikus újraszámolása).
@@ -217,7 +217,7 @@ Minden reptér (`WAW`, `WMI`, `BGY`, `MXP`, `PFO`, `BCN` stb.) valós `lat/lon` 
   - Reggeli: `0 Ft` ha `breakfast == true` a hotelben, különben `Numbeo.coffee * 2.5 * eur_huf_rate` (`[Becsült]`).
   - Ebéd slot: `Numbeo.meal_inexpensive * eur_huf_rate` (`[Becsült]`).
   - Vacsora slot: `Numbeo.meal_midrange * eur_huf_rate` (`[Becsült]`).
-- **POI Nyitvatartás (`ADR-004`):** Ha a POI rekordban van strukturált `opening_hours`, ellenőrizzük és `[Nyitva]` jelzést kap; ha hiányzik, tilos tippelni $\implies$ explicit **`[Ellenőrizetlen nyitvatartás]`** címke jelenik meg.
+- **POI Nyitvatartás (`ADR-004` + 2-Tier `GoogleMapsConnector`):** A `GoogleMapsConnector` kétlépcsős Playwright kinyeréssel dolgozik (Tier 1: feed-szintű `category`, `address`, `hours_status` pl. `Open · Closes 8 pm`; Tier 2: opcionális Top-N részletes kattintás a heti `opening_hours` táblázathoz; 7 napos memória + lemez cache `data/google_maps_poi_cache.json`). A `DeepPoolDayPlannerService` a `/api/destinations/{id}/activities` végponton keresztül érkező POI-knál explicit `[<hours_status>]` (ha van `hours_status`) vagy `[Nyitva / Ellenőrzött]` (ha van `opening_hours`) címkét ad; ha mindkettő hiányzik, tilos tippelni $\implies$ **`[Ellenőrizetlen nyitvatartás]`** címke jelenik meg.
 
 ---
 

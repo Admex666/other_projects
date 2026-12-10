@@ -72,13 +72,17 @@ def _add_minutes(t: time, minutes: int) -> str:
 
 def _resolve_opening_hours_status(poi: Dict[str, Any]) -> str:
     """ADR-004 Honesty: NEVER invent opening hours if structured data is missing."""
+    hours_status = str(poi.get("hours_status") or "").strip()
+    has_valid_hours_status = hours_status.startswith(("Open", "Closed"))
+
     opening_hours = poi.get("opening_hours")
-    if isinstance(opening_hours, dict) and (
-        opening_hours.get("periods") or opening_hours.get("weekday_text") or len(opening_hours) > 0
-    ):
-        return "verified"
-    if isinstance(opening_hours, str) and opening_hours.strip():
-        return "verified"
+    has_opening_hours = (
+        isinstance(opening_hours, dict)
+        and bool(opening_hours.get("periods") or opening_hours.get("weekday_text") or len(opening_hours) > 0)
+    ) or (isinstance(opening_hours, str) and bool(opening_hours.strip()))
+
+    if has_opening_hours or has_valid_hours_status:
+        return f"[{hours_status}]" if hours_status else "[Nyitva / Ellenőrzött]"
     return UNVERIFIED_HOURS_LABEL
 
 
@@ -582,7 +586,7 @@ class DeepPoolDayPlannerService:
         })
 
         # 4. Szállás ([Valós ár])
-        stay_total = round(float(accommodation.get("total_price_huf") or 0))
+        stay_total = round(float(accommodation.get("total_price_huf") or accommodation.get("price_total_huf") or accommodation.get("price_huf") or 0))
         ledger.append({
             "key": "accommodation",
             "category": "accommodation",

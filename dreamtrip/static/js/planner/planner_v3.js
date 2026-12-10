@@ -50,6 +50,7 @@
     selectedFlightIdx: 0,
     stays: [],
     selectedStayIdx: 0,
+    isLoadingStays: false,
     liveEvents: [],
     evergreenPois: [],
     selectedEventIds: new Set(),
@@ -272,6 +273,19 @@
     const el = $(id);
     if (el) el.classList.toggle("collapsed");
   };
+
+  function setAccordionOpen(bodyId, isOpen) {
+    const el = $(bodyId);
+    if (el) el.classList.toggle("collapsed", !isOpen);
+  }
+
+  function openAccordionAndScroll(bodyId) {
+    const el = $(bodyId);
+    if (!el) return;
+    setAccordionOpen(bodyId, true);
+    const card = el.closest(".accordion-card") || el;
+    card.scrollIntoView({ behavior: "smooth", block: "start" });
+  }
 
   /* ==================== NAVIGATION ==================== */
   window.goToStep = function (stepNum) {
@@ -529,6 +543,53 @@
     await loadStep3Data();
   };
 
+  /* ==================== BLOCKING OVERLAY HELPERS ==================== */
+  let blockingLoaderDepth = 0;
+  let blockingLoaderPct = 0;
+
+  function showBlockingLoader(title, subtitle, pct) {
+    const isFresh = blockingLoaderDepth === 0;
+    blockingLoaderDepth += 1;
+    if (isFresh) {
+      blockingLoaderPct = 0;
+      const titleEl = $("v3-block-title");
+      if (titleEl && title) titleEl.textContent = title;
+    }
+    updateBlockingLoader(pct, subtitle);
+    const overlay = $("v3-blocking-overlay");
+    if (overlay) overlay.classList.add("active");
+    document.body.classList.add("v3-scroll-lock");
+  }
+
+  function updateBlockingLoader(pct, subtitle) {
+    if (typeof pct === "number" && Number.isFinite(pct)) {
+      const clamped = Math.max(0, Math.min(100, Math.round(pct)));
+      blockingLoaderPct = Math.max(blockingLoaderPct, clamped);
+      const bar = $("v3-block-bar");
+      const pctEl = $("v3-block-pct");
+      if (bar) bar.style.width = `${blockingLoaderPct}%`;
+      if (pctEl) pctEl.textContent = `${blockingLoaderPct}%`;
+    }
+    if (subtitle) {
+      const subEl = $("v3-block-sub");
+      if (subEl) subEl.textContent = subtitle;
+    }
+  }
+
+  function hideBlockingLoader() {
+    blockingLoaderDepth = Math.max(0, blockingLoaderDepth - 1);
+    if (blockingLoaderDepth === 0) {
+      const overlay = $("v3-blocking-overlay");
+      if (overlay) overlay.classList.remove("active");
+      document.body.classList.remove("v3-scroll-lock");
+      blockingLoaderPct = 0;
+      const bar = $("v3-block-bar");
+      const pctEl = $("v3-block-pct");
+      if (bar) bar.style.width = "0%";
+      if (pctEl) pctEl.textContent = "0%";
+    }
+  }
+
   /* ==================== STEP 3: SUPPLY + DEPENDENCY CASCADE ==================== */
   async function loadStep3Data() {
     const city = state.selectedDest.city || state.selectedDest.name;
@@ -539,76 +600,85 @@
     $("stay-list").innerHTML = `<div class="pick-meta">Szállások keresése...</div>`;
     $("event-list").innerHTML = `<div class="pick-meta">Programok és élő események betöltése...</div>`;
 
-    // 1. Flights
+    showBlockingLoader("Csomag összeállítása...", "Járatok keresése...", 15);
     try {
-      const fRes = await fetch("/api/planner/search-flights", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          origin: state.origin,
-          destination: city,
-          date_mode: "interval",
-          out_from: state.outFrom,
-          out_to: state.outTo,
-          in_from: state.inFrom,
-          in_to: state.inTo,
-          min_stay: state.minStay,
-          max_stay: state.maxStay,
-          duration: Math.round((state.minStay + state.maxStay) / 2),
-          adults: state.adults,
-          direct_only: state.directOnly,
-          out_time_min: state.outTimeMin,
-          out_time_max: state.outTimeMax,
-          in_time_min: state.inTimeMin,
-          in_time_max: state.inTimeMax,
-          flight_weights: state.weightsNorm,
-          promethee_params: {
-            wtp_huf_per_hour_saved: state.wtpHour,
-            wtp_huf_per_km_center_night: state.wtpKm,
-          },
-          dummy_mode: state.dummyMode,
-        }),
-      });
-      const fData = await fRes.json();
-      state.flights = Array.isArray(fData.flights) ? fData.flights : [];
-    } catch (_) {
-      state.flights = [];
-    }
-    renderFlights();
+      // 1. Flights
+      try {
+        const fRes = await fetch("/api/planner/search-flights", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            origin: state.origin,
+            destination: city,
+            date_mode: "interval",
+            out_from: state.outFrom,
+            out_to: state.outTo,
+            in_from: state.inFrom,
+            in_to: state.inTo,
+            min_stay: state.minStay,
+            max_stay: state.maxStay,
+            duration: Math.round((state.minStay + state.maxStay) / 2),
+            adults: state.adults,
+            direct_only: state.directOnly,
+            out_time_min: state.outTimeMin,
+            out_time_max: state.outTimeMax,
+            in_time_min: state.inTimeMin,
+            in_time_max: state.inTimeMax,
+            flight_weights: state.weightsNorm,
+            promethee_params: {
+              wtp_huf_per_hour_saved: state.wtpHour,
+              wtp_huf_per_km_center_night: state.wtpKm,
+            },
+            dummy_mode: state.dummyMode,
+          }),
+        });
+        const fData = await fRes.json();
+        state.flights = Array.isArray(fData.flights) ? fData.flights : [];
+      } catch (_) {
+        state.flights = [];
+      }
+      renderFlights();
 
-    // 2. Activities (Live Events + Evergreen POIs)
-    try {
-      const aRes = await fetch(
-        `/api/destinations/${encodeURIComponent(destId)}/activities?city=${encodeURIComponent(city)}&start_date=${encodeURIComponent(state.outFrom)}&end_date=${encodeURIComponent(state.inTo)}&include_live_events=true`
-      );
-      const aData = await aRes.json();
-      state.liveEvents = Array.isArray(aData.live_events) ? aData.live_events : [];
-      state.evergreenPois = Array.isArray(aData.activities) ? aData.activities : [];
-      state.evergreenPois.slice(0, 3).forEach((p) => {
-        if (p.entity_id || p.id) state.selectedPoiIds.add(p.entity_id || p.id);
-      });
-    } catch (_) {
-      state.liveEvents = [];
-      state.evergreenPois = [];
-    }
-    renderEvents();
+      // 2. Activities (Live Events + Evergreen POIs)
+      updateBlockingLoader(40, "Programok & Google Maps POI betöltése...");
+      try {
+        const aRes = await fetch(
+          `/api/destinations/${encodeURIComponent(destId)}/activities?city=${encodeURIComponent(city)}&start_date=${encodeURIComponent(state.outFrom)}&end_date=${encodeURIComponent(state.inTo)}&include_live_events=true`
+        );
+        const aData = await aRes.json();
+        state.liveEvents = Array.isArray(aData.live_events) ? aData.live_events : [];
+        state.evergreenPois = Array.isArray(aData.activities) ? aData.activities : [];
+        state.evergreenPois.slice(0, 3).forEach((p) => {
+          if (p.entity_id || p.id) state.selectedPoiIds.add(p.entity_id || p.id);
+        });
+      } catch (_) {
+        state.liveEvents = [];
+        state.evergreenPois = [];
+      }
+      renderEvents();
 
-    // 3. Stays + Build Door-to-Door (Dependency Cascade)
-    await refreshStaysAndCascade();
+      // 3. Stays + Build Door-to-Door (Dependency Cascade)
+      updateBlockingLoader(65, "Szállások keresése...");
+      await refreshStaysAndCascade();
+      updateBlockingLoader(100, "Ajánlat elkészült!");
+    } finally {
+      hideBlockingLoader();
+    }
   }
 
   function getFlightStayDates() {
     const fl = state.flights[state.selectedFlightIdx];
-    const outLeg = fl ? fl.outbound || fl.out_leg || fl : {};
-    const inLeg = fl ? fl.inbound || fl.in_leg || {} : {};
-    const checkin = (outLeg.dep_date || outLeg.departure_date || state.outFrom).slice(0, 10);
-    const checkout = (inLeg.dep_date || inLeg.departure_date || state.inTo).slice(0, 10);
-    let nights = Number(fl?.stay_nights || fl?.nights || 0);
-    if (!nights && checkin && checkout) {
+    const { outLeg, inLeg } = normalizeFlightLegs(fl);
+    const checkin = (outLeg.dep_time || state.outFrom || "").slice(0, 10);
+    const checkout = (inLeg.dep_time || state.inTo || "").slice(0, 10);
+    let nights = state.minStay;
+    if (checkin && checkout) {
       const diff = Math.round((new Date(checkout) - new Date(checkin)) / 86400000);
-      nights = Math.max(1, diff || state.minStay);
+      if (Number.isFinite(diff)) {
+        nights = Math.max(1, diff);
+      }
     }
-    return { checkin, checkout, nights: nights || state.minStay };
+    return { checkin, checkout, nights };
   }
 
   async function refreshStaysAndCascade() {
@@ -617,42 +687,98 @@
     const { checkin, checkout, nights } = getFlightStayDates();
     $("stay-nights-pill").textContent = `${nights} éjszaka (${checkin} – ${checkout})`;
 
-    try {
-      const sRes = await fetch("/api/planner/search-stays", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          city,
-          country,
-          checkin,
-          checkout,
-          stay_nights: nights,
-          adults: state.adults,
-          price_max: state.maxBudgetPerPerson,
-          dummy_mode: state.dummyMode,
-        }),
-      });
-      const sData = await sRes.json();
-      state.stays = Array.isArray(sData.stays) ? sData.stays : [];
-      state.selectedStayIdx = 0;
-    } catch (_) {
-      state.stays = [];
+    const stayListEl = $("stay-list");
+    state.isLoadingStays = true;
+    if (stayListEl) {
+      stayListEl.style.pointerEvents = "none";
+      stayListEl.style.opacity = "0.6";
+      stayListEl.innerHTML = `<div class="pick-meta" style="padding:12px;">⏳ Szállások újraszámolása a választott járathoz (${nights} éjszaka)...</div>`;
     }
-    renderStays();
-    await rebuildDoorToDoor();
+
+    showBlockingLoader(
+      "Csomag frissítése...",
+      "Szállások újraszámolása a választott járat napjaira...",
+      20
+    );
+    try {
+      try {
+        const sRes = await fetch("/api/planner/search-stays", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            city,
+            country,
+            checkin,
+            checkout,
+            stay_nights: nights,
+            adults: state.adults,
+            price_max: state.maxBudgetPerPerson,
+            dummy_mode: state.dummyMode,
+          }),
+        });
+        const sData = await sRes.json();
+        state.stays = Array.isArray(sData.stays) ? sData.stays : [];
+        state.selectedStayIdx = 0;
+      } catch (_) {
+        state.stays = [];
+      } finally {
+        state.isLoadingStays = false;
+        if (stayListEl) {
+          stayListEl.style.pointerEvents = "auto";
+          stayListEl.style.opacity = "1";
+        }
+      }
+      renderStays();
+      updateBlockingLoader(70, "Reptéri transzfer, Napi Útiterv & TripLedger frissítése...");
+      await rebuildDoorToDoor();
+      updateBlockingLoader(100, "Frissítés kész!");
+    } finally {
+      hideBlockingLoader();
+    }
   }
 
   window.selectFlight = async function (idx) {
     state.selectedFlightIdx = idx;
     renderFlights();
+    const fl = state.flights[idx];
+    const { outLeg, airlineDisplay, priceHuf } = normalizeFlightLegs(fl);
+    const ppHuf = Math.round(priceHuf / Math.max(1, state.adults));
+    setAccordionOpen("acc-flights", false);
+    $("flight-summary-pill").textContent = `✓ ${airlineDisplay} · ${outLeg.dep_airport}→${outLeg.arr_airport} · ${formatHuf(ppHuf)}/fő`;
     showToast("Járat kiválasztva — szállás, transzfer és útiterv frissítése...");
-    await refreshStaysAndCascade();
+    showBlockingLoader(
+      "Járat kiválasztva — újraszámolás...",
+      "Szállások újraszámolása a választott járat napjaira...",
+      20
+    );
+    try {
+      await refreshStaysAndCascade();
+      openAccordionAndScroll("acc-stays");
+    } finally {
+      hideBlockingLoader();
+    }
   };
 
   window.selectStay = async function (idx) {
+    if (state.isLoadingStays) return;
     state.selectedStayIdx = idx;
     renderStays();
-    await rebuildDoorToDoor();
+    const stay = state.stays[idx];
+    const nights = stay?.stay_nights || getFlightStayDates().nights;
+    const total = Number(stay?.price_total_huf || stay?.total_price_huf || stay?.price_huf || 0);
+    setAccordionOpen("acc-stays", false);
+    $("stay-nights-pill").textContent = `✓ ${stay?.name || "Szállás"} (${nights} éj) · ${formatHuf(total)}`;
+    showBlockingLoader(
+      "Szállás frissítése...",
+      "Transzfer, napi útiterv és TripLedger újraszámolása...",
+      45
+    );
+    try {
+      await rebuildDoorToDoor();
+      openAccordionAndScroll("acc-events");
+    } finally {
+      hideBlockingLoader();
+    }
   };
 
   window.toggleActivityItem = async function (kind, id) {
@@ -660,7 +786,16 @@
     if (set.has(id)) set.delete(id);
     else set.add(id);
     renderEvents();
-    await rebuildDoorToDoor();
+    showBlockingLoader(
+      "Programok frissítése...",
+      "Napi útiterv, AI tippek és TripLedger újraszámolása...",
+      45
+    );
+    try {
+      await rebuildDoorToDoor();
+    } finally {
+      hideBlockingLoader();
+    }
   };
 
   function normalizeFlightLegs(f) {
@@ -685,6 +820,7 @@
       arr_airport: rawOut.arr_airport || f.out_arr_airport || "Cél",
       dep_time: rawOut.dep_time || f.out_dep_time || "",
       arr_time: rawOut.arr_time || f.out_arr_time || "",
+      duration_min: rawOut.duration_min ?? rawOut.duration_minutes ?? f.out_duration_min ?? null,
       airline: outAirline,
       stops: rawOut.stops ?? f.out_stops ?? 0,
       price_huf: Number(f.total_price_huf || f.price_huf || rawOut.price_huf || 0),
@@ -694,6 +830,7 @@
       arr_airport: rawIn.arr_airport || f.in_arr_airport || outLeg.dep_airport,
       dep_time: rawIn.dep_time || f.in_dep_time || "",
       arr_time: rawIn.arr_time || f.in_arr_time || "",
+      duration_min: rawIn.duration_min ?? rawIn.duration_minutes ?? f.in_duration_min ?? null,
       airline: inAirline,
       stops: rawIn.stops ?? f.in_stops ?? 0,
     };
@@ -722,6 +859,11 @@
     const selPois = state.evergreenPois.filter((p) => state.selectedPoiIds.has(p.entity_id || p.id));
 
     $("ledger-status-pill").textContent = "Számítás...";
+    showBlockingLoader(
+      "Útiterv újraszámolása...",
+      "Transzferek, napi útiterv és költségek számítása...",
+      45
+    );
     try {
       const res = await fetch("/api/planner/build-door-to-door", {
         method: "POST",
@@ -747,6 +889,7 @@
           prefer_public_transit: state.preferPublicTransit,
         }),
       });
+      updateBlockingLoader(88, "Transzfer & AI Napi Útiterv véglegesítése...");
       const data = await res.json();
       if (data.status === "ok" && data.plan) {
         state.doorToDoorPlan = data.plan;
@@ -755,10 +898,56 @@
         renderLedger(data.plan.ledger, data.plan.summary);
         $("ledger-status-pill").textContent = data.is_fallback ? "Alap modell" : "Élő";
       }
+      updateBlockingLoader(100, "Kész!");
     } catch (err) {
       $("ledger-status-pill").textContent = "Hiba";
       showToast("Nem sikerült a Door-to-Door terv frissítése: " + err.message);
+    } finally {
+      hideBlockingLoader();
     }
+  }
+
+  function formatLegDuration(leg) {
+    let mins = Number(leg.duration_min || 0);
+    if (!mins && leg.dep_time && leg.arr_time) {
+      const diff = Math.round((new Date(leg.arr_time) - new Date(leg.dep_time)) / 60000);
+      if (Number.isFinite(diff) && diff > 0 && diff < 2880) mins = diff;
+    }
+    if (!mins) return "–";
+    const h = Math.floor(mins / 60);
+    const m = mins % 60;
+    return h > 0 ? `${h}ó ${m}p` : `${m}p`;
+  }
+
+  function renderFlightLegRow(tag, leg) {
+    const depTime = leg.dep_time ? String(leg.dep_time).slice(11, 16) : "--:--";
+    const depDate = leg.dep_time ? String(leg.dep_time).slice(0, 10) : "–";
+    const arrTime = leg.arr_time ? String(leg.arr_time).slice(11, 16) : "--:--";
+    const arrDate = leg.arr_time ? String(leg.arr_time).slice(0, 10) : "–";
+    const stops = Number(leg.stops || 0);
+    const stopsLabel = stops === 0 ? "Közvetlen" : `${stops} átszállás`;
+    const durLabel = formatLegDuration(leg);
+    return `
+      <div class="flight-leg-row">
+        <span class="flight-leg-tag">${escapeHtml(tag)}</span>
+        <div class="flight-leg-times">
+          <div class="flight-leg-point">
+            <span class="flight-leg-time">${escapeHtml(depTime)}</span>
+            <span class="flight-leg-airport">${escapeHtml(leg.dep_airport)}</span>
+            <span class="flight-leg-date">${escapeHtml(depDate)}</span>
+          </div>
+          <div class="flight-leg-line">
+            <span>${escapeHtml(durLabel)}</span>
+            <div class="flight-leg-line-bar"></div>
+            <span>${escapeHtml(stopsLabel)}</span>
+          </div>
+          <div class="flight-leg-point right">
+            <span class="flight-leg-time">${escapeHtml(arrTime)}</span>
+            <span class="flight-leg-airport">${escapeHtml(leg.arr_airport)}</span>
+            <span class="flight-leg-date">${escapeHtml(arrDate)}</span>
+          </div>
+        </div>
+      </div>`;
   }
 
   function renderFlights() {
@@ -768,23 +957,27 @@
       el.innerHTML = `<div class="pick-meta">Nem található járat a megadott feltételekkel (ADR-004: nincs kitalált járat).</div>`;
       return;
     }
-    const fmtShort = (dt) => (dt ? String(dt).replace("T", " ").slice(0, 16) : "–");
     el.innerHTML = state.flights
       .slice(0, 8)
       .map((f, idx) => {
-        const { outLeg, inLeg, airlineDisplay, priceHuf, stops } = normalizeFlightLegs(f);
+        const { outLeg, inLeg, airlineDisplay, priceHuf } = normalizeFlightLegs(f);
         const ppHuf = Math.round(priceHuf / Math.max(1, state.adults));
-        const stopsLabel = stops === 0 ? "Közvetlen" : `${stops} átszállás`;
         const pred = f.price_prediction;
         const predHtml = pred
-          ? ` · ${pred.recommendation === "BUY NOW" ? "🎯 Most vedd" : "⏳ Várj"} (${pred.price_drop_chance}% csökkenés <span class="badge-est">[Becsült]</span>)`
+          ? `<span class="accordion-pill">${pred.recommendation === "BUY NOW" ? "🎯 Most vedd" : "⏳ Várj"} · ${pred.price_drop_chance}% <span class="badge-est">[Becsült]</span></span>`
           : "";
         return `
         <div class="pick-card ${idx === state.selectedFlightIdx ? "selected" : ""}" onclick="selectFlight(${idx})">
           <div class="pick-main">
-            <div>
-              <div class="pick-route">${escapeHtml(airlineDisplay)} · ${escapeHtml(outLeg.dep_airport)} → ${escapeHtml(outLeg.arr_airport)}</div>
-              <div class="pick-meta">Oda: ${escapeHtml(fmtShort(outLeg.dep_time))} – ${escapeHtml(fmtShort(outLeg.arr_time).slice(11))} · Vissza: ${escapeHtml(fmtShort(inLeg.dep_time))} · ${stopsLabel}${predHtml}</div>
+            <div style="flex: 1 1 360px;">
+              <div class="pick-route" style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+                <span>✈️ ${escapeHtml(airlineDisplay)}</span>
+                ${predHtml}
+              </div>
+              <div class="flight-infocard-legs">
+                ${renderFlightLegRow("Odaút", outLeg)}
+                ${renderFlightLegRow("Visszaút", inLeg)}
+              </div>
             </div>
             <div class="pick-price">
               <div class="pick-price-pp">${formatHuf(ppHuf)} / fő <span class="badge-real">[Valós ár]</span></div>
@@ -836,22 +1029,26 @@
       el.innerHTML = `<div class="pick-meta">Nem található szállás a megadott időszakra.</div>`;
       return;
     }
+    const flightNights = getFlightStayDates().nights;
     el.innerHTML = state.stays
       .slice(0, 8)
       .map((s, idx) => {
         const total = Number(s.price_total_huf || s.total_price_huf || 0);
         const isEst = Boolean(s.is_market_benchmark);
         const badge = isEst ? `<span class="badge-est">[Becsült]</span>` : `<span class="badge-real">[Valós ár]</span>`;
+        const rating = s.rating ?? s.rating_score ?? s.review_score ?? "-";
+        const dist = s.distance_to_center_km ?? s.center_distance_km ?? s.distance_km ?? "-";
+        const nights = s.stay_nights || flightNights;
         return `
         <div class="pick-card ${idx === state.selectedStayIdx ? "selected" : ""}" onclick="selectStay(${idx})">
           <div class="pick-main">
             <div>
               <div class="pick-route">${escapeHtml(s.name || "Szállás")}</div>
-              <div class="pick-meta">⭐ ${s.rating || "-"} · ${s.distance_to_center_km ?? "-"} km a központtól ${s.breakfast ? "· Reggelivel" : ""}</div>
+              <div class="pick-meta">⭐ ${rating} · ${dist} km a központtól ${s.breakfast ? "· Reggelivel" : ""}</div>
             </div>
             <div class="pick-price">
               <div class="pick-price-pp">${formatHuf(total)} ${badge}</div>
-              <div class="pick-price-total">${s.stay_nights || state.minStay} éjszaka</div>
+              <div class="pick-price-total">${nights} éjszaka</div>
             </div>
           </div>
         </div>`;
@@ -878,14 +1075,22 @@
         const ohBadge = item.opening_hours
           ? `<span class="badge-real">[Nyitva]</span>`
           : `<span class="badge-warn">[Ellenőrizetlen nyitvatartás]</span>`;
-        const typeTag = kind === "live" ? `<span class="badge-est">Élő esemény</span>` : `<span class="badge-real">Látnivaló</span>`;
+        const isGemini = item.source === "gemini_search";
+        const typeTag = isGemini
+          ? `<span class="badge-real">🤖 Google Keresés (AI)</span>`
+          : kind === "live"
+          ? `<span class="badge-est">Élő esemény</span>`
+          : `<span class="badge-real">Látnivaló</span>`;
+        const sourceLink = item.source_url
+          ? ` <a href="${escapeHtml(item.source_url)}" target="_blank" rel="noopener noreferrer" onclick="event.stopPropagation();" style="color:var(--primary); font-weight:700; text-decoration:underline; margin-left:4px;">Forrás ↗</a>`
+          : "";
         return `
         <label class="pick-card ${checked ? "selected" : ""}" style="display:flex; justify-content:space-between; align-items:center; gap:12px;">
           <div style="display:flex; align-items:flex-start; gap:10px;">
             <input type="checkbox" ${checked ? "checked" : ""} onchange="toggleActivityItem('${kind}', '${escapeHtml(id)}')" />
             <div>
               <div class="pick-route">${escapeHtml(item.name || item.canonical_name)} ${typeTag}</div>
-              <div class="pick-meta">${escapeHtml(item.event_date || item.category || "")} ${ohBadge}</div>
+              <div class="pick-meta">${escapeHtml(item.event_date || item.category || "")} ${ohBadge}${sourceLink}</div>
             </div>
           </div>
           <div class="pick-price-total">${item.is_free ? "Ingyenes" : item.price_eur ? item.price_eur + " €" : ""}</div>
@@ -901,19 +1106,24 @@
       el.innerHTML = `<div class="pick-meta">Az útiterv a járat és szállás kiválasztása után jelenik meg.</div>`;
       return;
     }
-    el.innerHTML = days
-      .map((d) => {
-        const slotsHtml = (d.slots || [])
-          .map((sl) => {
-            const label = sl.badge || sl.price_label || sl.opening_hours_status || "";
-            const badgeCls =
-              label === "[Valós ár]" || label === "[Nyitva]" || label === "[Ingyenes]" || label === "[Szállásban]"
-                ? "badge-real"
-                : label === "[Ellenőrizetlen nyitvatartás]"
-                ? "badge-warn"
-                : "badge-est";
-            const tooltip = sl.formula_explanation ? `title="${escapeHtml(sl.formula_explanation)}"` : "";
-            return `
+    const aiOverview = state.doorToDoorPlan?.ai_overview_hu
+      ? `<div class="ai-overview-box"><strong>🤖 AI Túramenedzser javaslata:</strong> ${escapeHtml(state.doorToDoorPlan.ai_overview_hu)}</div>`
+      : "";
+    el.innerHTML =
+      aiOverview +
+      days
+        .map((d) => {
+          const slotsHtml = (d.slots || [])
+            .map((sl) => {
+              const label = sl.badge || sl.price_label || sl.opening_hours_status || "";
+              const badgeCls =
+                label === "[Valós ár]" || label === "[Nyitva]" || label === "[Ingyenes]" || label === "[Szállásban]"
+                  ? "badge-real"
+                  : label === "[Ellenőrizetlen nyitvatartás]"
+                  ? "badge-warn"
+                  : "badge-est";
+              const tooltip = sl.formula_explanation ? `title="${escapeHtml(sl.formula_explanation)}"` : "";
+              return `
             <div class="slot-row" ${tooltip}>
               <div style="display:flex; gap:10px;">
                 <span class="slot-time">${escapeHtml(sl.time || "")}</span>
@@ -921,16 +1131,18 @@
               </div>
               <strong>${sl.cost_huf ? formatHuf(sl.cost_huf) : ""}</strong>
             </div>`;
-          })
-          .join("");
-        const dayTitle = d.label ? `${d.day || d.day_number}. nap — ${d.label}` : `${d.day || d.day_number}. nap`;
-        return `
+            })
+            .join("");
+          const dayTitle = d.label ? `${d.day || d.day_number}. nap — ${d.label}` : `${d.day || d.day_number}. nap`;
+          const dayTipHtml = d.ai_tip_hu ? `<div class="day-tip-pill">💡 ${escapeHtml(d.ai_tip_hu)}</div>` : "";
+          return `
         <div class="day-card">
           <div class="day-title">${escapeHtml(dayTitle)}</div>
           ${slotsHtml}
+          ${dayTipHtml}
         </div>`;
-      })
-      .join("");
+        })
+        .join("");
   }
 
   function renderLedger(ledger, summary) {

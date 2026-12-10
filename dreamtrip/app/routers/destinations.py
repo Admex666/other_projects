@@ -3,6 +3,7 @@ Optivoya Router: Destination Matcher Module (Candidate Scoring, Climate, Safety 
 """
 from typing import List, Dict, Optional, Any
 from datetime import date
+import asyncio
 import logging
 from pydantic import BaseModel
 from fastapi import APIRouter, Request, BackgroundTasks, HTTPException
@@ -166,6 +167,7 @@ async def get_destination_activities(
     start_date: Optional[str] = None,
     end_date: Optional[str] = None,
     include_live_events: bool = True,
+    include_google_maps: bool = True,
 ):
     """Returns canonical experience entities and optional live date-specific events for destination."""
     from app.services.experience.cache import experience_cache
@@ -189,23 +191,70 @@ async def get_destination_activities(
     from app.services.experience.trip_generator import trip_generator
     recommended = trip_generator.generate_recommended_experiences(dest_key, persona=persona, limit=8)
 
+    city_name = _resolve_city_name(destination_id, city)
+    dest_country = ""
+    dest_lat = 0.0
+    dest_lon = 0.0
+    if city_name or destination_id:
+        try:
+            for d_item in load_all_destinations():
+                item_id = str(d_item.get("id") or "").upper()
+                item_city = str(d_item.get("city") or "").strip().lower()
+                if item_id == dest_key or (city_name and item_city == city_name.lower()):
+                    dest_country = str(d_item.get("country") or "")
+                    dest_lat = float(d_item.get("lat") or 0.0)
+                    dest_lon = float(d_item.get("lon") or 0.0)
+                    if not city_name:
+                        city_name = str(d_item.get("city") or "")
+                    break
+        except Exception:
+            pass
+
+    if include_google_maps and len(filtered) < 12 and city_name:
+        try:
+            from app.services.experience.connectors.google_maps_connector import GoogleMapsConnector
+
+            gmaps_connector = GoogleMapsConnector()
+            gmaps_items = await asyncio.wait_for(
+                asyncio.to_thread(
+                    gmaps_connector.fetch_activities_formatted,
+                    city_name,
+                    dest_country,
+                    dest_lat,
+                    dest_lon,
+                    12,
+                ),
+                timeout=20.0,
+            )
+            existing_names = {str(e.get("name") or "").strip().lower() for e in filtered}
+            for item in gmaps_items or []:
+                item_name = str(item.get("name") or "").strip().lower()
+                if not item_name or item_name in existing_names:
+                    continue
+                existing_names.add(item_name)
+                filtered.append(item)
+        except Exception as exc:
+            logger.warning("Google Maps fallback failed for %s (%s): %s", dest_key, city_name, exc)
+
     live_events: List[Dict[str, Any]] = []
     if include_live_events:
         parsed_start = _parse_iso_date(start_date)
         parsed_end = _parse_iso_date(end_date)
-        city_name = _resolve_city_name(destination_id, city)
         if parsed_start and parsed_end and city_name:
             try:
                 from app.models.event import EventQuery
                 from app.services.event_intelligence_service import EventIntelligenceService
 
                 event_service = EventIntelligenceService()
-                search_res = await event_service.search_events(
-                    EventQuery(
-                        city=city_name,
-                        start_date=parsed_start,
-                        end_date=parsed_end,
-                    )
+                search_res = await asyncio.wait_for(
+                    event_service.search_events(
+                        EventQuery(
+                            city=city_name,
+                            start_date=parsed_start,
+                            end_date=parsed_end,
+                        )
+                    ),
+                    timeout=8.0,
                 )
                 for cat_summary in (search_res.categories or {}).values():
                     for ev in cat_summary.events:
@@ -228,9 +277,49 @@ async def get_destination_activities(
                             "venue_name": ev.venue.name if ev.venue else None,
                             "description": ev.description,
                         })
-                live_events.sort(key=lambda item: (not item["is_nye_relevant"], item["event_date"]))
             except Exception as exc:
                 logger.warning("Live event fetch failed for %s (%s): %s", dest_key, city_name, exc)
+
+            # Grounded Gemini Search events (ADR-004 guarded, max 10s timeout)
+            try:
+                from app.services import gemini_curator_service
+
+                country_name = ""
+                try:
+                    for d_item in load_all_destinations():
+                        if (d_item.get("id") or "").upper() == dest_key or (d_item.get("city") or "").strip().lower() == city_name.lower():
+                            country_name = str(d_item.get("country") or "")
+                            break
+                except Exception:
+                    pass
+
+                gemini_events = await asyncio.wait_for(
+                    asyncio.to_thread(
+                        gemini_curator_service.discover_grounded_events,
+                        city_name,
+                        country_name,
+                        parsed_start.isoformat(),
+                        parsed_end.isoformat(),
+                    ),
+                    timeout=10.0,
+                )
+                existing_names = {str(e.get("name") or "").strip().lower() for e in live_events}
+                existing_urls = {str(e.get("source_url") or "").strip() for e in live_events if e.get("source_url")}
+                for g_ev in gemini_events or []:
+                    if category and g_ev.get("category") != category:
+                        continue
+                    g_name = str(g_ev.get("name") or "").strip().lower()
+                    g_url = str(g_ev.get("source_url") or "").strip()
+                    if g_name in existing_names or (g_url and g_url in existing_urls):
+                        continue
+                    existing_names.add(g_name)
+                    if g_url:
+                        existing_urls.add(g_url)
+                    live_events.append(g_ev)
+            except Exception as exc:
+                logger.warning("Gemini grounded event fetch failed for %s (%s): %s", dest_key, city_name, exc)
+
+            live_events.sort(key=lambda item: (not item["is_nye_relevant"], item["event_date"]))
 
     return {
         "destination_id": dest_key,

@@ -658,6 +658,7 @@
       border-radius: var(--radius);
       box-shadow: var(--shadow-sm);
       overflow: hidden;
+      scroll-margin-top: 90px;
     }
 
     .accordion-head {
@@ -710,6 +711,99 @@
     .pick-price { text-align: right; }
     .pick-price-pp { font-family: var(--font-mono); font-size: 16px; font-weight: 800; color: var(--text-main); }
     .pick-price-total { font-size: 12px; color: var(--text-muted); font-weight: 600; }
+
+    .flight-infocard-legs {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      margin-top: 8px;
+      flex: 1 1 360px;
+    }
+
+    .flight-leg-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 8px 10px;
+      background: var(--bg-surface-subtle);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-sm);
+    }
+
+    .flight-leg-tag {
+      font-size: 10px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--primary);
+      min-width: 52px;
+      flex-shrink: 0;
+    }
+
+    .flight-leg-times {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex: 1;
+      min-width: 0;
+    }
+
+    .flight-leg-point {
+      display: flex;
+      flex-direction: column;
+      line-height: 1.25;
+      min-width: 64px;
+    }
+
+    .flight-leg-point.right { text-align: right; }
+
+    .flight-leg-time {
+      font-family: var(--font-mono);
+      font-size: 14px;
+      font-weight: 800;
+      color: var(--text-main);
+    }
+
+    .flight-leg-airport {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--text-secondary);
+    }
+
+    .flight-leg-date {
+      font-size: 11px;
+      color: var(--text-muted);
+    }
+
+    .flight-leg-line {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 2px;
+      font-size: 11px;
+      color: var(--text-muted);
+      min-width: 72px;
+    }
+
+    .flight-leg-line-bar {
+      width: 100%;
+      height: 1.5px;
+      background: var(--border-subtle);
+      position: relative;
+    }
+
+    .flight-leg-line-bar::after {
+      content: "";
+      position: absolute;
+      right: 0;
+      top: -2px;
+      width: 5px;
+      height: 5px;
+      border-radius: 50%;
+      background: var(--primary);
+    }
 
     .badge-real {
       display: inline-block;
@@ -778,6 +872,28 @@
     .slot-row:last-child { border-bottom: none; }
     .slot-time { font-family: var(--font-mono); font-weight: 700; color: var(--text-muted); min-width: 52px; }
 
+    .ai-overview-box {
+      border: 1px solid var(--status-success);
+      border-left: 4px solid var(--status-success);
+      border-radius: var(--radius-sm);
+      padding: 12px 14px;
+      background: var(--status-success-bg);
+      font-size: 13px;
+      line-height: 1.5;
+      color: var(--text-main);
+    }
+
+    .day-tip-pill {
+      margin-top: 8px;
+      padding: 6px 10px;
+      border-radius: var(--radius-sm);
+      background: var(--bg-surface-subtle);
+      border: 1px solid var(--border-subtle);
+      font-size: 12px;
+      color: var(--text-muted);
+      line-height: 1.4;
+    }
+
     /* Sticky Ledger */
     .summary-card {
       position: sticky;
@@ -842,6 +958,77 @@
     }
 
     .toast.show { display: flex; animation: fadeIn 0.2s ease; }
+
+    /* Blocking Full-Screen Progress Overlay */
+    body.v3-scroll-lock { overflow: hidden !important; height: 100vh !important; }
+    .v3-blocking-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 9999;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      background: rgba(12, 16, 13, 0.65);
+      backdrop-filter: blur(6px);
+      -webkit-backdrop-filter: blur(6px);
+      pointer-events: all;
+      padding: 16px;
+    }
+    .v3-blocking-overlay.active { display: flex; }
+    .v3-blocking-card {
+      max-width: 440px;
+      width: 92%;
+      background: var(--bg-surface);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius);
+      padding: 24px 26px;
+      box-shadow: 0 24px 48px rgba(0, 0, 0, 0.28);
+      color: var(--text-main);
+    }
+    .v3-blocking-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 8px;
+    }
+    .v3-blocking-title {
+      font-size: 16px;
+      font-weight: 800;
+      color: var(--text-main);
+      margin: 0;
+    }
+    .v3-block-pct {
+      font-family: var(--font-mono);
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--primary);
+      background: rgba(16, 185, 129, 0.12);
+      border: 1px solid rgba(16, 185, 129, 0.28);
+      padding: 3px 9px;
+      border-radius: 999px;
+      flex-shrink: 0;
+    }
+    .v3-blocking-sub {
+      font-size: 13px;
+      color: var(--text-muted);
+      margin: 0 0 16px;
+      min-height: 20px;
+    }
+    .v3-progress-track {
+      width: 100%;
+      height: 10px;
+      border-radius: 999px;
+      background: var(--border-subtle);
+      overflow: hidden;
+    }
+    .v3-progress-fill {
+      height: 100%;
+      width: 0%;
+      border-radius: 999px;
+      background: linear-gradient(90deg, var(--primary), #34d399);
+      transition: width 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+    }
 
     @media (max-width: 1024px) {
       .basics-grid, .date-window-grid, .weights-grid, .adv-grid { grid-template-columns: repeat(2, 1fr); }
@@ -1255,6 +1442,19 @@
   </main>
 
   <div class="toast" id="toast"></div>
+
+  <div id="v3-blocking-overlay" class="v3-blocking-overlay" aria-modal="true" role="dialog" aria-labelledby="v3-block-title">
+    <div class="v3-blocking-card">
+      <div class="v3-blocking-top">
+        <h3 id="v3-block-title" class="v3-blocking-title">Ajánlat újraszámolása...</h3>
+        <span id="v3-block-pct" class="v3-block-pct">0%</span>
+      </div>
+      <p id="v3-block-sub" class="v3-blocking-sub">Adatok szinkronizálása...</p>
+      <div class="v3-progress-track">
+        <div id="v3-block-bar" class="v3-progress-fill"></div>
+      </div>
+    </div>
+  </div>
 
   <script>
     window.__PLANNER_V3_CTX__ = {

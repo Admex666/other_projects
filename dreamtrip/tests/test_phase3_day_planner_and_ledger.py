@@ -220,8 +220,8 @@ def test_adr004_unverified_opening_hours_honesty():
         if s["slot_type"] in ("poi_morning", "poi_afternoon")
     ]
     by_id = {s["poi_id"]: s for s in poi_slots}
-    assert by_id["poi_sagrada"]["opening_hours_status"] == "verified"
-    assert by_id["poi_guell"]["opening_hours_status"] == "verified"
+    assert by_id["poi_sagrada"]["opening_hours_status"] == "[Nyitva / Ellenőrzött]"
+    assert by_id["poi_guell"]["opening_hours_status"] == "[Nyitva / Ellenőrzött]"
     assert by_id["poi_gothic"]["opening_hours_status"] == UNVERIFIED_HOURS_LABEL
     assert by_id["poi_boqueria"]["opening_hours_status"] == UNVERIFIED_HOURS_LABEL
     assert by_id["poi_barceloneta"]["opening_hours_status"] == UNVERIFIED_HOURS_LABEL
@@ -263,3 +263,18 @@ def test_trip_ledger_real_vs_estimated_and_per_person_math():
     assert summary["estimated_total_huf"] == 34000 + 6120 + 109200
     assert summary["total_huf"] == summary["real_total_huf"] + summary["estimated_total_huf"]
     assert summary["per_person_huf"] == round(summary["total_huf"] / 2)
+
+
+def test_trip_ledger_accepts_price_total_huf_for_accommodation():
+    inputs = _sample_trip_inputs()
+    inputs["accommodation"] = {"name": "Test Stay", "price_total_huf": 190519, "nights": 6}
+    plan = DeepPoolDayPlannerService.build_door_to_door_plan(
+        **inputs,
+        adults=2,
+        eur_huf_rate=400.0,
+    )
+
+    by_key = {item["key"]: item for item in plan["ledger"]}
+    assert by_key["accommodation"]["amount_huf"] == 190519
+    assert by_key["accommodation"]["price_label"] == REAL_PRICE_LABEL
+    assert plan["summary"]["total_huf"] == sum(item["amount_huf"] for item in plan["ledger"])

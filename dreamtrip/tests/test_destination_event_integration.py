@@ -493,6 +493,10 @@ def test_destination_activities_endpoint_includes_live_events(monkeypatch, sampl
         )
 
     monkeypatch.setattr(EventIntelligenceService, "search_events", mock_search_events)
+    monkeypatch.setattr(
+        "app.services.gemini_curator_service.discover_grounded_events",
+        lambda *args, **kwargs: [],
+    )
 
     client = TestClient(app)
     resp = client.get(

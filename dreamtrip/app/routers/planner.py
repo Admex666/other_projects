@@ -1,3 +1,4 @@
+import asyncio
 import os
 import time
 from fastapi import APIRouter, Request, BackgroundTasks, HTTPException
@@ -1159,6 +1160,31 @@ async def api_planner_build_door_to_door(req: BuildDoorToDoorRequest):
                 "outbound_transfer": outbound_transfer,
                 "inbound_transfer": inbound_transfer,
             }
+        if isinstance(plan, dict) and plan.get("itinerary_days"):
+            try:
+                from app.services import gemini_curator_service
+
+                raw_tags = req.logistics_preferences.get("focus_tags") if isinstance(req.logistics_preferences, dict) else None
+                focus_tags = list(raw_tags) if isinstance(raw_tags, list) else None
+                narrative = await asyncio.wait_for(
+                    asyncio.to_thread(
+                        gemini_curator_service.curate_itinerary_narrative,
+                        city,
+                        country,
+                        plan["itinerary_days"],
+                        focus_tags,
+                    ),
+                    timeout=6.0,
+                )
+                if isinstance(narrative, dict):
+                    plan["ai_overview_hu"] = narrative.get("overview_hu", "")
+                    day_tips = narrative.get("day_tips") or {}
+                    for idx, day in enumerate(plan["itinerary_days"], start=1):
+                        if isinstance(day, dict):
+                            day_key = str(day.get("day_index") or day.get("day_number") or idx)
+                            day["ai_tip_hu"] = day_tips.get(day_key, "")
+            except Exception as exc:
+                print(f"[DOOR-TO-DOOR GEMINI WARN] {exc}")
         return JSONResponse({"status": "ok", "plan": plan})
     except ImportError:
         plan = _fallback_build_door_to_door_plan(req, rates, eur_rate)
