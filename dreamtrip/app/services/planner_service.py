@@ -167,49 +167,10 @@ def calculate_planner_destinations_sync(
         actual_min_stay = min_stay or max(1, duration_days - 2)
         actual_max_stay = max_stay or (duration_days + 2)
 
-    # 1.5. KIWI ÉLŐ SZABADKERESÉS (Anywhere Discovery Mode)
-    # Lekérjük a Kiwi élő járathálózatából a legolcsóbb valós célvárosokat
-    discovered_dest_ids = set()
-    discovered_dests = []
-    try:
-        if progress_callback:
-            progress_callback(10, "Kiwi élő járathálózat szkennelése (Bárhová / Legjobb járatok)...")
-        everywhere_df = scraper.search_one_way_flights(
-            origin=origin_clean,
-            destination="anywhere",
-            tokens=tokens,
-            date_from=actual_out_from,
-            date_to=actual_out_to,
-            adults=adults,
-            children=children,
-            limit=75
-        )
-        if isinstance(everywhere_df, pd.DataFrame) and not everywhere_df.empty:
-            for _, fl_row in everywhere_df.iterrows():
-                city = fl_row.get("arr_city")
-                airport = fl_row.get("arr_airport", "")
-                if not city or city in discovered_dest_ids:
-                    continue
-                d_obj = resolve_or_create_destination(city, airport_code=airport)
-                if d_obj:
-                    discovered_dest_ids.add(city)
-                    discovered_dest_ids.add(d_obj.get("name"))
-                    discovered_dest_ids.add(d_obj.get("id"))
-                    discovered_dests.append(d_obj)
-                    if len(discovered_dests) >= 25:
-                        break
-    except Exception as ex_ew:
-        print(f"[ANYWHERE DISCOVERY WARN] {ex_ew}")
-
-    if discovered_dests:
-        # A felfedezett valós repülős városok prioritást kapnak
-        combined_dests = list(discovered_dests)
-        for d in all_dests:
-            d_name = d.get("name", "")
-            d_id = d.get("id", "")
-            if d_name not in discovered_dest_ids and d_id not in discovered_dest_ids:
-                combined_dests.append(d)
-        all_dests = combined_dests[:45]
+    # 3. VALÓS ADATOK GYŰJTÉSE PÁRHUZAMOSAN (Two-Stage Pruning: gyors előszűrés -> Top 14 jelölt)
+    # A Kiwi "anywhere" GraphQL hívás kihagyása (lassú/nem támogatott Umbrella-n), helyette célzott 14 városos párhuzamos lekérdezés
+    if len(all_dests) > 14:
+        all_dests = all_dests[:14]
 
     n = len(all_dests)
     completed = 0
@@ -234,10 +195,10 @@ def calculate_planner_destinations_sync(
         )
         completed += 1
         if progress_callback:
-            progress_callback(int((completed / max(1, n)) * 80), f"Adatok gyűjtése ({completed}/{n}): {d.get('name')}")
+            progress_callback(10 + int((completed / max(1, n)) * 70), f"Adatok gyűjtése ({completed}/{n}): {d.get('name')}")
         return res
 
-    with ThreadPoolExecutor(max_workers=8) as executor:
+    with ThreadPoolExecutor(max_workers=12) as executor:
         futures = [executor.submit(process_dest, d) for d in all_dests]
         results = [f.result() for f in as_completed(futures)]
 

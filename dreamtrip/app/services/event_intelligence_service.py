@@ -44,7 +44,8 @@ class EventIntelligenceService:
     nincs évszám-hamisítás, minden elemhez valós forrás-URL tartozik).
     """
 
-    def __init__(self, connectors: Optional[List[BaseEventConnector]] = None):
+    def __init__(self, connectors: Optional[List[BaseEventConnector]] = None, fast_mode: bool = False):
+        self.fast_mode = fast_mode
         if connectors is not None:
             self.connectors = connectors
         else:
@@ -53,7 +54,7 @@ class EventIntelligenceService:
                 ResidentAdvisorConnector(),
                 EventbriteConnector(),
                 LocalAgendaConnector(),
-                GetYourGuideConnector(),
+                GetYourGuideConnector(cache_only=fast_mode),
             ]
 
     def get_supported_cities(self) -> List[str]:

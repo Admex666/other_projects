@@ -170,20 +170,34 @@ class DestinationMatchingService:
         is_event_enriched, and transparent pricing metadata (ADR-004).
         """
         if event_service is None:
-            event_service = EventIntelligenceService()
+            event_service = EventIntelligenceService(fast_mode=True)
 
-        # Identify unique destination cities
-        city_names = list({c.get("city") or c.get("name", "") for c in candidates if (c.get("city") or c.get("name"))})
+        # Identify unique destination cities (preserve order, prune to top 15 for speed)
+        city_names = list(
+            dict.fromkeys(
+                (c.get("city") or c.get("name", "")).strip()
+                for c in candidates
+                if (c.get("city") or c.get("name"))
+            )
+        )[:15]
 
-        tasks = [
-            event_service.search_events(EventQuery(
-                city=city,
-                start_date=start_date,
-                end_date=end_date,
-                is_nye_only=is_nye_only
-            ))
-            for city in city_names
-        ]
+        sem = asyncio.Semaphore(8)
+
+        async def _fetch_city(city: str) -> Optional[EventSearchResult]:
+            async with sem:
+                return await asyncio.wait_for(
+                    event_service.search_events(
+                        EventQuery(
+                            city=city,
+                            start_date=start_date,
+                            end_date=end_date,
+                            is_nye_only=is_nye_only,
+                        )
+                    ),
+                    timeout=6.0,
+                )
+
+        tasks = [_fetch_city(city) for city in city_names]
 
         responses = await asyncio.gather(*tasks, return_exceptions=True)
 
@@ -424,3 +438,44 @@ class DestinationMatchingService:
             limit=limit,
             event_service=event_service,
         ))
+
+    @staticmethod
+    def prune_candidates_stage1(
+        candidates: List[Dict[str, Any]],
+        max_candidates: int = 10,
+        direct_only: bool = False,
+        max_budget_per_person_huf: Optional[float] = None,
+    ) -> Tuple[List[Dict[str, Any]], List[Dict[str, Any]]]:
+        """Stage 1 fast pruning for Two-Stage Pruning architecture.
+
+        Applies hard constraints (direct_only, max_budget_per_person_huf), sorts
+        eligible candidates by Stage 1 score descending (tie-breaking by lower cost),
+        and splits them into (top_for_deep_enrichment, remaining).
+        """
+        eligible: List[Dict[str, Any]] = []
+        for cand in candidates:
+            if direct_only:
+                stops = cand.get("stops", 0)
+                is_direct = cand.get("is_direct", cand.get("direct", stops == 0))
+                if (isinstance(stops, (int, float)) and stops > 0) or is_direct is False:
+                    continue
+
+            if max_budget_per_person_huf is not None:
+                est_cost = cand.get("estimated_total_huf")
+                if est_cost is None:
+                    est_cost = cand.get("total_price_huf")
+                if est_cost is None:
+                    est_cost = cand.get("price_huf")
+                if est_cost is not None and float(est_cost) > float(max_budget_per_person_huf):
+                    continue
+
+            eligible.append(cand)
+
+        def _sort_key(c: Dict[str, Any]) -> Tuple[float, float]:
+            score = float(c.get("stage1_score", c.get("match_score", 0.0)) or 0.0)
+            cost = c.get("estimated_total_huf") or c.get("total_price_huf") or c.get("price_huf") or 0.0
+            return (-score, float(cost))
+
+        eligible.sort(key=_sort_key)
+        cutoff = max(0, int(max_candidates))
+        return eligible[:cutoff], eligible[cutoff:]

@@ -42,9 +42,10 @@ CHALLENGE_MARKERS = (
 class GetYourGuideConnector(BaseEventConnector):
     """GetYourGuide Playwright-based activity & tour connector (ADR-004 Honest Scraping)."""
 
-    def __init__(self, cache_path: Optional[Path | str] = None):
+    def __init__(self, cache_path: Optional[Path | str] = None, cache_only: bool = False):
         super().__init__(name="getyourguide")
         self.cache_path = Path(cache_path) if cache_path is not None else DEFAULT_CACHE_PATH
+        self.cache_only = cache_only
         self._memory_cache: Dict[str, Dict[str, Any]] = {}
 
     @staticmethod
@@ -354,6 +355,9 @@ class GetYourGuideConnector(BaseEventConnector):
         cached = self._get_cached_events(cache_key)
         if cached is not None:
             return [ev for ev in cached if not is_nye_only or ev.is_nye_relevant]
+
+        if self.cache_only:
+            return []
 
         url = self.build_search_url(city, start_date, end_date)
         html = await self._fetch_html_with_playwright(url)

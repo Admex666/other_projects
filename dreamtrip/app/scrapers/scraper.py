@@ -568,12 +568,17 @@ def create_return_combinations(
     
     return df
 
+_CITY_ID_CACHE: dict = {}
+
 def get_city_id_api(city_name: str) -> Optional[str]:
     """Kiwi API használata város / reptér ID lekéréséhez."""
     if not city_name or not city_name.strip():
         return None
     
     clean = city_name.strip()
+    cache_key = clean.lower()
+    if cache_key in _CITY_ID_CACHE:
+        return _CITY_ID_CACHE[cache_key]
     # 1. Ha van zárójelben IATA kód (pl. 'Budapest (BUD)'), azt használjuk fel kereséshez
     import re
     match = re.search(r'\(([A-Z]{3})\)', clean)
@@ -627,15 +632,18 @@ def get_city_id_api(city_name: str) -> Optional[str]:
         # 1. Elsődlegesen város szintű azonosítót keresünk (e.g. 'budapest_hu')
         for loc in data:
             if loc.get('type') == 'city':
-                return loc.get('id')
+                _CITY_ID_CACHE[cache_key] = loc.get('id')
+                return _CITY_ID_CACHE[cache_key]
         # 2. Ha csak repülőtér van, de van szülő városa
         for loc in data:
             if loc.get('type') == 'airport' and loc.get('city'):
-                return loc.get('city', {}).get('id')
+                _CITY_ID_CACHE[cache_key] = loc.get('city', {}).get('id')
+                return _CITY_ID_CACHE[cache_key]
         # 3. Fallback bármelyik reptér/város ID-ra
         for loc in data:
             if loc.get('type') in ['city', 'airport']:
-                return loc.get('id')
+                _CITY_ID_CACHE[cache_key] = loc.get('id')
+                return _CITY_ID_CACHE[cache_key]
     except Exception as e:
         print(f"[ERROR] API hiba a városkeresésnél ({city_name}): {e}")
     return None

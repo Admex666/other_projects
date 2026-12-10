@@ -6,15 +6,15 @@ from app.services.exchange_service import get_eur_huf_rate
 # Költségkosár képlet: (1.5 * olcsó étkezés) + (0.5 * középkategóriás vacsora) + (2 * kávé/üdítő) + (2 * helyi vonaljegy)
 NUMBEO_CITY_DATA: Dict[str, Dict[str, Any]] = {
     # Magyar és angol kulcsszavak lefedése
-    "barcelona": {"meal_inexpensive": 15.0, "meal_midrange": 30.0, "coffee": 2.2, "transport_ticket": 2.55, "safety_index": 49.2},
-    "rome": {"meal_inexpensive": 16.0, "meal_midrange": 32.0, "coffee": 1.6, "transport_ticket": 1.50, "safety_index": 48.5},
-    "róma": {"meal_inexpensive": 16.0, "meal_midrange": 32.0, "coffee": 1.6, "transport_ticket": 1.50, "safety_index": 48.5},
-    "paris": {"meal_inexpensive": 18.0, "meal_midrange": 40.0, "coffee": 3.8, "transport_ticket": 2.15, "safety_index": 43.1},
-    "párizs": {"meal_inexpensive": 18.0, "meal_midrange": 40.0, "coffee": 3.8, "transport_ticket": 2.15, "safety_index": 43.1},
-    "budapest": {"meal_inexpensive": 9.5, "meal_midrange": 22.0, "coffee": 2.0, "transport_ticket": 1.20, "safety_index": 66.8},
-    "vienna": {"meal_inexpensive": 15.0, "meal_midrange": 35.0, "coffee": 3.9, "transport_ticket": 2.40, "safety_index": 73.4},
-    "bécs": {"meal_inexpensive": 15.0, "meal_midrange": 35.0, "coffee": 3.9, "transport_ticket": 2.40, "safety_index": 73.4},
-    "london": {"meal_inexpensive": 22.0, "meal_midrange": 45.0, "coffee": 4.2, "transport_ticket": 3.40, "safety_index": 45.8},
+    "barcelona": {"meal_inexpensive": 15.0, "meal_midrange": 30.0, "coffee": 2.2, "transport_ticket": 2.55, "safety_index": 49.2, "taxi_start": 2.65, "taxi_per_km": 1.32},
+    "rome": {"meal_inexpensive": 16.0, "meal_midrange": 32.0, "coffee": 1.6, "transport_ticket": 1.50, "safety_index": 48.5, "taxi_start": 3.50, "taxi_per_km": 1.30},
+    "róma": {"meal_inexpensive": 16.0, "meal_midrange": 32.0, "coffee": 1.6, "transport_ticket": 1.50, "safety_index": 48.5, "taxi_start": 3.50, "taxi_per_km": 1.30},
+    "paris": {"meal_inexpensive": 18.0, "meal_midrange": 40.0, "coffee": 3.8, "transport_ticket": 2.15, "safety_index": 43.1, "taxi_start": 4.18, "taxi_per_km": 1.25},
+    "párizs": {"meal_inexpensive": 18.0, "meal_midrange": 40.0, "coffee": 3.8, "transport_ticket": 2.15, "safety_index": 43.1, "taxi_start": 4.18, "taxi_per_km": 1.25},
+    "budapest": {"meal_inexpensive": 9.5, "meal_midrange": 22.0, "coffee": 2.0, "transport_ticket": 1.20, "safety_index": 66.8, "taxi_start": 2.80, "taxi_per_km": 1.15},
+    "vienna": {"meal_inexpensive": 15.0, "meal_midrange": 35.0, "coffee": 3.9, "transport_ticket": 2.40, "safety_index": 73.4, "taxi_start": 4.00, "taxi_per_km": 1.60},
+    "bécs": {"meal_inexpensive": 15.0, "meal_midrange": 35.0, "coffee": 3.9, "transport_ticket": 2.40, "safety_index": 73.4, "taxi_start": 4.00, "taxi_per_km": 1.60},
+    "london": {"meal_inexpensive": 22.0, "meal_midrange": 45.0, "coffee": 4.2, "transport_ticket": 3.40, "safety_index": 45.8, "taxi_start": 4.50, "taxi_per_km": 2.80},
     "tokyo": {"meal_inexpensive": 7.5, "meal_midrange": 24.0, "coffee": 3.2, "transport_ticket": 1.40, "safety_index": 76.5},
     "tokió": {"meal_inexpensive": 7.5, "meal_midrange": 24.0, "coffee": 3.2, "transport_ticket": 1.40, "safety_index": 76.5},
     "funchal": {"meal_inexpensive": 11.0, "meal_midrange": 24.0, "coffee": 1.4, "transport_ticket": 1.95, "safety_index": 81.2},
@@ -22,12 +22,12 @@ NUMBEO_CITY_DATA: Dict[str, Dict[str, Any]] = {
     "bali": {"meal_inexpensive": 3.5, "meal_midrange": 12.0, "coffee": 2.2, "transport_ticket": 0.80, "safety_index": 54.0},
     "reykjavik": {"meal_inexpensive": 24.0, "meal_midrange": 58.0, "coffee": 4.8, "transport_ticket": 4.10, "safety_index": 78.9},
     "reykjavík": {"meal_inexpensive": 24.0, "meal_midrange": 58.0, "coffee": 4.8, "transport_ticket": 4.10, "safety_index": 78.9},
-    "prague": {"meal_inexpensive": 10.0, "meal_midrange": 24.0, "coffee": 2.8, "transport_ticket": 1.30, "safety_index": 75.6},
-    "prága": {"meal_inexpensive": 10.0, "meal_midrange": 24.0, "coffee": 2.8, "transport_ticket": 1.30, "safety_index": 75.6},
-    "lisbon": {"meal_inexpensive": 12.5, "meal_midrange": 26.0, "coffee": 1.6, "transport_ticket": 1.80, "safety_index": 70.8},
-    "lisszabon": {"meal_inexpensive": 12.5, "meal_midrange": 26.0, "coffee": 1.6, "transport_ticket": 1.80, "safety_index": 70.8},
-    "athens": {"meal_inexpensive": 13.0, "meal_midrange": 25.0, "coffee": 3.4, "transport_ticket": 1.20, "safety_index": 44.5},
-    "athén": {"meal_inexpensive": 13.0, "meal_midrange": 25.0, "coffee": 3.4, "transport_ticket": 1.20, "safety_index": 44.5},
+    "prague": {"meal_inexpensive": 10.0, "meal_midrange": 24.0, "coffee": 2.8, "transport_ticket": 1.30, "safety_index": 75.6, "taxi_start": 2.40, "taxi_per_km": 1.45},
+    "prága": {"meal_inexpensive": 10.0, "meal_midrange": 24.0, "coffee": 2.8, "transport_ticket": 1.30, "safety_index": 75.6, "taxi_start": 2.40, "taxi_per_km": 1.45},
+    "lisbon": {"meal_inexpensive": 12.5, "meal_midrange": 26.0, "coffee": 1.6, "transport_ticket": 1.80, "safety_index": 70.8, "taxi_start": 3.25, "taxi_per_km": 0.95},
+    "lisszabon": {"meal_inexpensive": 12.5, "meal_midrange": 26.0, "coffee": 1.6, "transport_ticket": 1.80, "safety_index": 70.8, "taxi_start": 3.25, "taxi_per_km": 0.95},
+    "athens": {"meal_inexpensive": 13.0, "meal_midrange": 25.0, "coffee": 3.4, "transport_ticket": 1.20, "safety_index": 44.5, "taxi_start": 1.80, "taxi_per_km": 0.90},
+    "athén": {"meal_inexpensive": 13.0, "meal_midrange": 25.0, "coffee": 3.4, "transport_ticket": 1.20, "safety_index": 44.5, "taxi_start": 1.80, "taxi_per_km": 0.90},
     "santorini": {"meal_inexpensive": 16.0, "meal_midrange": 35.0, "coffee": 4.0, "transport_ticket": 2.20, "safety_index": 58.0},
     "szantorini": {"meal_inexpensive": 16.0, "meal_midrange": 35.0, "coffee": 4.0, "transport_ticket": 2.20, "safety_index": 58.0},
     "amsterdam": {"meal_inexpensive": 20.0, "meal_midrange": 42.0, "coffee": 3.9, "transport_ticket": 3.40, "safety_index": 67.2},
@@ -38,7 +38,7 @@ NUMBEO_CITY_DATA: Dict[str, Dict[str, Any]] = {
     "bangkok": {"meal_inexpensive": 3.2, "meal_midrange": 15.0, "coffee": 2.1, "transport_ticket": 1.10, "safety_index": 59.2},
     "valletta": {"meal_inexpensive": 15.0, "meal_midrange": 30.0, "coffee": 2.5, "transport_ticket": 2.00, "safety_index": 62.1},
     "málta": {"meal_inexpensive": 15.0, "meal_midrange": 30.0, "coffee": 2.5, "transport_ticket": 2.00, "safety_index": 62.1},
-    "berlin": {"meal_inexpensive": 14.0, "meal_midrange": 32.0, "coffee": 3.4, "transport_ticket": 3.50, "safety_index": 55.4},
+    "berlin": {"meal_inexpensive": 14.0, "meal_midrange": 32.0, "coffee": 3.4, "transport_ticket": 3.50, "safety_index": 55.4, "taxi_start": 4.30, "taxi_per_km": 2.30},
     "brussels": {"meal_inexpensive": 18.0, "meal_midrange": 38.0, "coffee": 3.6, "transport_ticket": 2.60, "safety_index": 46.2},
     "brüsszel": {"meal_inexpensive": 18.0, "meal_midrange": 38.0, "coffee": 3.6, "transport_ticket": 2.60, "safety_index": 46.2},
     "copenhagen": {"meal_inexpensive": 22.0, "meal_midrange": 52.0, "coffee": 5.5, "transport_ticket": 3.40, "safety_index": 74.8},
@@ -47,8 +47,8 @@ NUMBEO_CITY_DATA: Dict[str, Dict[str, Any]] = {
     "oslo": {"meal_inexpensive": 20.0, "meal_midrange": 50.0, "coffee": 4.6, "transport_ticket": 3.80, "safety_index": 67.5},
     "helsinki": {"meal_inexpensive": 16.0, "meal_midrange": 42.0, "coffee": 4.2, "transport_ticket": 3.10, "safety_index": 74.2},
     "dublin": {"meal_inexpensive": 18.0, "meal_midrange": 42.0, "coffee": 3.9, "transport_ticket": 2.30, "safety_index": 47.3},
-    "warsaw": {"meal_inexpensive": 9.5, "meal_midrange": 22.0, "coffee": 3.2, "transport_ticket": 1.10, "safety_index": 75.1},
-    "varsó": {"meal_inexpensive": 9.5, "meal_midrange": 22.0, "coffee": 3.2, "transport_ticket": 1.10, "safety_index": 75.1},
+    "warsaw": {"meal_inexpensive": 9.5, "meal_midrange": 22.0, "coffee": 3.2, "transport_ticket": 1.10, "safety_index": 75.1, "taxi_start": 2.10, "taxi_per_km": 0.90},
+    "varsó": {"meal_inexpensive": 9.5, "meal_midrange": 22.0, "coffee": 3.2, "transport_ticket": 1.10, "safety_index": 75.1, "taxi_start": 2.10, "taxi_per_km": 0.90},
     "tallinn": {"meal_inexpensive": 12.0, "meal_midrange": 28.0, "coffee": 3.4, "transport_ticket": 1.50, "safety_index": 77.2},
     "riga": {"meal_inexpensive": 11.0, "meal_midrange": 25.0, "coffee": 3.2, "transport_ticket": 1.50, "safety_index": 62.4},
     "vilnius": {"meal_inexpensive": 11.5, "meal_midrange": 26.0, "coffee": 3.1, "transport_ticket": 0.90, "safety_index": 72.8},
@@ -71,8 +71,8 @@ NUMBEO_CITY_DATA: Dict[str, Dict[str, Any]] = {
     "zürich": {"meal_inexpensive": 28.0, "meal_midrange": 65.0, "coffee": 5.8, "transport_ticket": 4.50, "safety_index": 82.5},
     "sydney": {"meal_inexpensive": 16.0, "meal_midrange": 42.0, "coffee": 3.4, "transport_ticket": 2.80, "safety_index": 63.8},
     # Kibővített európai városok (Olaszország, Spanyolország, Franciaország, stb.)
-    "milan": {"meal_inexpensive": 18.0, "meal_midrange": 38.0, "coffee": 1.8, "transport_ticket": 2.20, "safety_index": 47.0},
-    "milánó": {"meal_inexpensive": 18.0, "meal_midrange": 38.0, "coffee": 1.8, "transport_ticket": 2.20, "safety_index": 47.0},
+    "milan": {"meal_inexpensive": 18.0, "meal_midrange": 38.0, "coffee": 1.8, "transport_ticket": 2.20, "safety_index": 47.0, "taxi_start": 3.70, "taxi_per_km": 1.25},
+    "milánó": {"meal_inexpensive": 18.0, "meal_midrange": 38.0, "coffee": 1.8, "transport_ticket": 2.20, "safety_index": 47.0, "taxi_start": 3.70, "taxi_per_km": 1.25},
     "naples": {"meal_inexpensive": 12.0, "meal_midrange": 25.0, "coffee": 1.4, "transport_ticket": 1.30, "safety_index": 41.5},
     "nápoly": {"meal_inexpensive": 12.0, "meal_midrange": 25.0, "coffee": 1.4, "transport_ticket": 1.30, "safety_index": 41.5},
     "bologna": {"meal_inexpensive": 15.0, "meal_midrange": 32.0, "coffee": 1.6, "transport_ticket": 1.50, "safety_index": 54.0},
@@ -100,14 +100,14 @@ NUMBEO_CITY_DATA: Dict[str, Dict[str, Any]] = {
     "lyon": {"meal_inexpensive": 15.0, "meal_midrange": 32.0, "coffee": 2.8, "transport_ticket": 2.00, "safety_index": 48.0},
     "marseille": {"meal_inexpensive": 14.0, "meal_midrange": 30.0, "coffee": 2.6, "transport_ticket": 1.90, "safety_index": 38.0},
     "bordeaux": {"meal_inexpensive": 15.0, "meal_midrange": 32.0, "coffee": 2.8, "transport_ticket": 1.80, "safety_index": 52.0},
-    "athens": {"meal_inexpensive": 12.0, "meal_midrange": 24.0, "coffee": 3.2, "transport_ticket": 1.20, "safety_index": 45.0},
-    "athén": {"meal_inexpensive": 12.0, "meal_midrange": 24.0, "coffee": 3.2, "transport_ticket": 1.20, "safety_index": 45.0},
+    "athens": {"meal_inexpensive": 12.0, "meal_midrange": 24.0, "coffee": 3.2, "transport_ticket": 1.20, "safety_index": 45.0, "taxi_start": 1.80, "taxi_per_km": 0.90},
+    "athén": {"meal_inexpensive": 12.0, "meal_midrange": 24.0, "coffee": 3.2, "transport_ticket": 1.20, "safety_index": 45.0, "taxi_start": 1.80, "taxi_per_km": 0.90},
     "thessaloniki": {"meal_inexpensive": 10.0, "meal_midrange": 20.0, "coffee": 2.8, "transport_ticket": 0.90, "safety_index": 52.0},
     "thesszaloniki": {"meal_inexpensive": 10.0, "meal_midrange": 20.0, "coffee": 2.8, "transport_ticket": 0.90, "safety_index": 52.0},
     "heraklion": {"meal_inexpensive": 11.0, "meal_midrange": 22.0, "coffee": 3.0, "transport_ticket": 1.20, "safety_index": 68.0},
     "kréta": {"meal_inexpensive": 11.0, "meal_midrange": 22.0, "coffee": 3.0, "transport_ticket": 1.20, "safety_index": 68.0},
-    "paphos": {"meal_inexpensive": 14.0, "meal_midrange": 28.0, "coffee": 3.2, "transport_ticket": 1.50, "safety_index": 72.0},
-    "páfosz": {"meal_inexpensive": 14.0, "meal_midrange": 28.0, "coffee": 3.2, "transport_ticket": 1.50, "safety_index": 72.0},
+    "paphos": {"meal_inexpensive": 14.0, "meal_midrange": 28.0, "coffee": 3.2, "transport_ticket": 1.50, "safety_index": 72.0, "taxi_start": 4.00, "taxi_per_km": 1.20},
+    "páfosz": {"meal_inexpensive": 14.0, "meal_midrange": 28.0, "coffee": 3.2, "transport_ticket": 1.50, "safety_index": 72.0, "taxi_start": 4.00, "taxi_per_km": 1.20},
     "krakow": {"meal_inexpensive": 8.5, "meal_midrange": 20.0, "coffee": 2.8, "transport_ticket": 1.10, "safety_index": 73.0},
     "krakkó": {"meal_inexpensive": 8.5, "meal_midrange": 20.0, "coffee": 2.8, "transport_ticket": 1.10, "safety_index": 73.0},
     "gdansk": {"meal_inexpensive": 8.0, "meal_midrange": 19.0, "coffee": 2.6, "transport_ticket": 1.10, "safety_index": 75.0},
@@ -157,41 +157,76 @@ NUMBEO_CITY_DATA: Dict[str, Dict[str, Any]] = {
 
 # Átlagos regionális becslések ismeretlen desztinációkra
 REGIONAL_FALLBACK = {
-    "europe_west": {"meal_inexpensive": 16.0, "meal_midrange": 32.0, "coffee": 3.2, "transport_ticket": 2.5, "safety_index": 62.0},
-    "europe_east": {"meal_inexpensive": 9.0, "meal_midrange": 20.0, "coffee": 2.0, "transport_ticket": 1.2, "safety_index": 68.0},
-    "europe_south": {"meal_inexpensive": 12.0, "meal_midrange": 26.0, "coffee": 2.0, "transport_ticket": 1.8, "safety_index": 60.0},
-    "asia": {"meal_inexpensive": 5.0, "meal_midrange": 16.0, "coffee": 2.5, "transport_ticket": 1.0, "safety_index": 65.0},
-    "america": {"meal_inexpensive": 18.0, "meal_midrange": 40.0, "coffee": 4.5, "transport_ticket": 2.5, "safety_index": 52.0},
-    "default": {"meal_inexpensive": 14.0, "meal_midrange": 28.0, "coffee": 2.8, "transport_ticket": 2.0, "safety_index": 60.0}
+    "europe_west": {"meal_inexpensive": 16.0, "meal_midrange": 32.0, "coffee": 3.2, "transport_ticket": 2.5, "safety_index": 62.0, "taxi_start": 4.00, "taxi_per_km": 1.80},
+    "europe_east": {"meal_inexpensive": 9.0, "meal_midrange": 20.0, "coffee": 2.0, "transport_ticket": 1.2, "safety_index": 68.0, "taxi_start": 2.00, "taxi_per_km": 0.95},
+    "europe_south": {"meal_inexpensive": 12.0, "meal_midrange": 26.0, "coffee": 2.0, "transport_ticket": 1.8, "safety_index": 60.0, "taxi_start": 3.20, "taxi_per_km": 1.20},
+    "asia": {"meal_inexpensive": 5.0, "meal_midrange": 16.0, "coffee": 2.5, "transport_ticket": 1.0, "safety_index": 65.0, "taxi_start": 1.50, "taxi_per_km": 0.70},
+    "america": {"meal_inexpensive": 18.0, "meal_midrange": 40.0, "coffee": 4.5, "transport_ticket": 2.5, "safety_index": 52.0, "taxi_start": 3.50, "taxi_per_km": 1.90},
+    "default": {"meal_inexpensive": 14.0, "meal_midrange": 28.0, "coffee": 2.8, "transport_ticket": 2.0, "safety_index": 60.0, "taxi_start": 3.20, "taxi_per_km": 1.40}
 }
+
+
+def _get_regional_fallback(country_name: str = "", region: str = "") -> Dict[str, Any]:
+    """Selects regional fallback Numbeo estimates based on region or country."""
+    reg = region.lower()
+    c_lower = country_name.lower()
+    if "asia" in reg:
+        return REGIONAL_FALLBACK["asia"]
+    if "america" in reg:
+        return REGIONAL_FALLBACK["america"]
+    if "east" in reg:
+        return REGIONAL_FALLBACK["europe_east"]
+    if "south" in reg or "spain" in c_lower or "italy" in c_lower or "portugal" in c_lower:
+        return REGIONAL_FALLBACK["europe_south"]
+    if "west" in reg:
+        return REGIONAL_FALLBACK["europe_west"]
+    return REGIONAL_FALLBACK["default"]
+
+
+def _match_city_data(city_name: str, country_name: str = "", region: str = "") -> Dict[str, Any]:
+    """Matches city in NUMBEO_CITY_DATA or falls back to regional estimates."""
+    c_lower = city_name.lower().strip()
+    if c_lower:
+        for k, v in NUMBEO_CITY_DATA.items():
+            if k in c_lower or c_lower in k:
+                return v
+    return _get_regional_fallback(country_name, region)
+
+
+def get_city_transit_and_taxi_rates(city_name: str, country: str = "", region: str = "") -> Dict[str, Any]:
+    """
+    Returns Numbeo unit rates for transit, taxi, and daily meals for a city.
+    Sets `is_taxi_estimated=True` when falling back to regional taxi defaults.
+    """
+    matched = _match_city_data(city_name, country, region)
+    has_explicit_taxi = "taxi_start" in matched and "taxi_per_km" in matched and matched in NUMBEO_CITY_DATA.values()
+    if has_explicit_taxi:
+        taxi_start = float(matched["taxi_start"])
+        taxi_per_km = float(matched["taxi_per_km"])
+        is_taxi_estimated = False
+    else:
+        fallback = _get_regional_fallback(country, region)
+        taxi_start = float(fallback["taxi_start"])
+        taxi_per_km = float(fallback["taxi_per_km"])
+        is_taxi_estimated = True
+
+    return {
+        "transport_ticket_eur": float(matched["transport_ticket"]),
+        "taxi_start_eur": taxi_start,
+        "taxi_per_km_eur": taxi_per_km,
+        "meal_inexpensive_eur": float(matched["meal_inexpensive"]),
+        "meal_midrange_eur": float(matched["meal_midrange"]),
+        "coffee_eur": float(matched["coffee"]),
+        "is_taxi_estimated": is_taxi_estimated,
+    }
+
 
 def get_city_cost_and_safety(city_name: str, country_name: str = "", region: str = "") -> Tuple[float, float, Dict[str, Any]]:
     """
     Kiszámítja a célállomás napi becsült költségét (€) a valós Numbeo fogyasztói kosár alapján,
     valamint visszaadja a Numbeo Safety Indexet (0 - 100).
     """
-    c_lower = city_name.lower().strip()
-    
-    # 1. Keresés a Numbeo adatbázisban
-    matched = None
-    for k, v in NUMBEO_CITY_DATA.items():
-        if k in c_lower or c_lower in k:
-            matched = v
-            break
-            
-    if not matched:
-        # Regionális fallback
-        reg = region.lower()
-        if "asia" in reg:
-            matched = REGIONAL_FALLBACK["asia"]
-        elif "america" in reg:
-            matched = REGIONAL_FALLBACK["america"]
-        elif "east" in reg:
-            matched = REGIONAL_FALLBACK["europe_east"]
-        elif "south" in reg or "spain" in country_name.lower() or "italy" in country_name.lower() or "portugal" in country_name.lower():
-            matched = REGIONAL_FALLBACK["europe_south"]
-        else:
-            matched = REGIONAL_FALLBACK["default"]
+    matched = _match_city_data(city_name, country_name, region)
 
     inexpensive = float(matched["meal_inexpensive"])
     midrange = float(matched["meal_midrange"])

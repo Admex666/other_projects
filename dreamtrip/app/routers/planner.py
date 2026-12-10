@@ -296,6 +296,14 @@ async def master_planner_page(request: Request):
     })
 
 
+@router.get("/planner-mockup", response_class=HTMLResponse)
+async def master_planner_mockup_page(request: Request):
+    """Standalone interactive 3-step progressive wireframe mockup (no auth redirect)."""
+    return templates.TemplateResponse("planner/planner_mockup.html", {
+        "request": request
+    })
+
+
 # API Endpoints
 @router.post("/api/planner/init-destinations")
 async def init_planner_destinations(data: MasterPlannerIntake, background_tasks: BackgroundTasks, request: Request):
@@ -713,3 +721,449 @@ async def clear_active_trip(request: Request):
     if user in active_trips:
         del active_trips[user]
     return JSONResponse({"status": "ok"})
+
+
+# ==============================================================================
+# V3 PROGRESSIVE WORKSPACE UI & DOOR-TO-DOOR LOGISTICS ENDPOINT (PHASE 4)
+# ==============================================================================
+
+class BuildDoorToDoorRequest(BaseModel):
+    destination: Dict[str, Any]
+    out_flight: Dict[str, Any]
+    in_flight: Optional[Dict[str, Any]] = None
+    accommodation: Optional[Dict[str, Any]] = None
+    live_events: List[Dict[str, Any]] = Field(default_factory=list)
+    evergreen_pois: List[Dict[str, Any]] = Field(default_factory=list)
+    logistics_preferences: Dict[str, Any] = Field(default_factory=dict)
+    adults: int = 2
+    cabin_bags: int = 2
+    prefer_public_transit: bool = True
+
+
+def _extract_hhmm(val: Any, default: str = "12:00") -> str:
+    if not val:
+        return default
+    s = str(val).strip()
+    if "T" in s:
+        s = s.split("T", 1)[1]
+    elif " " in s:
+        s = s.split(" ")[-1]
+    if len(s) >= 5 and ":" in s[:5]:
+        return s[:5]
+    return default
+
+
+def _is_night_or_early(hhmm: str, mode: str) -> bool:
+    try:
+        h, m = map(int, hhmm.split(":"))
+        mins = h * 60 + m
+        if mode == "arrival":
+            return mins > (22 * 60 + 30) or mins < (5 * 60 + 30)
+        return mins < (7 * 60)
+    except Exception:
+        return False
+
+
+def _fallback_build_door_to_door_plan(
+    req: BuildDoorToDoorRequest,
+    rates: Dict[str, Any],
+    eur_rate: float,
+) -> Dict[str, Any]:
+    """Deterministic ADR-004 fallback when Phase 2/3 modules are not yet merged."""
+    city = req.destination.get("city") or req.destination.get("name") or "Célállomás"
+    country = req.destination.get("country") or ""
+    in_leg = req.in_flight or req.out_flight.get("inbound") or req.out_flight.get("in_leg") or {}
+    out_leg = req.out_flight.get("outbound") or req.out_flight.get("out_leg") or req.out_flight
+
+    out_arr_time = _extract_hhmm(out_leg.get("arr_time") or out_leg.get("arrival_time"), "14:30")
+    in_dep_time = _extract_hhmm(in_leg.get("dep_time") or in_leg.get("departure_time"), "16:00")
+    out_airport = out_leg.get("arr_airport") or out_leg.get("destination_airport") or "AIR"
+    in_airport = in_leg.get("dep_airport") or in_leg.get("origin_airport") or out_airport
+
+    dist_km = float((req.accommodation or {}).get("distance_to_center_km") or 14.0)
+    ticket_eur = float(rates.get("transport_ticket_eur", 2.0))
+    taxi_start_eur = float(rates.get("taxi_start_eur", 4.0))
+    taxi_km_eur = float(rates.get("taxi_per_km_eur", 1.5))
+
+    def _mk_transfer(airport_code: str, time_hhmm: str, direction: str) -> Dict[str, Any]:
+        forced_night = _is_night_or_early(time_hhmm, "arrival" if direction == "outbound" else "departure")
+        use_taxi = forced_night or (not req.prefer_public_transit)
+        if use_taxi:
+            mode = "forced_night_taxi" if forced_night else "taxi"
+            t_min = round(8 + (dist_km / 42.0) * 60)
+            cost_huf = round((taxi_start_eur + dist_km * taxi_km_eur) * eur_rate)
+            formula = f"({taxi_start_eur:.2f}€ alap + {dist_km:.1f}km × {taxi_km_eur:.2f}€/km) × {eur_rate:.0f} Ft/€"
+            if forced_night:
+                formula += " [Éjszakai/kora reggeli kötelező taxi szabály]"
+        else:
+            mode = "transit"
+            t_min = round(12 + (dist_km / 35.0) * 60)
+            cost_huf = round((ticket_eur * 3.0) * eur_rate * max(1, req.adults))
+            formula = f"{req.adults} fő × (vonaljegy {ticket_eur:.2f}€ × 3.0 reptéri zónaszorzó) × {eur_rate:.0f} Ft/€"
+        return {
+            "airport_code": airport_code,
+            "distance_km": round(dist_km, 1),
+            "mode": mode,
+            "transit_time_min": t_min,
+            "cost_huf": cost_huf,
+            "formula_explanation": formula,
+            "is_estimated": True,
+        }
+
+    outbound_transfer = _mk_transfer(out_airport, out_arr_time, "outbound")
+    inbound_transfer = _mk_transfer(in_airport, in_dep_time, "inbound")
+
+    flight_base_huf = int(
+        req.out_flight.get("price_huf")
+        or req.out_flight.get("total_price_huf")
+        or req.out_flight.get("base_price_huf")
+        or 0
+    )
+    out_airline = str(out_leg.get("airline") or req.out_flight.get("airline") or "Airline")
+    in_airline = str(in_leg.get("airline") or out_airline)
+    is_mixed = out_airline != in_airline
+    bag_legs = 2 if is_mixed else 2
+    bag_unit_huf = 8500
+    estimated_baggage_huf = max(0, int(req.cabin_bags)) * bag_legs * bag_unit_huf if req.cabin_bags > 0 else 0
+
+    acc = req.accommodation or {}
+    nights = int(acc.get("nights") or acc.get("stay_nights") or 4)
+    acc_total_huf = int(acc.get("price_total_huf") or acc.get("total_price_huf") or (acc.get("price_per_night_huf", 0) * nights))
+    has_breakfast = bool(acc.get("breakfast"))
+
+    meal_inexp = float(rates.get("meal_inexpensive_eur", 14.0))
+    meal_mid = float(rates.get("meal_midrange_eur", 28.0))
+    coffee_eur = float(rates.get("coffee_eur", 3.0))
+    breakfast_huf = 0 if has_breakfast else round(coffee_eur * 2.5 * eur_rate * req.adults)
+    lunch_huf = round(meal_inexp * eur_rate * req.adults)
+    dinner_huf = round(meal_mid * eur_rate * req.adults)
+
+    all_pois = list(req.live_events) + list(req.evergreen_pois)
+    itinerary_days = []
+    total_food_huf = 0
+    total_events_huf = sum(
+        round(float(ev.get("price_eur") or 0) * eur_rate * req.adults)
+        for ev in req.live_events
+        if not ev.get("is_free")
+    )
+
+    for day_idx in range(1, max(2, nights + 1) + 1):
+        slots = []
+        if day_idx == 1:
+            slots.append({
+                "time": _extract_hhmm(out_leg.get("dep_time"), "09:00"),
+                "title": f"Felszállás ({out_airline}: {out_leg.get('dep_airport', 'BUD')} → {out_airport})",
+                "type": "flight",
+                "is_estimated": False,
+                "badge": "[Valós ár]",
+            })
+            slots.append({
+                "time": out_arr_time,
+                "title": f"Reptéri transzfer ({outbound_transfer['mode']}, ~{outbound_transfer['transit_time_min']} perc)",
+                "type": "transfer",
+                "cost_huf": outbound_transfer["cost_huf"],
+                "formula_explanation": outbound_transfer["formula_explanation"],
+                "is_estimated": True,
+                "badge": "[Becsült]",
+            })
+            if acc.get("name"):
+                slots.append({
+                    "time": "15:00",
+                    "title": f"Check-in: {acc.get('name')}",
+                    "type": "accommodation",
+                    "is_estimated": bool(acc.get("is_market_benchmark")),
+                    "badge": "[Becsült]" if acc.get("is_market_benchmark") else "[Valós ár]",
+                })
+            slots.append({
+                "time": req.logistics_preferences.get("dinner_window", "19:30-21:00").split("-")[0],
+                "title": f"Vacsora {city} belvárosában",
+                "type": "meal",
+                "cost_huf": dinner_huf,
+                "formula_explanation": f"{req.adults} fő × Numbeo mid-range vacsora ({meal_mid:.1f}€)",
+                "is_estimated": True,
+                "badge": "[Becsült]",
+            })
+            total_food_huf += dinner_huf
+        elif day_idx == nights + 1:
+            slots.append({
+                "time": "08:30",
+                "title": "Reggeli" + (" (szállásdíjban)" if has_breakfast else ""),
+                "type": "meal",
+                "cost_huf": breakfast_huf,
+                "is_estimated": not has_breakfast,
+                "badge": "[Valós ár]" if has_breakfast else "[Becsült]",
+            })
+            total_food_huf += breakfast_huf
+            if acc.get("name"):
+                slots.append({"time": "10:00", "title": f"Check-out: {acc.get('name')}", "type": "accommodation", "is_estimated": False, "badge": "[Valós ár]"})
+            slots.append({
+                "time": "11:30",
+                "title": f"Reptéri transzfer → {in_airport} ({inbound_transfer['mode']})",
+                "type": "transfer",
+                "cost_huf": inbound_transfer["cost_huf"],
+                "formula_explanation": inbound_transfer["formula_explanation"],
+                "is_estimated": True,
+                "badge": "[Becsült]",
+            })
+            slots.append({
+                "time": in_dep_time,
+                "title": f"Hazarepülés ({in_airline}: {in_airport} → {in_leg.get('arr_airport', 'BUD')})",
+                "type": "flight",
+                "is_estimated": False,
+                "badge": "[Valós ár]",
+            })
+        else:
+            slots.append({
+                "time": req.logistics_preferences.get("day_start", "09:00"),
+                "title": "Reggeli" + (" (szállásdíjban)" if has_breakfast else ""),
+                "type": "meal",
+                "cost_huf": breakfast_huf,
+                "is_estimated": not has_breakfast,
+                "badge": "[Valós ár]" if has_breakfast else "[Becsült]",
+            })
+            poi_idx = (day_idx - 2) % max(1, len(all_pois)) if all_pois else -1
+            if poi_idx >= 0 and all_pois:
+                poi = all_pois[poi_idx]
+                oh_status = "[Nyitva]" if poi.get("opening_hours") else "[Ellenőrizetlen nyitvatartás]"
+                slots.append({
+                    "time": "10:30",
+                    "title": poi.get("name") or poi.get("canonical_name") or "Városnézés",
+                    "type": "activity",
+                    "opening_hours_status": oh_status,
+                    "is_estimated": False,
+                    "badge": oh_status,
+                })
+            slots.append({
+                "time": req.logistics_preferences.get("lunch_window", "13:00-14:00").split("-")[0],
+                "title": "Ebéd",
+                "type": "meal",
+                "cost_huf": lunch_huf,
+                "formula_explanation": f"{req.adults} fő × Numbeo inexpensive étkezés ({meal_inexp:.1f}€)",
+                "is_estimated": True,
+                "badge": "[Becsült]",
+            })
+            slots.append({
+                "time": req.logistics_preferences.get("dinner_window", "19:30-21:00").split("-")[0],
+                "title": "Vacsora",
+                "type": "meal",
+                "cost_huf": dinner_huf,
+                "formula_explanation": f"{req.adults} fő × Numbeo mid-range vacsora ({meal_mid:.1f}€)",
+                "is_estimated": True,
+                "badge": "[Becsült]",
+            })
+            total_food_huf += breakfast_huf + lunch_huf + dinner_huf
+
+        itinerary_days.append({"day": day_idx, "slots": slots})
+
+    transfers_total_huf = outbound_transfer["cost_huf"] + inbound_transfer["cost_huf"]
+    total_huf = flight_base_huf + estimated_baggage_huf + acc_total_huf + transfers_total_huf + total_food_huf + total_events_huf
+    adults_safe = max(1, req.adults)
+
+    return {
+        "destination": {"city": city, "country": country},
+        "flight": {
+            "out_leg": out_leg,
+            "in_leg": in_leg,
+            "base_price_huf": flight_base_huf,
+            "estimated_baggage_huf": estimated_baggage_huf,
+            "baggage_formula": f"{req.cabin_bags} táska × {bag_legs} irány × {bag_unit_huf} Ft" if estimated_baggage_huf else "0 táska",
+        },
+        "transfers": {
+            "outbound_transfer": outbound_transfer,
+            "inbound_transfer": inbound_transfer,
+        },
+        "accommodation": {
+            "name": acc.get("name", "Nincs kiválasztva"),
+            "nights": nights,
+            "total_price_huf": acc_total_huf,
+            "distance_to_center_km": dist_km,
+            "rating": acc.get("rating", 0),
+        },
+        "itinerary_days": itinerary_days,
+        "ledger": {
+            "items": [
+                {"key": "flight", "label": "Repülőjegy (alapár)", "amount_huf": flight_base_huf, "is_estimated": False, "badge": "[Valós ár]", "formula": "Kiválasztott járat ára"},
+                {"key": "baggage", "label": "Kabinbőrönd / Poggyász", "amount_huf": estimated_baggage_huf, "is_estimated": True, "badge": "[Becsült]", "formula": f"{req.cabin_bags} db × {bag_legs} szakasz × {bag_unit_huf} Ft"},
+                {"key": "accommodation", "label": f"Szállás ({nights} éj)", "amount_huf": acc_total_huf, "is_estimated": bool(acc.get("is_market_benchmark")), "badge": "[Becsült]" if acc.get("is_market_benchmark") else "[Valós ár]", "formula": f"{nights} éjszaka zárolt ár"},
+                {"key": "transfers", "label": "Reptéri transzferek (oda-vissza)", "amount_huf": transfers_total_huf, "is_estimated": True, "badge": "[Becsült]", "formula": f"{outbound_transfer['formula_explanation']} + {inbound_transfer['formula_explanation']}"},
+                {"key": "food", "label": "Becsült étkezések (Numbeo)", "amount_huf": total_food_huf, "is_estimated": True, "badge": "[Becsült]", "formula": "Numbeo reggeli/ebéd/vacsora napi bontás"},
+                {"key": "events", "label": "Kiválasztott programok", "amount_huf": total_events_huf, "is_estimated": False, "badge": "[Valós ár]", "formula": "Kiválasztott élő események belépői"},
+            ],
+            "total_huf": total_huf,
+            "per_person_huf": round(total_huf / adults_safe),
+        },
+    }
+
+
+@router.get("/planner-v3", response_class=HTMLResponse)
+async def master_planner_v3_page(request: Request):
+    """Optivoya V3 3-Step Progressive Workspace UI (accessible with guest fallback)."""
+    user = get_current_user(request)
+    dummy_allowed = is_dummy_mode_allowed(user) if user else True
+    is_advisor = is_advisor_user(user) if user else False
+    role = get_user_role(user) if user else "guest"
+    return templates.TemplateResponse("planner/planner_v3.html", {
+        "request": request,
+        "user": user or "guest_planner",
+        "role": role,
+        "is_advisor": is_advisor,
+        "dummy_mode_allowed": dummy_allowed,
+        "is_production": IS_PRODUCTION,
+    })
+
+
+@router.post("/api/planner/build-door-to-door")
+async def api_planner_build_door_to_door(req: BuildDoorToDoorRequest):
+    """Build complete Door-to-Door logistics, day-by-day itinerary, and itemized TripLedger."""
+    city = str(req.destination.get("city") or req.destination.get("name") or "")
+    country = str(req.destination.get("country") or "")
+    eur_rate = get_eur_huf_rate()
+
+    # 1. Numbeo transit, taxi & meal rates
+    rates: Dict[str, Any] = {}
+    try:
+        from app.services import numbeo_service
+        if hasattr(numbeo_service, "get_city_transit_and_taxi_rates"):
+            rates = numbeo_service.get_city_transit_and_taxi_rates(city, country)
+        else:
+            _, _, breakdown = numbeo_service.get_city_cost_and_safety(city, country)
+            raw_prices = breakdown.get("raw_prices_eur", {}) if isinstance(breakdown, dict) else {}
+            rates = {
+                "transport_ticket_eur": raw_prices.get("transport_ticket", 2.0),
+                "meal_inexpensive_eur": raw_prices.get("meal_inexpensive", 14.0),
+                "meal_midrange_eur": raw_prices.get("meal_midrange", 28.0),
+                "coffee_eur": raw_prices.get("coffee", 3.0),
+                "taxi_start_eur": 4.0,
+                "taxi_per_km_eur": 1.5,
+            }
+    except Exception as exc:
+        print(f"[DOOR-TO-DOOR NUMBEO WARN] {exc}")
+
+    # 2. DoorToDoorLogisticsService & DeepPoolDayPlannerService (Phases 2 & 3)
+    try:
+        from app.services.door_to_door_logistics_service import DoorToDoorLogisticsService
+        from app.services.deep_pool_day_planner_service import DeepPoolDayPlannerService
+
+        logistics_svc = DoorToDoorLogisticsService()
+        in_leg = dict(req.in_flight or req.out_flight.get("inbound") or req.out_flight.get("in_leg") or {})
+        out_leg = dict(req.out_flight.get("outbound") or req.out_flight.get("out_leg") or req.out_flight)
+        if not out_leg.get("dep_time") and req.out_flight.get("out_dep_time"):
+            out_leg["dep_time"] = req.out_flight["out_dep_time"]
+        if not out_leg.get("arr_time") and req.out_flight.get("out_arr_time"):
+            out_leg["arr_time"] = req.out_flight["out_arr_time"]
+        if not out_leg.get("arr_airport") and req.out_flight.get("out_arr_airport"):
+            out_leg["arr_airport"] = req.out_flight["out_arr_airport"]
+        if not out_leg.get("dep_airport") and req.out_flight.get("out_dep_airport"):
+            out_leg["dep_airport"] = req.out_flight["out_dep_airport"]
+        if not in_leg.get("dep_time") and req.out_flight.get("in_dep_time"):
+            in_leg["dep_time"] = req.out_flight["in_dep_time"]
+        if not in_leg.get("arr_time") and req.out_flight.get("in_arr_time"):
+            in_leg["arr_time"] = req.out_flight["in_arr_time"]
+        if not in_leg.get("dep_airport") and req.out_flight.get("in_dep_airport"):
+            in_leg["dep_airport"] = req.out_flight["in_dep_airport"]
+        if not in_leg.get("arr_airport") and req.out_flight.get("in_arr_airport"):
+            in_leg["arr_airport"] = req.out_flight["in_arr_airport"]
+        acc = req.accommodation or {}
+
+        raw_lat = acc.get("lat") or req.destination.get("lat")
+        raw_lon = acc.get("lon") or req.destination.get("lon")
+        if not raw_lat or not raw_lon:
+            try:
+                from app.services.destination_service import load_all_destinations
+                city_l = city.strip().lower()
+                for d_item in load_all_destinations():
+                    if (d_item.get("city") or d_item.get("name") or "").strip().lower() == city_l:
+                        raw_lat = d_item.get("lat")
+                        raw_lon = d_item.get("lon")
+                        break
+            except Exception:
+                pass
+        hotel_lat = float(raw_lat or 41.3851)
+        hotel_lon = float(raw_lon or 2.1734)
+        nights = int(acc.get("nights") or acc.get("stay_nights") or 4)
+        out_airline = str(out_leg.get("airline") or req.out_flight.get("airline") or "")
+        in_airline = str(in_leg.get("airline") or out_airline)
+        is_mixed = bool(out_airline and in_airline and out_airline != in_airline)
+
+        outbound_transfer = logistics_svc.estimate_airport_transfer(
+            airport_code=str(out_leg.get("arr_airport") or out_leg.get("destination_airport") or ""),
+            hotel_lat=hotel_lat,
+            hotel_lon=hotel_lon,
+            city_name=city,
+            country=country,
+            event_time_hhmm=_extract_hhmm(out_leg.get("arr_time") or out_leg.get("arrival_time"), "14:00"),
+            prefer_public_transit=req.prefer_public_transit,
+            eur_huf_rate=eur_rate,
+        )
+        inbound_transfer = logistics_svc.estimate_airport_transfer(
+            airport_code=str(in_leg.get("dep_airport") or out_leg.get("arr_airport") or ""),
+            hotel_lat=hotel_lat,
+            hotel_lon=hotel_lon,
+            city_name=city,
+            country=country,
+            event_time_hhmm=_extract_hhmm(in_leg.get("dep_time") or in_leg.get("departure_time"), "16:00"),
+            prefer_public_transit=req.prefer_public_transit,
+            eur_huf_rate=eur_rate,
+        )
+
+        # Scale per-person public transit ticket cost by adults (taxi remains 1 car)
+        adults_safe = max(1, int(req.adults or 1))
+        for tr in (outbound_transfer, inbound_transfer):
+            if tr.get("mode") == "transit" and adults_safe > 1:
+                tr["cost_huf"] = round(float(tr.get("cost_huf") or 0) * adults_safe)
+                tr["transit_cost_huf"] = tr["cost_huf"]
+                tr["formula_explanation"] = f"{adults_safe} fő × ({tr.get('formula_explanation', '')})"
+
+        baggage_estimate = logistics_svc.estimate_baggage_cost(
+            cabin_bags=req.cabin_bags,
+            nights=nights,
+            is_mixed_airline=is_mixed,
+            out_airline=out_airline,
+            in_airline=in_airline,
+        )
+
+        def _ensure_iso_dt(leg: Dict[str, Any], time_key: str, date_key: str, fallback_date: str) -> Dict[str, Any]:
+            copy_leg = dict(leg)
+            val = str(copy_leg.get(time_key) or "").strip()
+            if val and "T" not in val and "-" not in val and ":" in val:
+                d_str = str(copy_leg.get(date_key) or fallback_date)[:10]
+                copy_leg[time_key] = f"{d_str}T{val[:5]}:00"
+            return copy_leg
+
+        today_str = datetime.now(timezone.utc).strftime("%Y-%m-%d")
+        later_str = (datetime.now(timezone.utc) + timedelta(days=nights)).strftime("%Y-%m-%d")
+        norm_out = _ensure_iso_dt(out_leg if "price_huf" in out_leg else req.out_flight, "dep_time", "dep_date", today_str)
+        norm_out = _ensure_iso_dt(norm_out, "arr_time", "arr_date", today_str)
+        if not norm_out.get("price_huf") and not norm_out.get("total_price_huf"):
+            norm_out["price_huf"] = req.out_flight.get("total_price_huf") or req.out_flight.get("price_huf") or 0
+        norm_in = _ensure_iso_dt(in_leg, "dep_time", "dep_date", later_str)
+        norm_in = _ensure_iso_dt(norm_in, "arr_time", "arr_date", later_str)
+
+        plan = DeepPoolDayPlannerService.build_door_to_door_plan(
+            destination=req.destination,
+            out_flight=norm_out,
+            in_flight=norm_in,
+            accommodation=acc,
+            outbound_transfer=outbound_transfer,
+            inbound_transfer=inbound_transfer,
+            baggage_estimate=baggage_estimate,
+            live_events=req.live_events,
+            evergreen_pois=req.evergreen_pois,
+            numbeo_rates=rates,
+            logistics_preferences=req.logistics_preferences,
+            adults=req.adults,
+            eur_huf_rate=eur_rate,
+        )
+        if isinstance(plan, dict) and "transfers" not in plan:
+            plan["transfers"] = {
+                "outbound_transfer": outbound_transfer,
+                "inbound_transfer": inbound_transfer,
+            }
+        return JSONResponse({"status": "ok", "plan": plan})
+    except ImportError:
+        plan = _fallback_build_door_to_door_plan(req, rates, eur_rate)
+        return JSONResponse({"status": "ok", "plan": plan, "is_fallback": True})
+    except Exception as exc:
+        print(f"[DOOR-TO-DOOR BUILD ERROR] {exc}")
+        raise HTTPException(status_code=500, detail=str(exc))
+

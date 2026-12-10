@@ -104,6 +104,7 @@ Ez a fájl az Optivoya (DreamTrip) projekt navigációs térképe. Minden lénye
 * [[advisor-api-contract]] — REST API szerződések, Pydantic sémák, idempotencia és lapozási szabványok.
 * [[advisor-proposal-versioning]] — Multi-Option ajánlatok verziózása, immutable snapshotok és kliens-biztonságos megosztás.
 * [[master-planner-blueprint]] — Master Planner Teljes Rendszer Blueprint és Műszaki/Üzleti Architektúra.
+* [[optivoya-v3-engineering-blueprint]] — Optivoya V3 Moduláris Engineering Blueprint (6 rétegű tervrajz, kanonikus sémák, 0 vakvágány változó-mátrix, Mermaid ábrák).
 * [[fastapi-backend]] — Python FastAPI aszinkron backend szerver és REST végpontok.
 * [[supabase-database]] — Supabase Cloud PostgreSQL & PostgREST telemetria és béta felhasználói adatbázis.
 * [[kiwi-scraper]] — Kiwi.com GraphQL és REST járatkereső modul.
