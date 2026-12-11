@@ -612,8 +612,8 @@
 
         .dual-products-grid {
             display: grid;
-            grid-template-columns: 1fr 1fr;
-            gap: 2rem;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 1.75rem;
             margin-top: 2.5rem;
         }
 
@@ -938,8 +938,8 @@
     <!-- ── TOP NAVIGATION ──────────────────────────────────────────────── -->
     <header class="site-header">
         <div class="container nav-wrapper">
-            <a href="/main" class="brand-logo">
-                <span class="brand-dot"></span>
+            <a href="/" class="brand-logo">
+                <img src="/assets/logo_nobg.png" alt="VitaSteps Logo" style="height: 34px; width: auto;">
                 <span>VitaSteps</span>
             </a>
 
@@ -1142,7 +1142,7 @@
                                 <strong>VitaSteps túraérmek</strong> — ha inkább egy teljesíthető hegyi túrakihívásra és nehéz féméremre vágysz.
                             </div>
                         </div>
-                        <a href="/index.html" class="btn-secondary-link" onclick="trackSecondaryClick('/index.html')">
+                        <a href="#termekek" class="btn-secondary-link" onclick="trackSecondaryClick('#termekek')">
                             <span>Megnézem a túraérmeket</span>
                             <span class="material-symbols-outlined">chevron_right</span>
                         </a>
@@ -1174,10 +1174,16 @@
                                 Teljesíts különleges természeti túrakihívásokat a Dunakanyarban vagy a Pilisben, igazold
                                 a feljutást, és őrizd meg a sikert egy <strong>100-as sorszámozott, prémium 3D fém emlékéremmel</strong>.
                             </p>
-                            <a href="/index.html" class="btn-primary-action" onclick="trackPrimaryClick('/index.html')">
-                                <span>Megnézem a túraérmeket</span>
-                                <span class="material-symbols-outlined">arrow_forward</span>
-                            </a>
+                            <div style="display:flex; gap:10px; flex-wrap:wrap;">
+                                <a href="/nagykevely/index.html" class="btn-primary-action" onclick="trackPrimaryClick('/nagykevely/index.html')">
+                                    <span>Nagy-Kevély csillagai</span>
+                                    <span class="material-symbols-outlined">arrow_forward</span>
+                                </a>
+                                <a href="/predikalo/index.html" class="btn-primary-action" style="background:var(--surface-elevated); color:#fff; border:1px solid var(--surface-border);" onclick="trackPrimaryClick('/predikalo/index.html')">
+                                    <span>Prédikálószék Vertical 100</span>
+                                    <span class="material-symbols-outlined">arrow_forward</span>
+                                </a>
+                            </div>
                         </div>
                     </div>
 
@@ -1216,7 +1222,7 @@
                                 <h4 style="font-size:1.2rem; color:#fff; margin:4px 0 8px;">VitaSteps Túraérmek</h4>
                                 <p style="font-size:0.85rem; color:var(--text-mid); margin-bottom:1.2rem;">Dunakanyar és Pilis hegycsúcsok, limitált sorszámozott fémérmek.</p>
                             </div>
-                            <a href="/index.html" class="btn-primary-action" style="padding:0.7rem 1.2rem; font-size:0.88rem; justify-content:center;" onclick="trackPrimaryClick('/index.html')">
+                            <a href="#termekek" class="btn-primary-action" style="padding:0.7rem 1.2rem; font-size:0.88rem; justify-content:center;" onclick="trackPrimaryClick('#termekek')">
                                 <span>Túraérmek felfedezése</span>
                                 <span class="material-symbols-outlined" style="font-size:16px;">arrow_forward</span>
                             </a>
@@ -1257,85 +1263,135 @@
             </div>
 
             <div class="dual-products-grid">
-                <!-- CARD 1: VITASTEPS TÚRAÉRMEK -->
+                <!-- CARD 1: NAGY-KEVÉLY ÉREM -->
                 <div class="product-choice-card">
                     <div class="card-image-box"
-                        style="background-image: url('https://images.unsplash.com/photo-1464822759023-fed622ff2c3b?auto=format&fit=crop&w=1000&q=80');">
+                        style="background-image: url('/assets/nagykevely/nagy_kevely_creative_v4.png');">
                         <div class="card-gradient-overlay"></div>
                         <div class="card-pill-badges">
-                            <span class="pill-badge lime">Hegyi Túrakihívás</span>
-                            <span class="pill-badge">100 limitált érem</span>
+                            <span class="pill-badge lime">Pilis Túrakihívás</span>
+                            <span class="pill-badge">100 db limitált érem</span>
                         </div>
                     </div>
 
                     <div class="card-body">
-                        <div class="card-subline lime">Fizikai Teljesítmény & Gyűjthető Érmek</div>
-                        <h3 class="card-heading">VitaSteps Túraérmek</h3>
+                        <div class="card-subline lime">Hegyi Túrakihívás + Fémérem • 7 990 Ft</div>
+                        <h3 class="card-heading">A Nagy-Kevély csillagai</h3>
                         <p class="card-desc">
-                            Teljesíts különleges hegyi túrakihívásokat a Dunakanyarban vagy a Pilisben, igazold a
-                            feljutást, és őrizd meg az élményt egy kézzelfogható, számozott nehéz fém éremmel.
+                            Választható távok (5 / 10 / 13 / 21 km) a Pilis egyik legszebb gerincén. Igazold a feljutást GPX-szel vagy fotóval, és <strong>ingyenes szállítással</strong> küldjük a számozott fémérmed!
+                        </p>
+
+                        <div class="card-chips-row">
+                            <span class="mini-chip">
+                                <span class="material-symbols-outlined" style="font-size: 14px; color: var(--accent-lime);">nights_stay</span>
+                                <span>5–21 km távok</span>
+                            </span>
+                            <span class="mini-chip">
+                                <span class="material-symbols-outlined" style="font-size: 14px; color: var(--accent-lime);">auto_stories</span>
+                                <span>Ingyenes Kalandkönyv</span>
+                            </span>
+                            <span class="mini-chip">
+                                <span class="material-symbols-outlined" style="font-size: 14px; color: var(--accent-lime);">local_shipping</span>
+                                <span>Ingyenes Foxpost szállítás</span>
+                            </span>
+                        </div>
+
+                        <div style="display:grid; grid-template-columns:1fr 1fr; gap:0.65rem;">
+                            <a href="/nagykevely/index.html" class="btn-card-action lime" style="background:var(--surface-elevated); color:#fff; border:1px solid var(--surface-border);" onclick="trackDirectClick('nagykevely_details')">
+                                <span>Részletek</span>
+                            </a>
+                            <a href="/checkout.html?c=pilis" class="btn-card-action lime" onclick="trackDirectClick('nagykevely_checkout')">
+                                <span>Nevezek &rarr;</span>
+                            </a>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- CARD 2: PRÉDIKÁLÓSZÉK ÉREM -->
+                <div class="product-choice-card">
+                    <div class="card-image-box"
+                        style="background-image: url('/assets/predikalo/vitasteps_v2_medal_predikaloszek_1775926135052.png'); background-size: cover; background-position: center;">
+                        <div class="card-gradient-overlay"></div>
+                        <div class="card-pill-badges">
+                            <span class="pill-badge lime">Dunakanyar</span>
+                            <span class="pill-badge">100 db limitált érem</span>
+                        </div>
+                    </div>
+
+                    <div class="card-body">
+                        <div class="card-subline lime">Hegyi Túrakihívás + Fémérem • 7 990 Ft</div>
+                        <h3 class="card-heading">Prédikálószék Vertical 100</h3>
+                        <p class="card-desc">
+                            Ikonikus csúcshódítás a Dunakanyar felett (10 / 15 / 20 / 25 km). Számozott, nehéz gyűjtői fémérem <strong>ingyenes szállítással</strong> a sikeres teljesítőknek.
                         </p>
 
                         <div class="card-chips-row">
                             <span class="mini-chip">
                                 <span class="material-symbols-outlined" style="font-size: 14px; color: var(--accent-lime);">landscape</span>
-                                <span>Prédikálószék (14.2 km)</span>
-                            </span>
-                            <span class="mini-chip">
-                                <span class="material-symbols-outlined" style="font-size: 14px; color: var(--accent-lime);">nights_stay</span>
-                                <span>Nagy-Kevély (9.8 km)</span>
+                                <span>10–25 km távok</span>
                             </span>
                             <span class="mini-chip">
                                 <span class="material-symbols-outlined" style="font-size: 14px; color: var(--accent-lime);">verified</span>
-                                <span>Saját tempóban</span>
+                                <span>GPX / Fotó igazolás</span>
+                            </span>
+                            <span class="mini-chip">
+                                <span class="material-symbols-outlined" style="font-size: 14px; color: var(--accent-lime);">local_shipping</span>
+                                <span>Ingyenes Foxpost szállítás</span>
                             </span>
                         </div>
 
-                        <a href="/index.html" class="btn-card-action lime" onclick="trackDirectClick('medals')">
-                            <span>Felfedezem a túraérmeket</span>
-                            <span class="material-symbols-outlined">arrow_forward</span>
-                        </a>
+                        <div style="display:grid; grid-template-columns:1fr 1fr; gap:0.65rem;">
+                            <a href="/predikalo/index.html" class="btn-card-action lime" style="background:var(--surface-elevated); color:#fff; border:1px solid var(--surface-border);" onclick="trackDirectClick('predikalo_details')">
+                                <span>Részletek</span>
+                            </a>
+                            <a href="/checkout.html?c=predikaloszek" class="btn-card-action lime" onclick="trackDirectClick('predikalo_checkout')">
+                                <span>Nevezek &rarr;</span>
+                            </a>
+                        </div>
                     </div>
                 </div>
 
-                <!-- CARD 2: VITASTEPS KITÉRŐ -->
+                <!-- CARD 3: VITASTEPS KITÉRŐ -->
                 <div class="product-choice-card">
                     <div class="card-image-box"
-                        style="background-image: url('https://lh3.googleusercontent.com/aida-public/AB6AXuALOjt5GVAPKgBAkrRM19EntLT6zcXPmu4gpT-48vhuahgj-A7ZjO5hC_U_esnv7w_Muv6pN4y7SHSKa4RcqXd36BQ0HHvdyIM1Xq64NjMDzTRIlnn0QiMnjMLzA-OeyPGHv9BqWeExRMzDuE3cKBBjDtMmMv-p2RgFhmfJkwE6a0NdBk2ALLEztFRLIRQYS53VYz-qsmbVO0S7c5bMwDHExp1DVs75y02OBdECq1g');">
+                        style="background-image: url('/app/assets/pois/hero_m1.jpg');">
                         <div class="card-gradient-overlay"></div>
                         <div class="card-pill-badges">
-                            <span class="pill-badge cyan">Digitális Élmény</span>
-                            <span class="pill-badge">Hangos narrációval</span>
+                            <span class="pill-badge cyan">Digitális Audio Séta</span>
+                            <span class="pill-badge">1. megálló ingyen</span>
                         </div>
                     </div>
 
                     <div class="card-body">
-                        <div class="card-subline cyan">Városi Séták & Történetmesélés</div>
+                        <div class="card-subline cyan">Városi Élményséta • 3 990 Ft</div>
                         <h3 class="card-heading">VitaSteps Kitérő</h3>
                         <p class="card-desc">
-                            Fedezd fel a várost történeteken, különleges helyszíneken és önállóan bejárható sétákon
-                            keresztül, professzionális színészi narrációval és beépített GPS térképpel.
+                            Sétálj kötött időpont és 30 fős tömeg nélkül Budapest titkos helyszínein! Imre hangos narrációjával, saját tempóban — bármikor megállhatsz egy kávéra, az 1. megálló pedig ingyenes.
                         </p>
 
                         <div class="card-chips-row">
                             <span class="mini-chip">
-                                <span class="material-symbols-outlined" style="font-size: 14px; color: var(--accent-cyan);">location_on</span>
-                                <span>A Palotanegyed Titkai</span>
+                                <span class="material-symbols-outlined" style="font-size: 14px; color: var(--accent-cyan);">schedule</span>
+                                <span>Nincs kötött időpont</span>
                             </span>
                             <span class="mini-chip">
                                 <span class="material-symbols-outlined" style="font-size: 14px; color: var(--accent-cyan);">headphones</span>
-                                <span>Színészi narráció</span>
+                                <span>Hangos narráció</span>
                             </span>
                             <span class="mini-chip">
-                                <span class="material-symbols-outlined" style="font-size: 14px; color: var(--accent-cyan);">devices</span>
-                                <span>App letöltés nélkül</span>
+                                <span class="material-symbols-outlined" style="font-size: 14px; color: var(--accent-cyan);">all_inclusive</span>
+                                <span>Örök hozzáférés</span>
                             </span>
                         </div>
 
-                        <a href="/kitero" class="btn-card-action cyan" onclick="trackDirectClick('kitero')">
-                            <span>Felfedezem a sétákat</span>
-                            <span class="material-symbols-outlined">arrow_forward</span>
-                        </a>
+                        <div style="display:grid; grid-template-columns:1fr 1fr; gap:0.65rem;">
+                            <a href="/kitero/" class="btn-card-action cyan" style="background:var(--surface-elevated); color:#fff; border:1px solid var(--surface-border);" onclick="trackDirectClick('kitero_details')">
+                                <span>Részletek</span>
+                            </a>
+                            <a href="/app/" class="btn-card-action cyan" onclick="trackDirectClick('kitero_app')">
+                                <span>Kipróbálom &rarr;</span>
+                            </a>
+                        </div>
                     </div>
                 </div>
             </div>
@@ -1409,7 +1465,7 @@
                 <div class="footer-links">
                     <h5>Hegyi Túrák</h5>
                     <ul>
-                        <li><a href="/index.html">Prédikálószék Vertical 100</a></li>
+                        <li><a href="/predikalo/index.html">Prédikálószék Vertical 100</a></li>
                         <li><a href="/nagykevely/index.html">Nagy-Kevély Csillagai</a></li>
                         <li><a href="/checkout.html">Érem Rendelés & Checkout</a></li>
                     </ul>
@@ -1544,6 +1600,13 @@
         }
 
         function trackDirectClick(productId) {
+            try {
+                if (productId && productId.includes('nagykevely')) {
+                    sessionStorage.setItem('vitasteps_active_campaign', 'pilis');
+                } else if (productId && productId.includes('predikalo')) {
+                    sessionStorage.setItem('vitasteps_active_campaign', 'predikaloszek');
+                }
+            } catch (e) {}
             trackEvent('product_direct_click', { product_id: productId });
         }
 

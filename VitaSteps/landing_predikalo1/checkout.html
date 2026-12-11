@@ -1808,10 +1808,17 @@
         let discountDebounceTimer = null;
         let activeDiscountData = null;
 
-        // URL Parameters & Attribution Extraction
+        // URL Parameters & Referrer/Session Fallback
         const urlParams = new URLSearchParams(window.location.search);
         const paramC = (urlParams.get('c') || '').toLowerCase();
-        if (paramC === 'pilis' || paramC === 'nagykevely' || paramC === 'kevely') {
+        const refUrl = (document.referrer || '').toLowerCase();
+        let savedCamp = '';
+        try { savedCamp = (sessionStorage.getItem('vitasteps_active_campaign') || '').toLowerCase(); } catch (e) {}
+
+        if (
+            paramC === 'pilis' || paramC === 'nagykevely' || paramC === 'kevely' ||
+            (!paramC && (refUrl.includes('nagykevely') || refUrl.includes('kevely') || savedCamp === 'pilis'))
+        ) {
             campaignKey = 'pilis';
             campaignConfig = DEFAULT_CAMPAIGNS.pilis;
         } else {

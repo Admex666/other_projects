@@ -4,11 +4,11 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Prédikálószék Kihívás – VitaSteps | Limitált 100 darabos érem</title>
+    <title>Prédikálószék Vertical 100 – VitaSteps | Limitált 100 darabos érem</title>
     <meta name="description"
-        content="Teljesítsd a Prédikálószék túrát május 28. és június 30. között, igazold a teljesítményed, és szerezd meg a kézzel festett Antique Nickel érmedet. Limitált, 100 darabos első széria.">
-    <link rel="stylesheet" href="/style.css">
-    <link rel="icon" type="image/png" href="/assets/logo.png">
+        content="Jelentkezz a Prédikálószék kihívásra <span class="dyn-month-end-ig">hónap végéig</span>, teljesítsd a túrát bármikor a saját tempódban, igazold a teljesítményed, és szerezd meg a kézzel festett Prédikálószék Vertical 100 érmet. Limitált, 100 darabos széria.">
+    <link rel="stylesheet" href="../style.css">
+    <link rel="icon" type="image/png" href="../assets/logo.png">
 
     <!-- Leaflet CSS for Map -->
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.css" />
@@ -41,6 +41,416 @@
             border-color: var(--accent);
             font-weight: 600;
         }
+
+        /* ÉREM KÉP MÉRET KORLÁTOZÁS */
+        #medal-hero-img {
+            width: 100%;
+            height: auto;
+            max-width: 440px;
+            display: block;
+            margin: 0 auto;
+        }
+
+        .hero-image {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            width: 100%;
+            max-width: 100%;
+        }
+
+        .medal-float {
+            width: 100%;
+            max-width: 100%;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        /* STATS BAR */
+        .stats-bar-section {
+            background: var(--surface);
+            border-top: 1px solid var(--border);
+            border-bottom: 1px solid var(--border);
+            padding: 2.5rem 0;
+            position: relative;
+        }
+
+        .stats-bar-inner {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 2.5rem;
+            text-align: center;
+        }
+
+        .stat-card h3 {
+            font-size: 2.5rem;
+            font-weight: 900;
+            color: var(--accent);
+            margin: 0 0 0.5rem 0;
+            text-shadow: 0 0 15px var(--accent-glow);
+        }
+
+        .stat-card p {
+            font-size: 0.95rem;
+            color: var(--text-mid);
+            margin: 0;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+        }
+
+        /* GUIDEBOOK SECTION */
+        .guidebook-section {
+            padding: 5rem 0;
+            position: relative;
+        }
+
+        .guidebook-inner {
+            display: grid;
+            grid-template-columns: 1.1fr 1fr;
+            gap: 4rem;
+            align-items: center;
+        }
+
+        .guidebook-mockup-wrapper {
+            background: radial-gradient(circle at center, rgba(191, 255, 0, 0.08) 0%, rgba(4, 6, 10, 0) 70%);
+            padding: 2rem;
+            border-radius: var(--radius-md);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            border: 1px solid var(--border);
+        }
+
+        .guidebook-mockup {
+            width: 100%;
+            max-width: 320px;
+            background: linear-gradient(135deg, #1e293b 0%, #0f172a 100%);
+            border-radius: 8px;
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.5), inset 0 1px 1px rgba(255, 255, 255, 0.1);
+            border: 1px solid rgba(255, 255, 255, 0.05);
+            aspect-ratio: 1 / 1.414;
+            /* Book ratio */
+            position: relative;
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            padding: 2rem;
+        }
+
+        .guidebook-mockup-deco {
+            position: absolute;
+            top: -20%;
+            right: -20%;
+            width: 60%;
+            height: 60%;
+            background: var(--accent);
+            opacity: 0.15;
+            filter: blur(40px);
+            border-radius: 50%;
+        }
+
+        /* STOCK STATUS */
+        .stock-indicator-container {
+            margin-top: 1rem;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.75rem;
+            background: rgba(239, 68, 68, 0.05);
+            border: 1px solid rgba(239, 68, 68, 0.2);
+            padding: 0.75rem 1.25rem;
+            border-radius: 8px;
+            font-size: 0.9rem;
+            font-weight: 600;
+        }
+
+        .stock-pulse {
+            width: 10px;
+            height: 10px;
+            background: #ef4444;
+            border-radius: 50%;
+            box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.7);
+            animation: pulse 1.8s infinite;
+        }
+
+        @keyframes pulse {
+            0% {
+                transform: scale(0.95);
+                box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.7);
+            }
+
+            70% {
+                transform: scale(1);
+                box-shadow: 0 0 0 6px rgba(239, 68, 68, 0);
+            }
+
+            100% {
+                transform: scale(0.95);
+                box-shadow: 0 0 0 0 rgba(239, 68, 68, 0);
+            }
+        }
+
+        /* LEAD GATE & GATED SECTIONS STYLING */
+        .lead-gate-card {
+            background: linear-gradient(135deg, rgba(18, 24, 36, 0.96) 0%, rgba(12, 15, 21, 0.98) 100%);
+            border: 2px solid var(--accent);
+            border-radius: 16px;
+            padding: 2.5rem 2rem;
+            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.6), 0 0 30px rgba(196, 255, 0, 0.15);
+            margin: 0 0 2.5rem 0;
+            text-align: center;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .lead-gate-card::before {
+            content: '';
+            position: absolute;
+            top: -50px;
+            right: -50px;
+            width: 160px;
+            height: 160px;
+            background: radial-gradient(circle, rgba(196, 255, 0, 0.25) 0%, transparent 70%);
+            pointer-events: none;
+        }
+
+        .lead-gate-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.4rem;
+            background: rgba(196, 255, 0, 0.12);
+            border: 1px solid var(--accent);
+            color: var(--accent);
+            font-size: 0.82rem;
+            font-weight: 800;
+            text-transform: uppercase;
+            letter-spacing: 0.08em;
+            padding: 0.4rem 0.95rem;
+            border-radius: 20px;
+            margin-bottom: 1rem;
+        }
+
+        .lead-form-grid {
+            display: flex;
+            gap: 0.75rem;
+            justify-content: center;
+            align-items: center;
+            flex-wrap: wrap;
+            max-width: 650px;
+            margin: 1.5rem auto 0;
+        }
+
+        .lead-input {
+            background: #06090e;
+            border: 1px solid rgba(255, 255, 255, 0.18);
+            color: #fff;
+            padding: 0.85rem 1.25rem;
+            border-radius: 10px;
+            font-size: 1rem;
+            font-family: inherit;
+            flex: 1 1 200px;
+            min-width: 180px;
+            transition: border-color 0.2s, box-shadow 0.2s;
+        }
+
+        .lead-input:focus {
+            outline: none;
+            border-color: var(--accent);
+            box-shadow: 0 0 12px rgba(196, 255, 0, 0.3);
+        }
+
+        .lead-submit-btn {
+            background: var(--accent);
+            color: #04060a;
+            border: none;
+            padding: 0.9rem 1.5rem;
+            border-radius: 10px;
+            font-size: 1.05rem;
+            font-weight: 800;
+            cursor: pointer;
+            font-family: inherit;
+            transition: transform 0.15s, box-shadow 0.2s;
+            box-shadow: 0 4px 15px rgba(196, 255, 0, 0.35);
+            flex: 1 1 100%;
+        }
+
+        .lead-submit-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 22px rgba(196, 255, 0, 0.5);
+        }
+
+        .lead-submit-btn:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .lead-unlocked-card {
+            background: rgba(196, 255, 0, 0.08);
+            border: 1px solid rgba(196, 255, 0, 0.4);
+            border-radius: 12px;
+            padding: 1.5rem 2rem;
+            margin: 0 0 2rem 0;
+            text-align: center;
+        }
+
+        /* GATED SECTIONS BLUR STATES */
+        .gated-blur-locked {
+            filter: blur(4px);
+            opacity: 0.45;
+            pointer-events: none;
+            user-select: none;
+            transition: filter 0.4s ease, opacity 0.4s ease;
+        }
+
+        .gated-blur-unlocked {
+            filter: none !important;
+            opacity: 1 !important;
+            pointer-events: auto !important;
+            user-select: auto !important;
+        }
+
+        /* MAP LOCK OVERLAY */
+        .map-lock-overlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(4, 6, 10, 0.78);
+            backdrop-filter: blur(4px);
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            z-index: 500;
+            text-align: center;
+            padding: 1.5rem;
+            border-radius: 12px;
+            cursor: pointer;
+            transition: background 0.2s;
+        }
+
+        .map-lock-overlay:hover {
+            background: rgba(4, 6, 10, 0.88);
+        }
+
+        @media (max-width: 768px) {
+
+            html,
+            body {
+                max-width: 100vw;
+                overflow-x: hidden;
+            }
+
+            .container {
+                width: 100%;
+                max-width: 100vw;
+                padding: 0 1rem !important;
+                box-sizing: border-box;
+            }
+
+            .guidebook-inner {
+                grid-template-columns: 1fr;
+                gap: 2.5rem;
+            }
+
+            .guidebook-mockup-wrapper {
+                order: 2;
+                width: 100% !important;
+                max-width: 100% !important;
+                box-sizing: border-box !important;
+                padding: 1rem !important;
+            }
+
+            .guidebook-mockup {
+                max-width: 280px !important;
+                width: 100% !important;
+            }
+
+            .sticky-cta-mobile {
+                display: flex !important;
+                left: 0;
+                right: 0;
+                width: 100%;
+                padding: 1rem;
+                box-sizing: border-box;
+            }
+
+            .sticky-cta-mobile a {
+                max-width: 480px;
+                margin: 0 auto;
+                width: 100%;
+                box-sizing: border-box;
+            }
+
+            /* Header és Hero méretcsökkentés mobilon */
+            .nav-inner {
+                padding: 0.6rem 1rem !important;
+            }
+
+            .logo {
+                font-size: 1.15rem !important;
+            }
+
+            .hero {
+                padding: 1.5rem 0 !important;
+            }
+
+            .hero-inner {
+                gap: 1rem !important;
+            }
+
+            .hero-text h1 {
+                font-size: 1.85rem !important;
+                line-height: 1.25 !important;
+                margin-bottom: 0.75rem !important;
+            }
+
+            .hero-text p {
+                font-size: 0.92rem !important;
+                line-height: 1.5 !important;
+                margin-bottom: 0.75rem !important;
+            }
+
+            .hero-actions {
+                margin-top: 1rem !important;
+            }
+
+            .hero-image-mobile {
+                display: block !important;
+            }
+
+            .hero-image {
+                display: none !important;
+            }
+
+            /* Extrém kis képernyők (pl. iPhone 12 Pro - 390px) */
+            @media (max-width: 400px) {
+                .nav-inner {
+                    padding: 0.5rem 0.75rem !important;
+                }
+
+                #nav-cta {
+                    font-size: 0.78rem !important;
+                    padding: 0.4rem 0.80rem !important;
+                }
+
+                .logo {
+                    font-size: 1rem !important;
+                }
+
+                .hero-text h1 {
+                    font-size: 1.65rem !important;
+                }
+
+                .hero-text p {
+                    font-size: 0.88rem !important;
+                }
+            }
+        }
     </style>
 
     <!-- Meta Pixel Code -->
@@ -70,10 +480,10 @@
     <script defer src="/_vercel/insights/script.js"></script>
     <!-- Microsoft Clarity -->
     <script type="text/javascript">
-        (function(c,l,a,r,i,t,y){
-            c[a]=c[a]||function(){(c[a].q=c[a].q||[]).push(arguments)};
-            t=l.createElement(r);t.async=1;t.src="https://www.clarity.ms/tag/"+i;
-            y=l.getElementsByTagName(r)[0];y.parentNode.insertBefore(t,y);
+        (function (c, l, a, r, i, t, y) {
+            c[a] = c[a] || function () { (c[a].q = c[a].q || []).push(arguments) };
+            t = l.createElement(r); t.async = 1; t.src = "https://www.clarity.ms/tag/" + i;
+            y = l.getElementsByTagName(r)[0]; y.parentNode.insertBefore(t, y);
         })(window, document, "clarity", "script", "xx85zg2g25");
     </script>
 </head>
@@ -84,7 +494,7 @@
     <nav>
         <div class="container nav-inner">
             <div class="logo">VITASTEPS</div>
-            <a href="#checkout-section" class="btn btn-primary btn-sm" id="nav-cta">Nevezek &rarr;</a>
+            <a href="/checkout.html?c=predikaloszek" class="btn btn-primary btn-sm" id="nav-cta">Kérem az érmet 🏅</a>
         </div>
     </nav>
 
@@ -92,51 +502,125 @@
     <section class="hero">
         <div class="container hero-inner">
             <div class="hero-text">
-                <div class="badge" id="badge-earlybird">✅ A Kihívás Elindult! &mdash; Nevezés a készlet erejéig</div>
+                <div class="badge" id="badge-earlybird"
+                    style="background: rgba(196, 255, 0, 0.15); border-color: var(--accent); color: var(--accent); font-weight: 800; letter-spacing: 0.04em;">
+                    🏔️ ELINDULT A <span class="dyn-month-adj-upper">AKTUÁLIS</span> KIHÍVÁS!</div>
                 <h1>Mászd meg a <span class="accent">Prédikálószéket</span>.<br>Viseld a bizonyítékát.</h1>
-                <p>Az érem, amit <strong>nem lehet megvenni</strong>, csak teljesíteni. Nevezz be,
-                    teljesítsd a túrát <strong>május 28. és június 30. között</strong>, és postázzuk a kézzel festett
+                <p>Az érem, amit <strong>nem lehet megvenni</strong>, csak teljesíteni. Nevezz be a kihívásra a
+                    <strong>jelentkezési határidőig: <span class="dyn-month-end-ig">hónap végéig</span></strong>, a túrát pedig <strong>bármikor,
+                        időkorlát nélkül teljesítheted</strong>, és megszolgálod a csodás, prémium kivitelezésű
                     érmedet.</p>
                 <p style="margin-top:-1rem; color: var(--text-mid); font-size:0.95rem;">Választhatsz több távolság közül
-                    (10, 15, 20, 25 km), egy biztos: a <strong style="color:var(--text-high)">Prédikálószék és a
-                        teljesítmény</strong>.</p>
-                <div class="hero-actions">
-                    <div style="display:flex; flex-direction:column; gap:0.5rem;">
-                        <div style="font-size:0.9rem; opacity:0.55; text-decoration:line-through; text-align:center;">
-                            12.990 Ft</div>
-                        <a href="#checkout-section" class="btn btn-primary btn-lg" id="hero-cta">
-                            Nevezek – 7.990 Ft + INGYENES SZÁLLÍTÁS 🏔️
-                        </a>
-                        <div style="font-size:0.8rem; color:var(--text-mid); text-align:center;">Kattints az adatok
-                            megadásához és a fizetéshez</div>
-                        <div style="color:#ff4d4d; font-size:0.85rem; font-weight:600; text-align:center;">🔥 Már 65 hely elkelt – A kedvezményes ár és teljesítés június 23. éjfélig érvényes!</div>
+                    (10, 15, 20, 25 km), két dolog biztos: a <strong style="color:var(--text-high)">Prédikálószék csúcsa és
+                        az emlékezetes teljesítmény</strong>.</p>
+
+                <!-- Mobil nézetben megjelenő érem kép az árazás/gombok előtt -->
+                <div class="hero-image-mobile" style="display: none;">
+                    <div class="medal-float" style="margin-bottom: 1rem;">
+                        <img src="/assets/predikalo/vitasteps_v2_medal_predikaloszek_1775926135052.png" alt="Prédikálószék Érem"
+                            style="border-radius: 12px; box-shadow: 0 0 30px rgba(196,255,0,0.25); width: 100%; max-width: 240px; height: auto; display: block; margin: 0 auto;">
                     </div>
-                    <a href="#hogyan" class="btn btn-ghost">Hogyan működik?</a>
                 </div>
-                <div class="trust-row">
-                    <span class="trust-item">🔒 Biztonságos fizetés</span>
-                    <span class="trust-item">📦 Ingyenes szállítás</span>
-                    <span class="trust-item">🏅 Limitált 100 db</span>
+
+                <div class="hero-actions">
+                    <div style="display:flex; flex-direction:column; gap:0.75rem; align-items: center; width: 100%;">
+                        <!-- Akciós ár kiemelés a gomb felett -->
+                        <div style="display: flex; align-items: baseline; gap: 0.75rem; justify-content: center;">
+                            <span
+                                style="font-size: 1rem; opacity: 0.5; text-decoration: line-through; color: var(--text-mid);">13.990
+                                Ft helyett</span>
+                            <span
+                                style="font-size: 2.2rem; font-weight: 900; color: var(--accent); text-shadow: 0 0 15px var(--accent-glow);">7.990
+                                Ft</span>
+                        </div>
+
+                        <!-- Fő CTA Gomb -->
+                        <a href="/checkout.html?c=predikaloszek" class="btn btn-primary btn-lg" id="hero-cta"
+                            style="width: 100%; max-width: 440px; font-size: 1.15rem; letter-spacing: 0.02em;">
+                            Megszerzem az érmemet! 🏅
+                        </a>
+
+                        <!-- Előnyök a gomb alatt -->
+                        <div
+                            style="display: flex; flex-wrap: wrap; gap: 1rem; justify-content: center; align-items: center; font-size: 0.82rem; font-weight: 700; color: var(--text-high); text-transform: uppercase; letter-spacing: 0.05em; margin-top: 0.25rem;">
+                            <span style="display: inline-flex; align-items: center; gap: 0.35rem;"><span
+                                    style="color: var(--accent);">✓</span> Ingyenes szállítás</span>
+                            <span style="color: var(--text-low);">•</span>
+                            <span style="display: inline-flex; align-items: center; gap: 0.35rem;"><span
+                                    style="color: var(--accent);">✓</span> Ajándék kalandfüzet</span>
+                        </div>
+
+                        <!-- NOVEMBERI KIHÍVÁS DOBOZ -->
+                        <div
+                            style="background: rgba(196, 255, 0, 0.08); border: 1px solid rgba(196, 255, 0, 0.3); border-radius: 8px; padding: 0.65rem 1rem; margin-top: 0.5rem; text-align: center; max-width: 440px; width: 100%;">
+                            <div
+                                style="color: var(--accent); font-weight: 800; font-size: 0.95rem; text-transform: uppercase; letter-spacing: 0.04em;">
+                                🏔️ ELINDULT A <span id="nk-month-banner-adj">DECEMBERI</span> KIHÍVÁS!
+                            </div>
+                            <div
+                                style="color: var(--text-high); font-size: 0.85rem; margin-top: 0.25rem; line-height: 1.35;">
+                                A jelentkezési határidő: <strong style="color: #fff;">2026. <span class="dyn-month-end">hónap vége</span> (hétfő
+                                    23:59)</strong>!<br>A túrát <strong>bármikor, időkorlát nélkül teljesítheted</strong> –
+                                biztosítsd be a helyed!
+                            </div>
+                        </div>
+
+                        <div
+                            style="color:#c4ff00; font-size:0.85rem; font-weight:600; text-align:center; margin-top: 0.5rem;">
+                            🔥 Limitált széria: összesen 100 darab egyedi érem készül!</div>
+                        <div class="stock-indicator-container"
+                            style="max-width: 440px; margin: 0.5rem auto 0; width: 100%;">
+                            <div class="stock-pulse"></div>
+                            <span style="color: #ef4444;">A helyek gyorsan fogynak!</span>
+                        </div>
+                    </div>
+                    <a href="#hogyan" class="btn btn-ghost" style="margin-top: 0.5rem;">Hogyan működik?</a>
                 </div>
             </div>
             <div class="hero-image">
                 <div class="medal-float">
-                    <img src="/assets/predikalo/vitasteps_v2_medal_predikaloszek_1775926135052.png" alt="Prédikálószék Érem"
-                        id="medal-hero-img">
+                    <img src="/assets/predikalo/vitasteps_v2_medal_predikaloszek_1775926135052.png" alt="Prédikálószék Érem" id="medal-hero-img"
+                        style="border-radius: 12px; box-shadow: 0 0 30px rgba(196,255,0,0.25);">
                     <div class="glow-ring"></div>
                 </div>
                 <div class="serial-badge">
-                    <span class="serial-label">Limitált széria</span>
+                    <span class="serial-label">Prédikálószék széria</span>
                     <span class="serial-num">100 darab</span>
                 </div>
             </div>
         </div>
     </section>
 
+    <!-- STATS BAR -->
+    <section class="stats-bar-section">
+        <div class="container">
+            <div class="stats-bar-inner">
+                <div class="stat-card">
+                    <h3 id="community-km-stat">2 551 km</h3>
+                    <p>Megtett táv a VitaSteps közösségében</p>
+                </div>
+                <div class="stat-card">
+                    <h3>100 db</h3>
+                    <p>Limitált szériás prémium érem</p>
+                </div>
+                <div class="stat-card">
+                    <h3>4 táv</h3>
+                    <p>5 km-től 21 km-ig</p>
+                </div>
+            </div>
+        </div>
+    </section>
+
     <!-- COUNTDOWN -->
-    <div class="countdown-bar">
+    <div class="countdown-bar"
+        style="background: linear-gradient(90deg, rgba(196,255,0,0.1) 0%, rgba(56,189,248,0.1) 50%, rgba(196,255,0,0.1) 100%); border-top: 1px solid rgba(196,255,0,0.3); border-bottom: 1px solid rgba(196,255,0,0.3);">
         <div class="container countdown-inner">
-            <span class="countdown-label">⏳ A nevezés és teljesítés lezárul:</span>
+            <span class="countdown-label" style="display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap;">
+                <span id="nk-month-badge"
+                    style="background: var(--accent); color: #000; font-size: 0.75rem; font-weight: 800; padding: 2px 8px; border-radius: 4px; text-transform: uppercase; letter-spacing: 0.05em;">Aktuális
+                    Kihívás</span>
+                ⏳ Jelentkezési határidő (<span id="nk-month-end">hónap vége</span>):
+            </span>
             <div class="countdown" id="countdown">
                 <div class="cd-unit"><span id="cd-days">--</span><small>nap</small></div>
                 <div class="cd-sep">:</div>
@@ -157,57 +641,132 @@
             <div class="steps-grid">
                 <div class="step-card">
                     <div class="step-num">01</div>
-                    <h3>Nevezz be</h3>
-                    <p>Fizess a kihívásért (<span id="price-step1-display">7.990 Ft</span>). Azonnal visszaigazolást és
-                        digitális oklevelet kapsz, az érmedet
-                        eltesszük számodra.</p>
+                    <h3>Nevezés</h3>
+                    <p>Nevezz be és add meg a számlázási / szállítási adataidat. A biztonságos fizetést a Stripe kezeli.
+                    </p>
                 </div>
                 <div class="step-card">
                     <div class="step-num">02</div>
-                    <h3>Teljesítsd a túrát</h3>
-                    <p>Menj fel a Prédikálószékre <strong>június 23-ig</strong>, bármikor.
-                        Választhatsz 10, 15, 20 vagy 25 km-es útvonalat – a lényeg a csúcs és a teljesítmény.</p>>
+                    <h3>Teljesítés</h3>
+                    <p>Mászd meg a Prédikálószéket <strong>bármikor, időkorlát nélkül, a saját tempódban</strong>. Mérd a
+                        távot Stravával vagy
+                        bármilyen GPS appal, vagy készíts csúcsfotót.</p>
                 </div>
                 <div class="step-card">
                     <div class="step-num">03</div>
-                    <h3>Küldd az igazolást</h3>
-                    <p>Rögzítsd a túrát bármilyen GPS applikációval (pl. Strava, Komoot, Garmin) vagy küldj egy csúcson
-                        készült szelfit – és postázzuk az érmet.</p>
+                    <h3>Érem átvétel</h3>
+                    <p>Töltsd fel az igazolást (GPX/fotó) a túrázó portálodon. Sikeres ellenőrzés után ingyen postázzuk
+                        az érmedet!</p>
                 </div>
             </div>
         </div>
     </section>
 
-
-
-    <!-- TIMELINE -->
-    <section class="timeline-section">
+    <!-- GUIDEBOOK SECTION -->
+    <section id="kalandkonyv" class="guidebook-section"
+        style="background: var(--surface2); border-top: 1px solid var(--border); border-bottom: 1px solid var(--border);">
         <div class="container">
-            <div class="section-label">Menetrend</div>
-            <h2 class="section-title">Mi mikor történik?</h2>
-            <div class="timeline">
-                <div class="tl-item" id="tl-item-early">
-                    <div class="tl-dot"></div>
-                    <div class="tl-content">
-                        <div class="tl-date">Máj. 27. 12:00-ig</div>
-                        <div class="tl-title">⚡ Előjelentkezés</div>
-                        <div class="tl-desc">Korai nevezés kedvezményes áron</div>
+
+            <!-- LEAD GATE BOX (Megjelenik lezárt állapotban) -->
+            <div id="lead-gate-card" class="lead-gate-card">
+                <div class="lead-gate-badge">🔒 EXKLUZÍV TARTALOM – INGYENES FELOLDÁS</div>
+                <h2 style="font-size: 2.1rem; margin: 0.5rem 0 1rem; line-height: 1.2;">
+                    Férj hozzá a <span class="accent">Kalandfüzethez</span> és a 4 Hivatalos Túraútvonalhoz!
+                </h2>
+                <p style="color: var(--text-mid); max-width: 620px; margin: 0 auto 1.5rem; font-size: 1.05rem;">
+                    Add meg a neved és az e-mail címed, és azonnal hozzáférhetsz az interaktív digitális Prédikálószék
+                    Kalandfüzethez, valamint mind a 4 túratáv letölthető GPX fájljaihoz!
+                </p>
+                <form id="lead-capture-form" onsubmit="handleLeadSubmit(event)">
+                    <div class="lead-form-grid">
+                        <input type="text" id="lead-name" placeholder="Teljes neved" required class="lead-input"
+                            autocomplete="name">
+                        <input type="email" id="lead-email" placeholder="E-mail címed" required class="lead-input"
+                            autocomplete="email">
+                        <button type="submit" id="btn-lead-submit" class="lead-submit-btn">
+                            Kérem a túraútvonalakat és a kalandfüzetet 🔓
+                        </button>
+                    </div>
+                    <div id="lead-status-msg" style="margin-top: 1.25rem; font-size: 0.95rem; display: none;"></div>
+                    <div style="font-size: 0.8rem; color: var(--text-low); margin-top: 0.85rem;">
+                        🔒 Nem küldünk kéretlen leveleket.
+                    </div>
+                </form>
+            </div>
+
+            <!-- UNLOCKED ACCESS BANNER (Megjelenik feloldott állapotban) -->
+            <div id="lead-unlocked-card" class="lead-unlocked-card" style="display: none;">
+                <span style="font-size: 2rem; display: block; margin-bottom: 0.4rem;">🎉</span>
+                <div style="color: var(--accent); font-weight: 800; font-size: 1.3rem; margin-bottom: 0.4rem;">
+                    A Kalandfüzet és a 4 Túraútvonal sikeresen feloldva!
+                </div>
+                <p style="color: var(--text-mid); margin: 0 0 1.25rem; font-size: 0.95rem;">
+                    A teljes digitális túraútmutató és az összes GPX nyomvonal elérhető számodra.
+                </p>
+                <a href="#terkep" id="btn-open-kalandkonyv" target="_blank"
+                    class="btn btn-primary btn-lg"
+                    style="display: inline-flex; align-items: center; gap: 0.5rem; text-decoration: none; font-size: 1.1rem;">
+                    📖 Kalandfüzet Megnyitása & Nyomtatása (PDF) →
+                </a>
+            </div>
+
+            <!-- GUIDEBOOK DETAILS (Alapból diszkréten homályosítva a kártya mögött) -->
+            <div class="guidebook-inner gated-blur-locked" id="guidebook-details">
+                <div class="guidebook-text">
+                    <div class="badge">🎁 INGYENES AJÁNDÉK MINDEN RÉSZTVEVŐNEK</div>
+                    <h2 style="font-size: 2.2rem; margin-top: 1rem; margin-bottom: 1.5rem; line-height: 1.2;">
+                        A Prédikálószék Kalandfüzet <span class="accent">és Túrakalauz</span>
+                    </h2>
+                    <p style="color: var(--text-high); font-size: 1.1rem; margin-bottom: 1rem; font-weight: 500;">
+                        Nem csak egy érmet kapsz. Egy teljes élményt adunk.
+                    </p>
+                    <p style="color: var(--text-mid); margin-bottom: 1.5rem;">
+                        Az általunk összeállított digitális Kalandfüzet (PDF) tartalmazza mind a 4 túraútvonal részletes
+                        leírását, a letölthető GPX fájlokat, a kötelező és ajánlott ellenőrzőpontokat, valamint
+                        helytörténeti érdekességeket és profi túrázási tippeket a Kevély-csoport felfedezéséhez.
+                    </p>
+
+                    <ul
+                        style="color: var(--text-high); font-size: 0.95rem; line-height: 1.8; margin-bottom: 2rem; padding-left: 1.2rem;">
+                        <li>🗺️ <strong>4 választható útvonal:</strong> A családbarát sétától az hosszú távig</li>
+                        <li>📍 <strong>Ellenőrzőpontok és látnivalók:</strong> Kevély-nyereg, Teve-szikla, Egri vár
+                            másolata</li>
+                        <li>📲 <strong>Azonnali GPX export:</strong> Strava, Garmin, telefonos navigáció kompatibilis
+                        </li>
+                        <li>🌲 <strong>Túlélési és felszerelés útmutató:</strong> Hogy minden lépés biztonságos legyen
+                        </li>
+                    </ul>
+
+                    <div id="guidebook-cta-box"
+                        style="background: rgba(191, 255, 0, 0.05); border: 1px dashed var(--border-accent); padding: 1.25rem; border-radius: 8px; display: inline-block;">
+                        <span id="guidebook-cta-text"
+                            style="color: var(--accent); font-weight: 600; font-size: 0.9rem;">
+                            📲 Add meg az e-mailed a fenti űrlapon a Kalandfüzet és a GPX azonnali megnyitásához!
+                        </span>
                     </div>
                 </div>
-                <div class="tl-item active" id="tl-item-normal">
-                    <div class="tl-dot"></div>
-                    <div class="tl-content">
-                        <div class="tl-date">Jún. 23-ig</div>
-                        <div class="tl-title">🚨 Jelentkezés és Teljesítés</div>
-                        <div class="tl-desc">Jelentkezz a kihívásra és teljesítsd a túrát!</div>
-                    </div>
-                </div>
-                <div class="tl-item">
-                    <div class="tl-dot"></div>
-                    <div class="tl-content">
-                        <div class="tl-date">Jún. 20-tól</div>
-                        <div class="tl-title">📦 Kiszállítás</div>
-                        <div class="tl-desc">Érmek postázása a teljesítőknek</div>
+
+                <div class="guidebook-mockup-wrapper">
+                    <div class="guidebook-mockup" id="guidebook-mockup-card" onclick="onMockupClick()"
+                        style="cursor: pointer;">
+                        <div class="guidebook-mockup-deco"></div>
+                        <div>
+                            <div
+                                style="font-size: 0.8rem; letter-spacing: 0.1em; color: var(--accent); font-weight: 800;">
+                                VITASTEPS KEVÉLY</div>
+                            <h3 style="font-size: 1.8rem; color: #fff; margin-top: 0.5rem; line-height: 1.1;">
+                                Prédikálószék<br><span style="color:var(--accent)">Kalandfüzet</span></h3>
+                            <p style="font-size: 0.8rem; color: var(--text-mid); margin-top: 0.5rem;">Digitális
+                                Útikalauz & GPX gyűjtemény</p>
+                        </div>
+                        <div
+                            style="border-top: 1px solid rgba(255,255,255,0.1); padding-top: 1rem; display: flex; justify-content: space-between; align-items: center;">
+                            <span style="font-size: 0.75rem; color: var(--text-low); font-weight: 600;">2026</span>
+                            <span id="mockup-download-badge"
+                                style="background: var(--accent); color: #000; font-size: 0.7rem; font-weight: 900; padding: 0.2rem 0.5rem; border-radius: 4px;">
+                                🔒 Feloldás e-maillel
+                            </span>
+                        </div>
                     </div>
                 </div>
             </div>
@@ -215,197 +774,148 @@
     </section>
 
     <!-- MAP SECTION -->
-    <section class="map-section" style="padding: 4rem 0;">
+    <section id="map-section" class="map-section">
         <div class="container">
-            <div class="section-label">Térkép és Navigáció</div>
-            <h2 class="section-title">Az Útvonalak</h2>
-            <p style="text-align:center; max-width:600px; margin: 0 auto 2rem; color:var(--text-mid);">Válaszd ki a
-                számodra megfelelő útvonalat. Töltsd le a GPX fájlt az órádhoz vagy a telefonos appodhoz (Strava,
-                Garmin, Locus, Komoot).</p>
+            <div class="section-label">Helyszín</div>
+            <h2 class="section-title">Prédikálószék Vertical 100 túraútvonalak</h2>
+            <p style="color: var(--text-mid); max-width: 650px; margin: 0 auto 2rem; text-align: center;">
+                Bárhonnan indulhatsz és bármelyik útvonalat választhatod, a lényeg, hogy érintsd a Prédikálószék
+                csúcskövét a megadott távok egyikén.
+            </p>
 
-            <div class="route-filters"
-                style="display:flex; flex-wrap:wrap; gap: 2rem; justify-content: center; margin-bottom: 2rem;">
-                <div class="filter-group" style="text-align:center;">
-                    <div
-                        style="font-size:0.9rem; color:var(--text-mid); margin-bottom:0.5rem; text-transform:uppercase; letter-spacing:1px;">
-                        Indulás</div>
-                    <div class="btn-group" id="btn-group-start">
-                        <button class="filter-btn active" data-start="domos">Dömös</button>
-                        <button class="filter-btn" data-start="dobogoko">Dobogókő</button>
-                    </div>
-                </div>
-                <div class="filter-group" style="text-align:center;">
-                    <div
-                        style="font-size:0.9rem; color:var(--text-mid); margin-bottom:0.5rem; text-transform:uppercase; letter-spacing:1px;">
-                        Táv</div>
-                    <div class="btn-group" id="btn-group-dist">
-                        <button class="filter-btn active" data-dist="10">10 km</button>
-                        <button class="filter-btn" data-dist="15">15 km</button>
-                        <button class="filter-btn" data-dist="20">20 km</button>
-                        <button class="filter-btn" data-dist="25">25 km</button>
-                    </div>
-                </div>
+            <div class="btn-group" style="flex-wrap: wrap; gap: 0.5rem; justify-content: center;">
+                <button class="filter-btn active" onclick="setRoute('predikalo-10', event)">Klasszikus (10 km)</button>
+                <button class="filter-btn" onclick="setRoute('predikalo-15', event)">Félmaraton (15 km)</button>
+                <button class="filter-btn" onclick="setRoute('predikalo-20', event)">Hosszú (20 km)</button>
+                <button class="filter-btn" onclick="setRoute('predikalo-25', event)">Ultra (25 km)</button>
             </div>
 
-            <div id="map-container" style="position:relative;">
-                <div id="map"
-                    style="width: 100%; height: 400px; border-radius: 12px; border: 1px solid rgba(255,255,255,0.1); margin-bottom: 1rem; z-index: 1;">
+            <!-- Route Stats & Download Bar -->
+            <div id="route-stats"
+                style="display: flex; justify-content: center; align-items: center; gap: 1.5rem; margin-top: 1.25rem; font-size: 0.9rem; flex-wrap: wrap;">
+                <div
+                    style="background: var(--surface2); padding: 0.5rem 1.2rem; border-radius: 20px; border: 1px solid var(--border); font-weight: 600;">
+                    📏 Táv: <strong id="stat-dist" style="color: var(--accent);">-- km</strong>
                 </div>
-
-                <div id="route-stats"
-                    style="display:none; justify-content:space-around; background:rgba(255,255,255,0.05); padding: 1rem; border-radius:12px; border: 1px solid rgba(255,255,255,0.1); margin-bottom: 1.5rem;">
-                    <div style="text-align:center;">
-                        <div
-                            style="font-size:0.8rem; color:var(--text-mid); text-transform:uppercase; letter-spacing:1px; margin-bottom:0.2rem;">
-                            Távolság</div>
-                        <div id="stat-dist" style="font-size:1.5rem; font-weight:bold; color:var(--text-high);">-- km
-                        </div>
-                    </div>
-                    <div style="text-align:center;">
-                        <div
-                            style="font-size:0.8rem; color:var(--text-mid); text-transform:uppercase; letter-spacing:1px; margin-bottom:0.2rem;">
-                            Szintemelkedés</div>
-                        <div id="stat-elev" style="font-size:1.5rem; font-weight:bold; color:var(--accent);">-- m</div>
-                    </div>
+                <div
+                    style="background: var(--surface2); padding: 0.5rem 1.2rem; border-radius: 20px; border: 1px solid var(--border); font-weight: 600;">
+                    ⛰️ Szintemelkedés: <strong id="stat-elev" style="color: var(--accent);">-- m</strong>
                 </div>
-
-                <div id="map-fallback"
-                    style="display:none; width: 100%; height: 400px; border-radius: 12px; border: 1px dashed rgba(255,255,255,0.2); margin-bottom: 1.5rem; flex-direction: column; align-items: center; justify-content: center; background: rgba(0,0,0,0.2);">
-                    <div style="font-size: 2rem; margin-bottom: 1rem;">🚧</div>
-                    <h3 style="margin: 0; color: var(--text-high);">Hamarosan érkezik!</h3>
-                    <p style="color: var(--text-mid); max-width: 300px; text-align:center; margin-top:0.5rem;">Ezt az
-                        útvonalat még tervezzük. Térj vissza később, vagy válassz másikat!</p>
-                </div>
-            </div>
-
-            <div style="text-align: center;" id="download-wrapper">
-                <a href="#" id="download-btn" download class="btn btn-ghost"
-                    style="border: 1px solid var(--accent); color: var(--accent);">
-                    ⬇️ GPX (Nyomvonal) Letöltése
+                <a id="download-gpx-btn" href="#" onclick="handleGpxClick(event)" download
+                    style="background: rgba(191,255,0,0.1); color: var(--accent); border: 1px solid var(--border-accent); padding: 0.5rem 1.2rem; border-radius: 20px; text-decoration: none; font-weight: 700; font-size: 0.85rem; transition: all 0.2s;">
+                    📥 GPX Nyomvonal Letöltése
                 </a>
             </div>
-        </div>
-    </section>
 
-    <!-- COMMUNITY LEADERBOARD -->
-    <section id="leaderboard-section" class="leaderboard-section">
-        <div class="container">
-            <div class="leaderboard-container">
-                <div class="leaderboard-header">
-                    <div class="leaderboard-title">
-                        <span style="font-size: 1.5rem;">🏔️</span>
-                        <h3 style="margin: 0; font-size: 1.3rem; color: var(--text-high);">Kihívók Ranglistája</h3>
-                    </div>
-                    <div class="leaderboard-count-badge">
-                        <span id="leaderboard-count">--</span> résztvevő
-                    </div>
-                </div>
-                <p style="color: var(--text-mid); font-size: 0.9rem; margin-top: -0.5rem; margin-bottom: 1.5rem;">
-                    A dicsőségfal valós időben mutatja a sikeres nevezéseket (GDPR-kompatibilis módon: keresztnév, megye és távolság).
-                </p>
-                <div class="leaderboard-list" id="leaderboard-list">
-                    <div style="text-align: center; color: var(--text-mid); padding: 2rem;">
-                        ⏳ Ranglista betöltése...
-                    </div>
+            <div class="map-container"
+                style="margin-top: 1rem; height: 450px; border-radius: 12px; border: 1px solid var(--border); overflow: hidden; position: relative;">
+                <div id="map" style="width: 100%; height: 100%;"></div>
+
+                <!-- Map Lock Overlay (Zárolt állapotban kattintásra a feliratkozáshoz visz) -->
+                <div id="map-lock-overlay" class="map-lock-overlay" onclick="scrollToLeadForm(event)">
+                    <span style="font-size: 2.5rem; margin-bottom: 0.5rem;">🔒</span>
+                    <h3 style="color: #fff; margin: 0 0 0.5rem; font-size: 1.3rem;">A GPX nyomvonalak és a térkép
+                        zárolva vannak</h3>
+                    <p
+                        style="color: var(--text-mid); max-width: 440px; margin: 0 0 1.25rem; font-size: 0.92rem; line-height: 1.5;">
+                        Add meg a neved és az e-mail címed a Kalandfüzet és mind a 4 túratáv GPX fájljainak ingyenes
+                        feloldásához!
+                    </p>
+                    <span class="btn btn-primary btn-sm">Feloldom a túraútvonalakat 🔓</span>
                 </div>
             </div>
         </div>
     </section>
 
-    <!-- PRICING / CHECKOUT -->
-    <section id="fizetes" class="checkout-section">
-        <div class="container checkout-inner">
+
+    <!-- CHECKOUT BOX -->
+    <section id="checkout-section" class="checkout-section" style="padding: 5rem 0; background: var(--surface);">
+        <div id="arak" style="position: relative; top: -80px;"></div>
+        <div class="container checkout-inner"
+            style="display: grid; grid-template-columns: 1fr 1fr; gap: 3rem; align-items: start;">
             <div class="checkout-left">
-                <div class="section-label">Nevezés</div>
-                <h2>Prédikálószék Vertical Kihívás</h2>
-                <p class="checkout-sub">Limitált 100 darabos érem · Ingyenes szállítás · Teljesítés: máj. 28. – jún. 30.
-                </p>
+                <div class="section-label">Biztonságos nevezés</div>
+                <h2 style="font-size: 2.2rem; font-weight: 700; margin-bottom: 1.5rem;">Biztosítsd a helyed még ma</h2>
 
-                <div class="price-block">
-                    <div class="price-old">12.990 Ft</div>
-                    <div class="price-current" id="price-current-display">7.990 Ft</div>
-                    <div class="price-tag" id="price-tag-display">🔥 Már 65 hely elkelt az Első Szériából!</div>
-                </div>
-
-                <ul class="checkout-includes">
-                    <li>✅ Digitális sorszámozott oklevél (PDF, email)</li>
-                    <li>✅ Ingyenes Foxpost automata szállítás</li>
-                    <li>✅ Választható automata (az űrlapon megadható)</li>
-                    <li>✅ Teljesítés: bármikor máj. 28. – jún. 30. között</li>
-                </ul>
-
-                <div class="checkout-legal">
-                    <p>A fizetés gombra kattintva elfogadod az <a href="/aszf.html" target="_blank">Általános Szerződési
-                            Feltételeket</a> és az <a href="/adatvedelem.html" target="_blank">Adatkezelési
-                            Tájékoztatót</a>.</p>
-                    <p style="margin-top:0.5rem;">A biztonságos fizetést a <strong>Stripe</strong> rendszere kezeli. Az
-                        érem kiszállítása a teljesítés igazolása után indul el (várható: 2026. június 30-tól).</p>
-                </div>
-
-                <!-- REDIRECT CTA TO CHECKOUT WIDGET -->
-                <div id="arak" style="position: relative; top: -80px;"></div>
-                <div id="checkout-section"
-                    style="background: rgba(255,255,255,0.02); border: 1px solid rgba(255,255,255,0.1); border-radius: 12px; padding: 3rem 2rem; margin-top: 1rem; text-align: center;">
+                <div
+                    style="background: var(--surface2); padding: 2rem; border-radius: 12px; border: 1px solid var(--border); text-align: center;">
                     <span style="font-size: 3rem; display: block; margin-bottom: 1rem;">🏅</span>
-                    <h3 style="margin-top:0; margin-bottom: 1rem; font-size: 1.8rem; color: var(--text-high);">Készen állsz a nevezésre?</h3>
-                    <p style="color: var(--text-mid); margin-bottom: 2rem; font-size: 1.05rem; max-width: 500px; margin-left: auto; margin-right: auto;">
-                        Kattints az alábbi gombra a szállítási adatok (Foxpost automata) megadásához, majd a biztonságos kártyás fizetéshez.
+                    <h3 style="margin-top:0; margin-bottom: 1rem; font-size: 1.8rem; color: var(--text-high);">Készen
+                        állsz a nevezésre?</h3>
+                    <p
+                        style="color: var(--text-mid); margin-bottom: 2rem; font-size: 1.05rem; max-width: 500px; margin-left: auto; margin-right: auto;">
+                        Kattints az alábbi gombra a szállítási adatok (Foxpost automata) megadásához, majd a biztonságos
+                        kártyás fizetéshez.
                     </p>
-                    
-                    <div style="margin-bottom: 2rem; background: rgba(0,0,0,0.2); padding: 1.5rem; border-radius: 8px; border: 1px solid rgba(255,255,255,0.05); display: inline-block; width: 100%; max-width: 400px; text-align: left;">
-                        <div style="font-size: 1.1rem; margin-bottom: 0.5rem; color: var(--text-high);">Nevezési díj és szállítás összesen:</div>
-                        <div style="font-size: 2.5rem; font-weight: 800; color: var(--accent); margin-bottom: 0.5rem;">7.990 Ft</div>
-                        <div style="font-size: 0.82rem; color: var(--text-mid);">A fizetés és a szállítási adatok biztonságos kezelését a <strong>Stripe</strong> és a <strong>Foxpost</strong> rendszere végzi.</div>
+
+                    <div
+                        style="margin-bottom: 2rem; background: rgba(0,0,0,0.2); padding: 1.5rem; border-radius: 8px; border: 1px solid rgba(255,255,255,0.05); display: inline-block; width: 100%; max-width: 400px; text-align: left;">
+                        <div style="font-size: 1.1rem; margin-bottom: 0.5rem; color: var(--text-high);">Nevezési díj és
+                            szállítás összesen:</div>
+                        <div style="display: flex; align-items: baseline; gap: 0.5rem;">
+                            <span
+                                style="font-size: 0.9rem; opacity: 0.5; text-decoration: line-through; color: var(--text-mid);">13.990
+                                Ft helyett</span>
+                            <span
+                                style="font-size: 2.2rem; font-weight: 900; color: var(--accent); text-shadow: 0 0 15px var(--accent-glow);">7.990
+                                Ft</span>
+                        </div>
+                        <div style="font-size: 0.82rem; color: var(--text-mid); margin-top: 0.5rem;">A fizetés és a
+                            szállítási adatok biztonságos kezelését a <strong>Stripe</strong> és a
+                            <strong>Foxpost</strong> rendszere végzi.
+                        </div>
                     </div>
 
-                    <a href="/checkout.html?c=predikaloszek" id="checkout-section-btn" class="btn btn-primary btn-xl" style="display: block; width: 100%; max-width: 400px; margin: 0 auto; text-decoration: none; text-align: center; line-height: 1.5;">
-                        Nevezés és csomagpont választás &rarr;
+                    <a href="/checkout.html?c=predikaloszek" id="checkout-section-btn" class="btn btn-primary btn-xl"
+                        style="display: block; width: 100%; max-width: 400px; margin: 0 auto; text-decoration: none; text-align: center; line-height: 1.5; font-size: 1.15rem; letter-spacing: 0.02em;">
+                        Megszerzem az érmemet! 🏅
                     </a>
+
+                    <!-- Előnyök a checkout gomb alatt -->
+                    <div
+                        style="display: flex; flex-wrap: wrap; gap: 0.75rem; justify-content: center; align-items: center; font-size: 0.8rem; font-weight: 700; color: var(--text-high); text-transform: uppercase; letter-spacing: 0.05em; margin-top: 1rem;">
+                        <span style="display: inline-flex; align-items: center; gap: 0.25rem;"><span
+                                style="color: var(--accent);">✓</span> Ingyenes szállítás</span>
+                        <span style="color: var(--text-low);">•</span>
+                        <span style="display: inline-flex; align-items: center; gap: 0.25rem;"><span
+                                style="color: var(--accent);">✓</span> Ajándék kalandfüzet</span>
+                    </div>
                 </div>
 
-                <div style="color:#ff4d4d; font-size:0.9rem; font-weight:700; text-align:center; margin-top:1rem;">🔥
-                    Már 65 hely elkelt – A kedvezményes ár június 23. éjfélig érhető el!</div>
-
-                <div class="payment-badges" style="margin-top: 1.5rem;">
+                <div class="payment-badges" style="margin-top: 1.5rem; text-align: center;">
                     <span>🔒 Biztonságos Stripe fizetés</span>
                     <span>💳 Bankkártya / Apple Pay / Google Pay</span>
                 </div>
             </div>
-
             <div class="checkout-right">
                 <div class="faq-card">
                     <h3>Gyakori kérdések</h3>
                     <div class="faq-item">
-                        <div class="faq-q">Mi van, ha nem tudom teljesíteni a túrát?</div>
-                        <div class="faq-a">A nevezési díj a kihívásban való részvételt fedezi. Ha júniusban nem sikerül,
-                            az érmet egy következő kihíváson felhasználhatod (feltételek az ÁSZF-ben).</div>
+                        <div class="faq-q">Mi van, ha nem tudom azonnal teljesíteni a túrát?</div>
+                        <div class="faq-a">A nevezés a kihívásban való részvételt és a sorszámozott érmedet biztosítja.
+                            A <strong>jelentkezési határidő <span class="dyn-month-end">hónap vége</span></strong>, a túrát viszont <strong>bármikor,
+                                időkorlát nélkül teljesítheted</strong> (akár hetekkel később is, sőt, visszamenőleg
+                            korábbi túrát is igazolhatsz)!</div>
                     </div>
                     <div class="faq-item">
                         <div class="faq-q">Mikor kapom meg az érmet?</div>
-                        <div class="faq-a">Az teljesítéseket várhatóan június végén bíráljuk el, és utána postázzuk az
-                            érmeket.</div>
+                        <div class="faq-a">A teljesítéseket folyamatosan bíráljuk el, és a teljesítést követően
+                            3-5 munkanapon belül postázzuk az érmet a választott automatába.</div>
                     </div>
                     <div class="faq-item">
                         <div class="faq-q">Hogyan igazolom a teljesítést?</div>
-                        <div class="faq-a">Rögzítsd a túrát bármilyen GPS alkalmazással (pl. Strava, Komoot, Garmin
-                            Connect) és küldd el az aktivitás linkjét emailben. Alternatívaként fogadunk egy csúcson
-                            készült szelfit is – arcképet nem tárolunk (GDPR).</div>
-                    </div>
-                    <div class="faq-item">
-                        <div class="faq-q">Mi az a digitális oklevél?</div>
-                        <div class="faq-a">Minden teljesítő kap egy egyedi, sorszámozott digitális oklevelet (PDF
-                            formátumban, emailen), amely igazolja a kihívás teljesítését. Ez a fizikai érem digitális
-                            párja.</div>
+                        <div class="faq-a">Rögzítsd a túrát bármilyen GPS alkalmazással (pl. Strava, Komoot,
+                            Garmin Connect) és töltsd fel a gpx fájlt vagy szelfit a személyes portálodon.</div>
                     </div>
                     <div class="faq-item">
                         <div class="faq-q">Hogyan választok Foxpost automatát?</div>
-                        <div class="faq-a">A "Nevezek" gombra kattintva megnyílik a regisztrációs űrlap, ahol
-                            közvetlenül megadhatod, melyik automatába kéred a csomagot.</div>
+                        <div class="faq-a">A "Nevezés" gombra kattintva megnyílik a regisztrációs űrlap, ahol
+                            közvetlenül térképről választhatod ki az átvételi pontot.</div>
                     </div>
                     <div class="faq-item">
                         <div class="faq-q">Kapok számlát?</div>
-                        <div class="faq-a">Igen, a fizetés után e-mailben küldjük a hivatalos elektronikus számlát.
-                        </div>
+                        <div class="faq-a">Igen, a sikeres fizetés után a Számlázz.hu automatikusan kiállítja és
+                            e-mailben elküldi a hivatalos elektronikus számlát.</div>
                     </div>
                 </div>
             </div>
@@ -420,8 +930,8 @@
                 <p>Real World Accomplishments. Verified.</p>
             </div>
             <div class="footer-links">
-                <a href="/aszf.html">Általános Szerződési Feltételek</a>
-                <a href="/adatvedelem.html">Adatkezelési Tájékoztató</a>
+                <a href="../aszf.html">Általános Szerződési Feltételek</a>
+                <a href="../adatvedelem.html">Adatkezelési Tájékoztató</a>
                 <a href="mailto:vitasteps.team@gmail.com">vitasteps.team@gmail.com</a>
             </div>
             <div class="footer-legal">
@@ -434,24 +944,157 @@
 
     <!-- STICKY CTA MOBILE -->
     <div class="sticky-cta-mobile">
-        <a href="#checkout-section" class="btn btn-primary btn-sm" style="width:100%;" onclick="typeof fbq === 'function' && fbq('track', 'Lead');">
-            Nevezek
+        <a href="/checkout.html?c=predikaloszek" class="btn btn-primary btn-sm" style="width:100%;"
+            onclick="typeof fbq === 'function' && fbq('track', 'Lead');">
+            Megszerzem az érmemet! 🏅
         </a>
     </div>
 
-    <!-- Leaflet JS for Map -->
+    <!-- Leaflet JS & GPX Plugin for Map -->
     <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet-gpx/1.7.0/gpx.min.js"></script>
-    <script src="/main.js"></script>
     <script>
-        // Check if checkout limit has been reached
+        let mapInstance = null;
+        let currentGpxLayer = null;
+
+        const gpxRoutes = {
+            'predikalo-10': '/assets/predikalo/predikaloszek-route.gpx',
+            'predikalo-15': '/assets/predikalo/predikalo_dobogoko14.6.gpx',
+            'predikalo-20': '/assets/predikalo/predikalo_dobogoko15.2.gpx',
+            'predikalo-25': '/assets/predikalo/predikaloszek-route.gpx'
+        };
+
+        function initMap() {
+            const mapEl = document.getElementById('map');
+            if (!mapEl) return;
+
+            if (!mapInstance) {
+                mapInstance = L.map('map').setView([47.6186, 18.9950], 13);
+                L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+                    attribution: '&copy; OpenStreetMap contributors'
+                }).addTo(mapInstance);
+            }
+
+            loadGpxRoute('predikalo-10');
+        }
+
+        function loadGpxRoute(routeId) {
+            const gpxUrl = gpxRoutes[routeId];
+            if (!gpxUrl || !mapInstance) return;
+
+            // Update download button
+            const downloadBtn = document.getElementById('download-gpx-btn');
+            if (downloadBtn) {
+                downloadBtn.href = gpxUrl;
+                downloadBtn.setAttribute('download', gpxUrl.split('/').pop());
+            }
+
+            if (currentGpxLayer) {
+                mapInstance.removeLayer(currentGpxLayer);
+                currentGpxLayer = null;
+            }
+
+            fetch(gpxUrl)
+                .then(r => {
+                    if (!r.ok) throw new Error('HTTP error ' + r.status);
+                    return r.text();
+                })
+                .then(gpxData => {
+                    currentGpxLayer = new L.GPX(gpxData, {
+                        async: true,
+                        marker_options: {
+                            startIconUrl: 'https://cdnjs.cloudflare.com/ajax/libs/leaflet-gpx/1.7.0/pin-icon-start.png',
+                            endIconUrl: 'https://cdnjs.cloudflare.com/ajax/libs/leaflet-gpx/1.7.0/pin-icon-end.png',
+                            shadowUrl: 'https://cdnjs.cloudflare.com/ajax/libs/leaflet-gpx/1.7.0/pin-shadow.png'
+                        },
+                        polyline_options: {
+                            color: '#c4ff00',
+                            weight: 5,
+                            opacity: 0.95
+                        }
+                    }).on('loaded', function (e) {
+                        const gpxObj = e.target;
+                        mapInstance.fitBounds(gpxObj.getBounds(), { padding: [30, 30] });
+
+                        const distKm = (gpxObj.get_distance() / 1000).toFixed(1);
+                        const elevM = Math.round(gpxObj.get_elevation_gain());
+
+                        const distEl = document.getElementById('stat-dist');
+                        const elevEl = document.getElementById('stat-elev');
+                        if (distEl) distEl.textContent = distKm + ' km';
+                        if (elevEl) elevEl.textContent = elevM + ' m';
+                    }).addTo(mapInstance);
+                })
+                .catch(err => {
+                    console.error('GPX betöltési hiba:', err);
+                });
+        }
+
+        function setRoute(routeId, evt) {
+            document.querySelectorAll('.filter-btn').forEach(btn => btn.classList.remove('active'));
+            if (evt && evt.target) {
+                evt.target.classList.add('active');
+            } else if (window.event && window.event.target) {
+                window.event.target.classList.add('active');
+            }
+            loadGpxRoute(routeId);
+        }
+
+        if (document.readyState === 'loading') {
+            document.addEventListener('DOMContentLoaded', initMap);
+        } else {
+            setTimeout(initMap, 100);
+        }
+
+
+        // Automatikus aktuális hónap végi visszaszámláló (minden hónapban magától frissül)
+        const _nkNow = new Date();
+        const _nkEnd = new Date(_nkNow.getFullYear(), _nkNow.getMonth() + 1, 0, 23, 59, 59);
+        const _nkMonths = ['január', 'február', 'március', 'április', 'május', 'június', 'július', 'augusztus', 'szeptember', 'október', 'november', 'december'];
+        const _nkMonthsAdj = ['Januári', 'Februári', 'Márciusi', 'Áprilisi', 'Májusi', 'Júniusi', 'Júliusi', 'Augusztusi', 'Szeptemberi', 'Októberi', 'Novemberi', 'Decemberi'];
+        const _nkBadge = document.getElementById('nk-month-badge');
+        const _nkEndLabel = document.getElementById('nk-month-end');
+        const _nkBannerAdj = document.getElementById('nk-month-banner-adj');
+        if (_nkBadge) _nkBadge.textContent = _nkMonthsAdj[_nkNow.getMonth()] + ' Kihívás';
+        if (_nkEndLabel) _nkEndLabel.textContent = _nkMonths[_nkNow.getMonth()] + ' ' + _nkEnd.getDate() + '.';
+        if (_nkBannerAdj) _nkBannerAdj.textContent = _nkMonthsAdj[_nkNow.getMonth()].toUpperCase();
+        document.querySelectorAll(".dyn-month-adj-upper").forEach(el => el.textContent = _nkMonthsAdj[_nkNow.getMonth()].toUpperCase());
+        document.querySelectorAll(".dyn-month-end").forEach(el => el.textContent = _nkMonths[_nkNow.getMonth()] + " " + _nkEnd.getDate() + ".");
+        document.querySelectorAll(".dyn-month-end-ig").forEach(el => el.textContent = _nkMonths[_nkNow.getMonth()] + " " + _nkEnd.getDate() + "-ig");
+        const _daysHu = ["vasárnap", "hétfő", "kedd", "szerda", "csütörtök", "péntek", "szombat"];
+        document.querySelectorAll(".dyn-month-full").forEach(el => el.textContent = _nkNow.getFullYear() + ". " + _nkMonths[_nkNow.getMonth()] + " " + _nkEnd.getDate() + ". (" + _daysHu[_nkEnd.getDay()] + ")");
+
+        const targetDate = _nkEnd.getTime();
+        const interval = setInterval(() => {
+            const now = new Date().getTime();
+            const diff = targetDate - now;
+            if (diff <= 0) return;
+
+            const days = Math.floor(diff / (1000 * 60 * 60 * 24));
+            const hours = Math.floor((diff % (1000 * 60 * 60 * 24)) / (1000 * 60 * 60));
+            const mins = Math.floor((diff % (1000 * 60 * 60)) / (1000 * 60));
+            const secs = Math.floor((diff % (1000 * 60)) / 1000);
+
+            document.getElementById('cd-days').textContent = days;
+            document.getElementById('cd-hours').textContent = hours.toString().padStart(2, '0');
+            document.getElementById('cd-mins').textContent = mins.toString().padStart(2, '0');
+            document.getElementById('cd-secs').textContent = secs.toString().padStart(2, '0');
+        }, 1000);
+
+        try { sessionStorage.setItem('vitasteps_active_campaign', 'predikaloszek'); } catch (e) {}
+        // Check checkout limit for campaign=predikaloszek
         async function checkCheckoutLimit() {
             try {
-                const response = await fetch('/api/check-limit');
+                const response = await fetch('/api/check-limit?campaign=predikaloszek');
                 if (response.ok) {
                     const data = await response.json();
+                    if (data.community_km) {
+                        const kmEl = document.getElementById('community-km-stat');
+                        if (kmEl) {
+                            kmEl.textContent = Number(data.community_km).toLocaleString('hu-HU') + ' km';
+                        }
+                    }
                     if (data.closed) {
-                        // Change hero and nav buttons
                         const ctas = [
                             document.getElementById('nav-cta'),
                             document.getElementById('hero-cta'),
@@ -468,7 +1111,6 @@
                             }
                         });
 
-                        // Change main checkout box
                         const mainBtn = document.getElementById('checkout-section-btn');
                         if (mainBtn) {
                             mainBtn.textContent = '❌ A nevezés lezárult / Betelt';
@@ -483,13 +1125,9 @@
                         if (checkoutBox) {
                             const desc = checkoutBox.querySelector('p');
                             if (desc) {
-                                desc.textContent = 'Sajnos a 99 darabos limitünk teljesen megtelt. További érem nevezések leadására már nincs lehetőség ezen a kihíváson. Köszönjük a hatalmas érdeklődést!';
+                                desc.textContent = 'Sajnos a 100 darabos limitünk teljesen betelt. További érem nevezések leadására már nincs lehetőség ezen a kihíváson. Köszönjük!';
                                 desc.style.color = '#ff4d4d';
                                 desc.style.fontWeight = 'bold';
-                            }
-                            const priceTag = checkoutBox.querySelector('div');
-                            if (priceTag) {
-                                priceTag.style.opacity = '0.5';
                             }
                         }
                     }
@@ -520,6 +1158,17 @@
         const savedUtmContent = utmContent || localStorage.getItem('vitasteps_utm_content');
         const savedRef = ref || localStorage.getItem('vitasteps_ref');
 
+        const initialUrlLead = urlParams.get('lead') || urlParams.get('lead_id');
+        if (initialUrlLead && initialUrlLead !== 'false' && initialUrlLead !== '0') {
+            localStorage.setItem('vitasteps_lead_unlocked', 'true');
+            if (initialUrlLead !== 'true') {
+                localStorage.setItem('vt_lead_id', initialUrlLead);
+            }
+        }
+        const savedLeadId = (initialUrlLead && initialUrlLead !== 'true' && initialUrlLead !== 'false' && initialUrlLead !== '0')
+            ? initialUrlLead
+            : localStorage.getItem('vt_lead_id');
+
         document.querySelectorAll('a[href*="checkout.html"]').forEach(link => {
             const url = new URL(link.href, window.location.origin);
             if (savedRef) url.searchParams.set('ref', savedRef);
@@ -527,8 +1176,191 @@
             if (savedUtmSrc) url.searchParams.set('utm_source', savedUtmSrc);
             if (savedUtmTerm) url.searchParams.set('utm_term', savedUtmTerm);
             if (savedUtmContent) url.searchParams.set('utm_content', savedUtmContent);
+            if (savedLeadId) url.searchParams.set('lead', savedLeadId);
             link.href = url.pathname + url.search;
         });
+
+        // ==========================================
+        // LEAD GATE & GATED CONTENT STATE MANAGEMENT
+        // ==========================================
+        function getActiveLeadIdParam() {
+            const params = new URLSearchParams(window.location.search);
+            const urlLead = params.get('lead') || params.get('lead_id');
+            if (urlLead && urlLead !== 'false' && urlLead !== '0') return urlLead;
+            return localStorage.getItem('vt_lead_id') || 'true';
+        }
+
+        function isLeadUnlocked() {
+            const params = new URLSearchParams(window.location.search);
+            const leadParam = params.get('lead') || params.get('lead_id');
+            if (leadParam && leadParam !== 'false' && leadParam !== '0') return true;
+            return localStorage.getItem('vitasteps_lead_unlocked') === 'true';
+        }
+
+        function updateLeadGateUI(unlocked) {
+            const gateCard = document.getElementById('lead-gate-card');
+            const unlockedCard = document.getElementById('lead-unlocked-card');
+            const guidebookDetails = document.getElementById('guidebook-details');
+            const mapOverlay = document.getElementById('map-lock-overlay');
+            const downloadBtn = document.getElementById('download-gpx-btn');
+            const mockupBadge = document.getElementById('mockup-download-badge');
+            const ctaBox = document.getElementById('guidebook-cta-box');
+
+            if (unlocked) {
+                if (gateCard) gateCard.style.display = 'none';
+                if (unlockedCard) unlockedCard.style.display = 'block';
+                if (guidebookDetails) {
+                    guidebookDetails.classList.remove('gated-blur-locked');
+                    guidebookDetails.classList.add('gated-blur-unlocked');
+                }
+                if (mapOverlay) mapOverlay.style.display = 'none';
+                if (downloadBtn) {
+                    downloadBtn.style.opacity = '1';
+                    downloadBtn.innerHTML = '📥 GPX Nyomvonal Letöltése';
+                    downloadBtn.title = 'Kattints a GPX letöltéséhez';
+                }
+                if (mockupBadge) {
+                    mockupBadge.textContent = '📖 Megnyitás most (PDF)';
+                    mockupBadge.style.cursor = 'pointer';
+                }
+                if (ctaBox) {
+                    const activeLead = encodeURIComponent(getActiveLeadIdParam());
+                    ctaBox.innerHTML = `
+                        <a href="#terkep" target="_blank" style="color: var(--accent); font-weight: 700; text-decoration: underline; font-size: 0.95rem;">
+                            📖 Kattints ide a digitális Kalandfüzet megnyitásához és nyomtatásához (PDF) →
+                        </a>
+                    `;
+                }
+            } else {
+                if (gateCard) gateCard.style.display = 'block';
+                if (unlockedCard) unlockedCard.style.display = 'none';
+                if (guidebookDetails) {
+                    guidebookDetails.classList.add('gated-blur-locked');
+                    guidebookDetails.classList.remove('gated-blur-unlocked');
+                }
+                if (mapOverlay) mapOverlay.style.display = 'flex';
+                if (downloadBtn) {
+                    downloadBtn.style.opacity = '0.9';
+                    downloadBtn.innerHTML = '🔒 GPX Nyomvonal Zárolva';
+                    downloadBtn.title = 'Add meg az email címed a feloldáshoz!';
+                }
+                if (mockupBadge) {
+                    mockupBadge.textContent = '🔒 Feloldás e-maillel';
+                }
+            }
+        }
+
+        function scrollToLeadForm(e) {
+            if (isLeadUnlocked()) return;
+            if (e) e.preventDefault();
+            const gateSection = document.getElementById('kalandkonyv');
+            if (gateSection) {
+                gateSection.scrollIntoView({ behavior: 'smooth' });
+                setTimeout(() => {
+                    const emailInput = document.getElementById('lead-email');
+                    if (emailInput) {
+                        emailInput.focus();
+                        emailInput.style.borderColor = 'var(--accent)';
+                        emailInput.style.boxShadow = '0 0 15px rgba(196, 255, 0, 0.4)';
+                    }
+                }, 400);
+            }
+        }
+
+        function handleGpxClick(e) {
+            if (!isLeadUnlocked()) {
+                e.preventDefault();
+                scrollToLeadForm(e);
+            }
+        }
+
+        function onMockupClick() {
+            if (isLeadUnlocked()) {
+                const activeLead = encodeURIComponent(getActiveLeadIdParam());
+                window.open(`#terkep`, '_blank');
+            } else {
+                scrollToLeadForm();
+            }
+        }
+
+        async function handleLeadSubmit(e) {
+            e.preventDefault();
+            const nameInput = document.getElementById('lead-name');
+            const emailInput = document.getElementById('lead-email');
+            const submitBtn = document.getElementById('btn-lead-submit');
+            const statusMsg = document.getElementById('lead-status-msg');
+
+            const name = nameInput ? nameInput.value.trim() : '';
+            const email = emailInput ? emailInput.value.trim() : '';
+
+            if (!email || !email.includes('@')) {
+                alert('Kérjük, adj meg egy érvényes e-mail címet.');
+                return;
+            }
+
+            submitBtn.disabled = true;
+            submitBtn.innerHTML = '<span class="stock-pulse" style="display:inline-block; margin-right:8px; vertical-align:middle;"></span> Küldés és feloldás folyamatban...';
+            statusMsg.style.display = 'none';
+
+            try {
+                const res = await fetch('/api/capture-lead', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ name, email, campaign: 'predikaloszek' })
+                });
+
+                const data = await res.json();
+                if (!res.ok || !data.success) {
+                    throw new Error(data.error || 'Nem sikerült rögzíteni a feliratkozást.');
+                }
+
+                // Feloldás és lead_id lokális állapotba mentése
+                localStorage.setItem('vitasteps_lead_unlocked', 'true');
+                localStorage.setItem('vitasteps_lead_email', email);
+                if (name) localStorage.setItem('vitasteps_lead_name', name);
+                if (data.lead_id) {
+                    localStorage.setItem('vt_lead_id', data.lead_id);
+                    document.querySelectorAll('a[href*="checkout.html"]').forEach(link => {
+                        try {
+                            const url = new URL(link.href, window.location.origin);
+                            url.searchParams.set('lead', data.lead_id);
+                            link.href = url.pathname + url.search;
+                        } catch (e) {}
+                    });
+                }
+
+                // UI azonnali átkapcsolása
+                updateLeadGateUI(true);
+
+                statusMsg.style.display = 'block';
+                statusMsg.style.color = '#c4ff00';
+                statusMsg.innerHTML = '🎉 <strong>Köszönjük!</strong> A hozzáférésed feloldva, és az emailt is elküldtük az útvonalakkal.';
+
+                // Finom görgetés a feloldott kártyához
+                const kalandSec = document.getElementById('kalandkonyv');
+                if (kalandSec) {
+                    kalandSec.scrollIntoView({ behavior: 'smooth' });
+                }
+
+            } catch (err) {
+                console.error('Lead submission error:', err);
+                statusMsg.style.display = 'block';
+                statusMsg.style.color = '#ef4444';
+                statusMsg.textContent = 'Hiba történt: ' + err.message;
+                submitBtn.disabled = false;
+                submitBtn.innerHTML = 'Kérem a túraútvonalakat és a kalandfüzetet 🔓';
+            }
+        }
+
+        // Kezdő állapot inicializálása
+        if (initialUrlLead && initialUrlLead !== 'false' && initialUrlLead !== '0') {
+            localStorage.setItem('vitasteps_lead_unlocked', 'true');
+        }
+        if (urlParams.get('email')) {
+            const emailInp = document.getElementById('lead-email');
+            if (emailInp) emailInp.value = urlParams.get('email');
+        }
+        updateLeadGateUI(isLeadUnlocked());
     </script>
     <!-- VitaSteps Analytics & Attribution Tracker -->
     <script src="../js/tracker.js" defer></script>

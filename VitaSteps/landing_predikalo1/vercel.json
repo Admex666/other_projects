@@ -13,6 +13,7 @@
     { "source": "/kitero/app/", "destination": "/app/", "permanent": true }
   ],
   "rewrites": [
+    { "source": "/", "destination": "/main/index.html" },
     { "source": "/main/", "destination": "/main/index.html" },
     { "source": "/kitero/", "destination": "/kitero/index.html" },
     { "source": "/app/", "destination": "/app/index.html" }

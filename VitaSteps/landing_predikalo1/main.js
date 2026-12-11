@@ -1,41 +1,46 @@
-// ===== COUNTDOWN =====
-const CAMPAIGN_END = new Date('2026-08-31T23:59:59');
+// ===== COUNTDOWN (AUTOMATIKUS AKTUÁLIS HÓNAP VÉGE) =====
+function getCurrentMonthInfo() {
+    const now = new Date();
+    const year = now.getFullYear();
+    const month = now.getMonth();
+    const endOfMonth = new Date(year, month + 1, 0, 23, 59, 59);
+    const months = ['január', 'február', 'március', 'április', 'május', 'június', 'július', 'augusztus', 'szeptember', 'október', 'november', 'december'];
+    const monthsAdj = ['Januári', 'Februári', 'Márciusi', 'Áprilisi', 'Májusi', 'Júniusi', 'Júliusi', 'Augusztusi', 'Szeptemberi', 'Októberi', 'Novemberi', 'Decemberi'];
+    const lastDay = endOfMonth.getDate();
+    return {
+        endOfMonth,
+        monthName: months[month],
+        monthAdj: monthsAdj[month],
+        endLabel: `${months[month]} ${lastDay}.`
+    };
+}
+
+function applyDynamicMonthLabels() {
+    const info = getCurrentMonthInfo();
+    document.querySelectorAll('.dyn-month-name').forEach(el => { el.textContent = info.monthName; });
+    document.querySelectorAll('.dyn-month-adj').forEach(el => { el.textContent = info.monthAdj; });
+    document.querySelectorAll('.dyn-month-end').forEach(el => { el.textContent = info.endLabel; });
+}
+applyDynamicMonthLabels();
 
 function updateCountdown() {
+    const { endOfMonth } = getCurrentMonthInfo();
     const now = new Date();
-    const diff = CAMPAIGN_END - now;
-    if (diff <= 0) {
-        const countdownEl = document.getElementById('countdown');
-        if (countdownEl) {
-            countdownEl.innerHTML = '<span style="color:var(--text-mid); font-weight: 600;">A nevezés lezárult. Később új kihívással jelentkezünk!</span>';
-        }
+    const diff = endOfMonth - now;
+    if (diff <= 0) return;
 
-        document.querySelectorAll('#hero-cta, #nav-cta, .sticky-cta-mobile a, #checkout-section-btn').forEach(btn => {
-            btn.style.pointerEvents = 'none';
-            btn.style.opacity = '0.5';
-            if (btn.id === 'checkout-section-btn') {
-                btn.innerHTML = 'Nevezés lezárult';
-            } else {
-                btn.textContent = 'Nevezés lezárult';
-            }
-        });
-
-        const badge = document.getElementById('badge-earlybird');
-        if (badge) {
-            badge.innerHTML = 'Kihívás lezárva';
-            badge.style.background = 'rgba(255,255,255,0.08)';
-            badge.style.color = 'var(--text-high)';
-        }
-        return;
-    }
     const d = Math.floor(diff / (1000 * 60 * 60 * 24));
     const h = Math.floor((diff % (1000 * 60 * 60 * 24)) / (1000 * 60 * 60));
     const m = Math.floor((diff % (1000 * 60 * 60)) / (1000 * 60));
     const s = Math.floor((diff % (1000 * 60)) / 1000);
-    document.getElementById('cd-days').textContent = String(d).padStart(2, '0');
-    document.getElementById('cd-hours').textContent = String(h).padStart(2, '0');
-    document.getElementById('cd-mins').textContent = String(m).padStart(2, '0');
-    document.getElementById('cd-secs').textContent = String(s).padStart(2, '0');
+    const daysEl = document.getElementById('cd-days');
+    const hoursEl = document.getElementById('cd-hours');
+    const minsEl = document.getElementById('cd-mins');
+    const secsEl = document.getElementById('cd-secs');
+    if (daysEl) daysEl.textContent = String(d).padStart(2, '0');
+    if (hoursEl) hoursEl.textContent = String(h).padStart(2, '0');
+    if (minsEl) minsEl.textContent = String(m).padStart(2, '0');
+    if (secsEl) secsEl.textContent = String(s).padStart(2, '0');
 }
 updateCountdown();
 setInterval(updateCountdown, 1000);

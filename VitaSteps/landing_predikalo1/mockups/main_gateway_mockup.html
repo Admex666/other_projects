@@ -1,0 +1,656 @@
+<!DOCTYPE html>
+<html lang="hu" class="scroll-smooth">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>VitaSteps — Új Főoldal Mockup (Érmek + Kitérő)</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200">
+  <style>
+    :root {
+      --bg: #0c0e11;
+      --surface: #111416;
+      --surface-elevated: #191c1e;
+      --surface-card: #1d2022;
+      --border: rgba(255, 255, 255, 0.09);
+      --text: #f3f4f6;
+      --text-muted: #9ca3af;
+      --lime: #a3e635;
+      --lime-soft: rgba(163, 230, 53, 0.14);
+      --cyan: #22d3ee;
+      --cyan-soft: rgba(34, 211, 238, 0.14);
+      --amber: #f59e0b;
+      --amber-soft: rgba(245, 158, 11, 0.14);
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: 'Inter', sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.55;
+      overflow-x: hidden;
+    }
+    h1, h2, h3, h4 { font-family: 'Plus Jakarta Sans', sans-serif; }
+    a { color: inherit; text-decoration: none; }
+
+    .mockup-banner {
+      background: linear-gradient(90deg, rgba(163, 230, 53, 0.16), rgba(34, 211, 238, 0.16));
+      border-bottom: 1px solid var(--border);
+      padding: 8px 16px;
+      text-align: center;
+      font-size: 12px;
+      font-weight: 600;
+      color: #e5e7eb;
+    }
+
+    .container {
+      max-width: 1140px;
+      margin: 0 auto;
+      padding: 0 20px;
+    }
+
+    /* NAV */
+    nav {
+      position: sticky;
+      top: 0;
+      z-index: 50;
+      background: rgba(12, 14, 17, 0.86);
+      backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--border);
+    }
+    .nav-inner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      height: 68px;
+      gap: 16px;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      font-weight: 800;
+      font-size: 19px;
+      letter-spacing: -0.02em;
+    }
+    .brand-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, var(--lime), var(--cyan));
+    }
+    .nav-links {
+      display: flex;
+      align-items: center;
+      gap: 24px;
+      font-size: 14px;
+      font-weight: 500;
+      color: var(--text-muted);
+    }
+    .nav-links a:hover { color: #fff; }
+    .nav-cta {
+      background: var(--lime);
+      color: #0c0e11;
+      font-weight: 700;
+      font-size: 13.5px;
+      padding: 9px 16px;
+      border-radius: 999px;
+      transition: transform 0.15s ease;
+    }
+    .nav-cta:hover { transform: translateY(-1px); }
+
+    /* HERO */
+    .hero {
+      padding: 58px 0 42px;
+      text-align: center;
+      background: radial-gradient(circle at 50% 0%, rgba(163, 230, 53, 0.08), transparent 55%),
+                  radial-gradient(circle at 80% 30%, rgba(34, 211, 238, 0.07), transparent 45%);
+    }
+    .hero-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 14px;
+      border-radius: 999px;
+      background: var(--surface-elevated);
+      border: 1px solid var(--border);
+      font-size: 12.5px;
+      font-weight: 600;
+      color: var(--lime);
+      margin-bottom: 18px;
+    }
+    .hero h1 {
+      font-size: clamp(30px, 5vw, 50px);
+      font-weight: 800;
+      line-height: 1.12;
+      letter-spacing: -0.03em;
+      max-width: 760px;
+      margin: 0 auto 16px;
+    }
+    .hero p {
+      font-size: 16px;
+      color: var(--text-muted);
+      max-width: 620px;
+      margin: 0 auto 28px;
+    }
+    .hero-actions {
+      display: flex;
+      justify-content: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    .btn-main {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 13px 22px;
+      border-radius: 12px;
+      font-weight: 700;
+      font-size: 14.5px;
+      cursor: pointer;
+      border: none;
+      transition: all 0.15s ease;
+    }
+    .btn-main.lime { background: var(--lime); color: #0c0e11; }
+    .btn-main.ghost {
+      background: var(--surface-elevated);
+      color: #fff;
+      border: 1px solid var(--border);
+    }
+    .btn-main:hover { transform: translateY(-1px); }
+
+    /* QUIZ SECTION */
+    .quiz-section { padding: 36px 0 48px; }
+    .quiz-box {
+      background: var(--surface-elevated);
+      border: 1px solid var(--border);
+      border-radius: 24px;
+      padding: 32px 26px;
+      max-width: 820px;
+      margin: 0 auto;
+    }
+    .quiz-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 18px;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    .step-badge {
+      font-size: 12px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--cyan);
+    }
+    .quiz-q {
+      font-size: 21px;
+      font-weight: 800;
+      margin-bottom: 16px;
+    }
+    .quiz-options {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 12px;
+    }
+    .quiz-opt {
+      background: var(--surface-card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 16px;
+      text-align: left;
+      cursor: pointer;
+      color: var(--text);
+      transition: all 0.15s ease;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .quiz-opt:hover {
+      border-color: var(--lime);
+      background: rgba(163, 230, 53, 0.06);
+      transform: translateY(-2px);
+    }
+    .quiz-opt .opt-title { font-weight: 700; font-size: 15px; }
+    .quiz-opt .opt-sub { font-size: 12.5px; color: var(--text-muted); }
+
+    .quiz-result {
+      display: none;
+      background: var(--surface-card);
+      border: 1px solid var(--lime);
+      border-radius: 16px;
+      padding: 22px;
+      gap: 14px;
+      flex-direction: column;
+    }
+    .quiz-result.active { display: flex; }
+
+    /* 3-CARD DIRECT GRID */
+    .products-section { padding: 30px 0 70px; }
+    .section-header {
+      text-align: center;
+      margin-bottom: 32px;
+    }
+    .section-header h2 {
+      font-size: 30px;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      margin-bottom: 8px;
+    }
+    .section-header p { color: var(--text-muted); font-size: 15px; }
+
+    .products-grid-3 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+      gap: 22px;
+    }
+    .product-card {
+      background: var(--surface-elevated);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      transition: transform 0.2s ease, border-color 0.2s ease;
+    }
+    .product-card:hover {
+      transform: translateY(-3px);
+      border-color: rgba(255,255,255,0.22);
+    }
+    .card-cover {
+      height: 175px;
+      padding: 14px;
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      position: relative;
+      background-size: cover;
+      background-position: center;
+    }
+    .card-cover.nagykevely {
+      background: linear-gradient(180deg, rgba(12,14,17,0.15) 0%, rgba(12,14,17,0.92) 100%),
+                  radial-gradient(circle at 30% 30%, #1e3a5f, #0f172a);
+    }
+    .card-cover.predikalo {
+      background: linear-gradient(180deg, rgba(12,14,17,0.15) 0%, rgba(12,14,17,0.92) 100%),
+                  radial-gradient(circle at 70% 30%, #3f6212, #142608);
+    }
+    .card-cover.kitero {
+      background: linear-gradient(180deg, rgba(12,14,17,0.15) 0%, rgba(12,14,17,0.92) 100%),
+                  radial-gradient(circle at 50% 30%, #155e75, #082f49);
+    }
+    .pill {
+      font-size: 11px;
+      font-weight: 700;
+      padding: 4px 10px;
+      border-radius: 999px;
+      backdrop-filter: blur(8px);
+    }
+    .pill.lime { background: var(--lime-soft); color: var(--lime); border: 1px solid rgba(163,230,53,0.3); }
+    .pill.amber { background: var(--amber-soft); color: var(--amber); border: 1px solid rgba(245,158,11,0.3); }
+    .pill.cyan { background: var(--cyan-soft); color: var(--cyan); border: 1px solid rgba(34,211,238,0.3); }
+
+    .card-body {
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      flex: 1;
+    }
+    .card-type {
+      font-size: 11.5px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+    .card-title { font-size: 21px; font-weight: 800; }
+    .card-desc { font-size: 13.5px; color: var(--text-muted); flex: 1; }
+    .meta-chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+    .chip {
+      font-size: 11.5px;
+      font-weight: 600;
+      padding: 4px 9px;
+      border-radius: 8px;
+      background: var(--surface-card);
+      border: 1px solid var(--border);
+      color: #d1d5db;
+    }
+    .card-price-row {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      padding-top: 8px;
+      border-top: 1px solid var(--border);
+    }
+    .price { font-size: 20px; font-weight: 800; }
+    .price-note { font-size: 12px; color: var(--text-muted); }
+
+    .card-actions {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+    .btn-card {
+      padding: 10px 12px;
+      border-radius: 10px;
+      font-size: 13px;
+      font-weight: 700;
+      text-align: center;
+      cursor: pointer;
+      border: none;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+    }
+    .btn-card.secondary {
+      background: var(--surface-card);
+      color: #fff;
+      border: 1px solid var(--border);
+    }
+    .btn-card.lime { background: var(--lime); color: #0c0e11; }
+    .btn-card.cyan { background: var(--cyan); color: #0c0e11; }
+    .btn-card:hover { opacity: 0.92; }
+
+    /* MODAL PREVIEW ROUTE */
+    .route-toast {
+      position: fixed;
+      bottom: 20px;
+      right: 20px;
+      max-width: 380px;
+      background: #191c1e;
+      border: 1px solid var(--lime);
+      border-radius: 14px;
+      padding: 14px 16px;
+      box-shadow: 0 16px 40px rgba(0,0,0,0.55);
+      display: none;
+      flex-direction: column;
+      gap: 6px;
+      z-index: 999;
+    }
+    .route-toast.show { display: flex; }
+    .route-toast code {
+      background: #0c0e11;
+      padding: 4px 8px;
+      border-radius: 6px;
+      font-size: 12px;
+      color: var(--cyan);
+    }
+
+    @media (max-width: 680px) {
+      .nav-links { display: none; }
+      .card-actions { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <div class="mockup-banner">
+    🧪 KATTINTHATÓ MOCKUP: Így nézne ki az új közös VitaSteps főoldal (<code>/</code>), külön mindkét érem + a Kitérő megvásárolható kártyáival
+  </div>
+
+  <nav>
+    <div class="container nav-inner">
+      <a href="#" class="brand">
+        <img src="../assets/logo_nobg.png" alt="VitaSteps Logo" style="height:34px; width:auto;">
+        <span>VitaSteps</span>
+      </a>
+      <div class="nav-links">
+        <a href="#valaszto">Élményválasztó</a>
+        <a href="#termekek">Hegyi Érmek (2)</a>
+        <a href="#termekek">Kitérő Városi Séták</a>
+      </div>
+      <a href="#termekek" class="nav-cta">Kalandok &amp; Vásárlás</a>
+    </div>
+  </nav>
+
+  <section class="hero">
+    <div class="container">
+      <div class="hero-pill">
+        <span class="material-symbols-outlined" style="font-size:16px;">explore</span>
+        MOZOGJ. FEDEZZ FEL. TELJESÍTS.
+      </div>
+      <h1>Lépj ki a hétköznapokból.<br>Fedezz fel többet!</h1>
+      <p>
+        Válassz a kézzelfogható, számozott hegyi túraérmek és a hangos narrációval vezetett budapesti városfelfedező séták közül — 100%-ban a saját tempódban.
+      </p>
+      <div class="hero-actions">
+        <a href="#valaszto" class="btn-main lime">
+          <span class="material-symbols-outlined" style="font-size:18px;">quiz</span>
+          1 perces Élményválasztó
+        </a>
+        <a href="#termekek" class="btn-main ghost">
+          <span class="material-symbols-outlined" style="font-size:18px;">grid_view</span>
+          Mind a 3 termék megtekintése
+        </a>
+      </div>
+    </div>
+  </section>
+
+  <!-- INTERAKTÍV ÉLMÉNYVÁLASZTÓ -->
+  <section class="quiz-section" id="valaszto">
+    <div class="container">
+      <div class="quiz-box">
+        <div class="quiz-head">
+          <span class="step-badge" id="quiz-step-label">1 / 2. Kérdés — Kattints a válaszodra</span>
+          <button type="button" onclick="resetQuiz()" style="background:none;border:none;color:var(--text-muted);font-size:12.5px;cursor:pointer;text-decoration:underline;">Újrakezdés</button>
+        </div>
+
+        <div id="quiz-step-1">
+          <div class="quiz-q">Milyen hangulatra vágysz most leginkább?</div>
+          <div class="quiz-options">
+            <button class="quiz-opt" onclick="pickStep1('mountain_panoramic')">
+              <span class="opt-title">⛰️ Hegyi csúcshódítás &amp; érem</span>
+              <span class="opt-sub">Természet, kilátás, sportteljesítmény, kézzelfogható fémérem</span>
+            </button>
+            <button class="quiz-opt" onclick="pickStep1('mountain_night')">
+              <span class="opt-title">🌌 Különleges pilisi túra &amp; érem</span>
+              <span class="opt-sub">Kisebb táv vagy csillagnézős kaland családdal, barátokkal</span>
+            </button>
+            <button class="quiz-opt" onclick="pickStep1('city_story')">
+              <span class="opt-title">🎧 Városi titkok &amp; történetek</span>
+              <span class="opt-sub">Budapesti séta fülhallgatóval, kávészünettel, nincs időpont</span>
+            </button>
+          </div>
+        </div>
+
+        <div id="quiz-step-2" style="display:none;">
+          <div class="quiz-q">Mikor és hogyan szeretnél indulni?</div>
+          <div class="quiz-options">
+            <button class="quiz-opt" onclick="showResult('predikalo')">
+              <span class="opt-title">🥾 Egész napos komolyabb túra (10–25 km)</span>
+              <span class="opt-sub">Dunakanyar, meredek emelkedők, limitált Prédikálószék érem</span>
+            </button>
+            <button class="quiz-opt" onclick="showResult('nagykevely')">
+              <span class="opt-title">✨ Rugalmas távú pilisi kaland (5–21 km)</span>
+              <span class="opt-sub">Családi vagy klasszikus táv, A Nagy-Kevély csillagai érem</span>
+            </button>
+            <button class="quiz-opt" onclick="showResult('kitero')">
+              <span class="opt-title">☕ 1,5–2 órás belvárosi séta (4.9 km)</span>
+              <span class="opt-sub">Azonnal indulhat a telefonodról, az 1. megálló ingyenes</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="quiz-result" id="quiz-result">
+          <div class="step-badge" style="color:var(--lime);">✨ NEKED AJÁNLJUK:</div>
+          <h3 id="res-title" style="font-size:22px;"></h3>
+          <p id="res-desc" style="color:var(--text-muted);font-size:14px;"></p>
+          <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:4px;">
+            <button class="btn-main lime" id="res-btn-page"></button>
+            <button class="btn-main ghost" id="res-btn-buy"></button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- KÖZVETLEN 3 TERMÉKES VÁLASZTÓ -->
+  <section class="products-section" id="termekek">
+    <div class="container">
+      <div class="section-header">
+        <h2>Válaszd ki a következő kalandod</h2>
+        <p>Mindegyik éremnek és sétának saját dedikált oldala van, és azonnal megvásárolható.</p>
+      </div>
+
+      <div class="products-grid-3">
+        <!-- 1. NAGY-KEVÉLY ÉREM -->
+        <div class="product-card">
+          <div class="card-cover nagykevely">
+            <span class="pill amber">Pilis · 100 db limitált érem</span>
+            <span class="pill lime">Elérhető</span>
+          </div>
+          <div class="card-body">
+            <div class="card-type" style="color:var(--amber);">Hegyi Túrakihívás + Fémérem</div>
+            <div class="card-title">A Nagy-Kevély csillagai</div>
+            <p class="card-desc">
+              Választható távok (5–21 km) a Pilis egyik legszebb gerincén. Igazold a teljesítést GPX/fotóval, és küldjük a számozott érmed!
+            </p>
+            <div class="meta-chips">
+              <span class="chip">5 / 10 / 13 / 21 km</span>
+              <span class="chip">Ingyenes Kalandkönyv</span>
+              <span class="chip">Foxpost szállítás</span>
+            </div>
+            <div class="card-price-row">
+              <span class="price">7 990 Ft</span>
+              <span class="price-note">Érem + teljesítés igazolás</span>
+            </div>
+            <div class="card-actions">
+              <button class="btn-card secondary" onclick="previewRoute('/nagykevely/index.html', 'Nagy-Kevély részletes oldal')">Részletek</button>
+              <button class="btn-card lime" onclick="previewRoute('/checkout.html?c=pilis', 'Nagy-Kevély közvetlen nevezés')">Nevezek &rarr;</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- 2. PRÉDIKÁLÓSZÉK ÉREM -->
+        <div class="product-card">
+          <div class="card-cover predikalo">
+            <span class="pill lime">Dunakanyar · 100 db limitált érem</span>
+            <span class="pill lime">Elérhető</span>
+          </div>
+          <div class="card-body">
+            <div class="card-type" style="color:var(--lime);">Hegyi Túrakihívás + Fémérem</div>
+            <div class="card-title">Prédikálószék Vertical 100</div>
+            <p class="card-desc">
+              Ikonikus csúcshódítás a Dunakanyar felett (10–25 km). Számozott, nehéz gyűjtői fémérem a sikeres teljesítőknek.
+            </p>
+            <div class="meta-chips">
+              <span class="chip">10 / 15 / 20 / 25 km</span>
+              <span class="chip">Dunakanyar panoráma</span>
+              <span class="chip">Foxpost szállítás</span>
+            </div>
+            <div class="card-price-row">
+              <span class="price">7 990 Ft</span>
+              <span class="price-note">Érem + teljesítés igazolás</span>
+            </div>
+            <div class="card-actions">
+              <button class="btn-card secondary" onclick="previewRoute('/predikalo/index.html', 'Prédikálószék részletes oldal')">Részletek</button>
+              <button class="btn-card lime" onclick="previewRoute('/checkout.html?c=predikaloszek', 'Prédikálószék közvetlen nevezés')">Nevezek &rarr;</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- 3. VITASTEPS KITÉRŐ -->
+        <div class="product-card">
+          <div class="card-cover kitero">
+            <span class="pill cyan">Budapest · Digitális Audio Séta</span>
+            <span class="pill cyan">1. megálló ingyen</span>
+          </div>
+          <div class="card-body">
+            <div class="card-type" style="color:var(--cyan);">Városi Élményséta (PWA)</div>
+            <div class="card-title">Kitérő: Kisföldalatti</div>
+            <p class="card-desc">
+              9 állomásos belvárosi nyomozás a Mexikói úttól a Vörösmarty térig Imre hangos narrációjával. App-letöltés nélkül, örök hozzáféréssel.
+            </p>
+            <div class="meta-chips">
+              <span class="chip">9 titkos állomás</span>
+              <span class="chip">Hangos narráció</span>
+              <span class="chip">Örök hozzáférés</span>
+            </div>
+            <div class="card-price-row">
+              <span class="price">3 990 Ft</span>
+              <span class="price-note">1. megálló 0 Ft-ért kipróbálható</span>
+            </div>
+            <div class="card-actions">
+              <button class="btn-card secondary" onclick="previewRoute('/kitero/index.html', 'Kitérő bemutató oldal')">Részletek</button>
+              <button class="btn-card cyan" onclick="previewRoute('/app/', 'Kitérő PWA azonnali indítás')">Kipróbálom &rarr;</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <div class="route-toast" id="route-toast">
+    <strong id="toast-label" style="font-size:13px; color:var(--lime);"></strong>
+    <div style="font-size:12px; color:var(--text-muted);">Éles oldalon ide visz a gomb:</div>
+    <code id="toast-url"></code>
+  </div>
+
+  <script>
+    let pickedMood = '';
+    function pickStep1(mood) {
+      pickedMood = mood;
+      document.getElementById('quiz-step-1').style.display = 'none';
+      document.getElementById('quiz-step-2').style.display = 'block';
+      document.getElementById('quiz-step-label').textContent = '2 / 2. Kérdés — Válassz távot / élményt';
+    }
+    function showResult(type) {
+      document.getElementById('quiz-step-2').style.display = 'none';
+      const box = document.getElementById('quiz-result');
+      box.classList.add('active');
+      document.getElementById('quiz-step-label').textContent = 'Kész! Íme a személyre szabott ajánlatod';
+
+      const title = document.getElementById('res-title');
+      const desc = document.getElementById('res-desc');
+      const btnPage = document.getElementById('res-btn-page');
+      const btnBuy = document.getElementById('res-btn-buy');
+
+      if (type === 'predikalo') {
+        title.textContent = 'Prédikálószék Vertical 100 (7 990 Ft)';
+        desc.textContent = '10–25 km-es dunakanyari kihívás számozott, limitált gyűjtői féméremmel.';
+        btnPage.textContent = 'Prédikálószék oldal megnyitása';
+        btnPage.onclick = () => previewRoute('/predikalo/index.html', 'Prédikálószék részletes oldal');
+        btnBuy.textContent = 'Közvetlen nevezés →';
+        btnBuy.onclick = () => previewRoute('/checkout.html?c=predikaloszek', 'Prédikálószék Checkout');
+      } else if (type === 'nagykevely') {
+        title.textContent = 'A Nagy-Kevély csillagai (7 990 Ft)';
+        desc.textContent = '5–21 km-es pilisi kihívás egyedi éremmel és ajándék Kalandkönyvvel.';
+        btnPage.textContent = 'Nagy-Kevély oldal megnyitása';
+        btnPage.onclick = () => previewRoute('/nagykevely/index.html', 'Nagy-Kevély részletes oldal');
+        btnBuy.textContent = 'Közvetlen nevezés →';
+        btnBuy.onclick = () => previewRoute('/checkout.html?c=pilis', 'Nagy-Kevély Checkout');
+      } else {
+        title.textContent = 'VitaSteps Kitérő – A Kisföldalatti Nyomában (3 990 Ft)';
+        desc.textContent = '9 állomásos budapesti audio séta a saját tempódban. Az 1. megálló ingyen kipróbálható!';
+        btnPage.textContent = '1. megálló ingyenes kipróbálása';
+        btnPage.onclick = () => previewRoute('/app/', 'Kitérő PWA App');
+        btnBuy.textContent = 'Részletek a Kitérőről →';
+        btnBuy.onclick = () => previewRoute('/kitero/index.html', 'Kitérő Landing');
+      }
+    }
+    function resetQuiz() {
+      document.getElementById('quiz-step-1').style.display = 'block';
+      document.getElementById('quiz-step-2').style.display = 'none';
+      document.getElementById('quiz-result').classList.remove('active');
+      document.getElementById('quiz-step-label').textContent = '1 / 2. Kérdés — Kattints a válaszodra';
+    }
+    let toastTimer;
+    function previewRoute(url, label) {
+      const el = document.getElementById('route-toast');
+      document.getElementById('toast-label').textContent = label;
+      document.getElementById('toast-url').textContent = 'https://vitastepsss.vercel.app' + url;
+      el.classList.add('show');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => el.classList.remove('show'), 4000);
+    }
+  </script>
+</body>
+</html>
