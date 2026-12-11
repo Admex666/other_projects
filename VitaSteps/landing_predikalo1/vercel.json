@@ -5,14 +5,16 @@
       "maxDuration": 30
     }
   },
+  "redirects": [
+    { "source": "/main", "destination": "/main/", "permanent": true },
+    { "source": "/kitero", "destination": "/kitero/", "permanent": true },
+    { "source": "/app", "destination": "/app/", "permanent": true },
+    { "source": "/kitero/app", "destination": "/app/", "permanent": true },
+    { "source": "/kitero/app/", "destination": "/app/", "permanent": true }
+  ],
   "rewrites": [
-    { "source": "/main", "destination": "/main/index.html" },
     { "source": "/main/", "destination": "/main/index.html" },
-    { "source": "/kitero", "destination": "/kitero/index.html" },
     { "source": "/kitero/", "destination": "/kitero/index.html" },
-    { "source": "/app", "destination": "/app/index.html" },
-    { "source": "/app/", "destination": "/app/index.html" },
-    { "source": "/kitero/app", "destination": "/app/index.html" },
-    { "source": "/kitero/app/", "destination": "/app/index.html" }
+    { "source": "/app/", "destination": "/app/index.html" }
   ]
 }
