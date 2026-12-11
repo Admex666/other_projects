@@ -6,12 +6,26 @@ Provides multi-tier caching:
 - Tier 3: Local Disk Persistent Cache (data/experience_profiles/{destination_id}.json)
 """
 import os
+import re
 import json
 import time
 from typing import Dict, Any, List, Optional
 from datetime import datetime
 
 CACHE_DIR = os.path.abspath(os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(os.path.dirname(__file__)))), "data", "experience_profiles"))
+_SYNTHETIC_ADDRESS_RE = re.compile(r"\bMain Street\s+\d+")
+
+
+def is_synthetic_mock_entity(item: Any) -> bool:
+    """Returns True for synthetic/mock POIs (mock_* IDs or 'Main Street <num>' placeholders)."""
+    if not isinstance(item, dict):
+        return False
+    entity_id = str(item.get("entity_id") or item.get("id") or "").strip()
+    if entity_id.startswith("mock_"):
+        return True
+    description = str(item.get("description") or "")
+    address = str(item.get("address") or "")
+    return bool(_SYNTHETIC_ADDRESS_RE.search(description) or _SYNTHETIC_ADDRESS_RE.search(address))
 
 class ExperienceMemoryCache:
     _instance = None
@@ -126,7 +140,7 @@ class ExperienceMemoryCache:
 
         # 1. Check L1 memory
         if dest_upper in self._l1_entities:
-            cached = self._l1_entities[dest_upper]
+            cached = [e for e in self._l1_entities[dest_upper] if not is_synthetic_mock_entity(e)]
             if category:
                 return [e for e in cached if e.get("category") == category]
             return cached
@@ -139,15 +153,17 @@ class ExperienceMemoryCache:
                 if sb:
                     res = sb.table("experience_entities").select("*").eq("destination_id", dest_upper).order("review_count", desc=True).execute()
                     if res.data and len(res.data) > 0:
-                        self._l1_entities[dest_upper] = res.data
-                        if category:
-                            return [e for e in res.data if e.get("category") == category]
-                        return res.data
+                        clean_data = [e for e in res.data if not is_synthetic_mock_entity(e)]
+                        if clean_data:
+                            self._l1_entities[dest_upper] = clean_data
+                            if category:
+                                return [e for e in clean_data if e.get("category") == category]
+                            return clean_data
         except Exception as e:
             print(f"[CACHE WARN] Supabase entities fetch failed: {e}")
 
         # 3. Fallback: Load from POI cache or maps_service for complete destination catalog support
-        fallback_entities = self._load_fallback_entities(dest_upper)
+        fallback_entities = [e for e in self._load_fallback_entities(dest_upper) if not is_synthetic_mock_entity(e)]
         if fallback_entities:
             self._l1_entities[dest_upper] = fallback_entities
             if category:
@@ -188,9 +204,11 @@ class ExperienceMemoryCache:
             except Exception as e:
                 print(f"[CACHE WARN] maps_service POI fallback failed: {e}")
 
-        # Convert to Canonical Experience Entities
+        # Convert to Canonical Experience Entities (ADR-004: exclude synthetic/mock POIs)
         entities = []
         for p in pois:
+            if is_synthetic_mock_entity(p):
+                continue
             p_id = p.get("id") or f"{dest_upper}_{abs(hash(p.get('name', '')))}"
             p_name = p.get("name") or "Élmény"
             p_type = p.get("type") or "attraction"
@@ -216,7 +234,7 @@ class ExperienceMemoryCache:
             img = p.get("image_url") or p.get("photo_url")
             img_list = [img] if img else []
 
-            entities.append({
+            entity = {
                 "entity_id": p_id,
                 "canonical_name": p_name,
                 "destination_id": dest_upper,
@@ -237,7 +255,9 @@ class ExperienceMemoryCache:
                     "indoor_outdoor": "outdoor" if cat in ["nature_viewpoint", "beach_coastal"] else "indoor",
                     "weather_sensitivity": "fair_weather" if cat in ["nature_viewpoint", "beach_coastal"] else "all_weather"
                 }
-            })
+            }
+            if not is_synthetic_mock_entity(entity):
+                entities.append(entity)
 
         return entities
 

@@ -73,7 +73,12 @@ def _add_minutes(t: time, minutes: int) -> str:
 def _resolve_opening_hours_status(poi: Dict[str, Any]) -> str:
     """ADR-004 Honesty: NEVER invent opening hours if structured data is missing."""
     hours_status = str(poi.get("hours_status") or "").strip()
-    has_valid_hours_status = hours_status.startswith(("Open", "Closed"))
+    has_valid_hours_status = bool(hours_status) and hours_status.lower() not in {
+        "unverified",
+        "unknown",
+        "n/a",
+        UNVERIFIED_HOURS_LABEL.lower(),
+    }
 
     opening_hours = poi.get("opening_hours")
     has_opening_hours = (
@@ -87,19 +92,19 @@ def _resolve_opening_hours_status(poi: Dict[str, Any]) -> str:
 
 
 def _poi_identity(poi: Dict[str, Any]) -> str:
-    pid = poi.get("id") or poi.get("poi_id")
+    pid = poi.get("id") or poi.get("poi_id") or poi.get("entity_id")
     if pid is not None and str(pid).strip():
         return f"id:{str(pid).strip().lower()}"
-    name = poi.get("name") or poi.get("title") or ""
+    name = poi.get("name") or poi.get("canonical_name") or poi.get("title") or ""
     return f"name:{str(name).strip().lower()}"
 
 
 def _event_identity(event: Dict[str, Any]) -> str:
-    eid = event.get("id") or event.get("event_id")
+    eid = event.get("id") or event.get("event_id") or event.get("entity_id")
     if eid is not None and str(eid).strip():
         return f"id:{str(eid).strip().lower()}"
     title = str(event.get("title") or event.get("name") or "").strip().lower()
-    start = str(event.get("start_datetime") or event.get("date") or "").strip()
+    start = str(event.get("start_datetime") or event.get("event_date") or event.get("date") or "").strip()
     return f"title:{title}|{start}"
 
 
@@ -196,17 +201,21 @@ class DeepPoolDayPlannerService:
 
         has_breakfast = bool(accommodation.get("breakfast") or accommodation.get("breakfast_included"))
         if has_breakfast:
+            breakfast_pp_huf = 0
             breakfast_cost_huf = 0
             breakfast_label = "[Szállásban]"
             breakfast_formula = "Szállásár tartalmazza a reggelit (0 Ft)"
         else:
+            breakfast_pp_huf = round(coffee_eur * 2.5 * eur_huf_rate)
             breakfast_cost_huf = round(coffee_eur * 2.5 * adults * eur_huf_rate)
             breakfast_label = ESTIMATED_PRICE_LABEL
             breakfast_formula = f"{coffee_eur:.2f} EUR (kávé) × 2.5 × {adults} fő × {eur_huf_rate:.0f} Ft/EUR"
 
+        lunch_pp_huf = round(meal_inexp_eur * eur_huf_rate)
         lunch_cost_huf = round(meal_inexp_eur * adults * eur_huf_rate)
         lunch_formula = f"{meal_inexp_eur:.2f} EUR (olcsó étterem) × {adults} fő × {eur_huf_rate:.0f} Ft/EUR"
 
+        dinner_pp_huf = round(meal_mid_eur * eur_huf_rate)
         dinner_cost_huf = round(meal_mid_eur * adults * eur_huf_rate)
         dinner_formula = f"{meal_mid_eur:.2f} EUR (középkategóriás vacsora) × {adults} fő × {eur_huf_rate:.0f} Ft/EUR"
 
@@ -233,7 +242,7 @@ class DeepPoolDayPlannerService:
                 key = _event_identity(ev)
                 if key in used_events:
                     continue
-                ev_dt_raw = ev.get("start_datetime") or ev.get("date")
+                ev_dt_raw = ev.get("start_datetime") or ev.get("event_date") or ev.get("date")
                 if not ev_dt_raw:
                     continue
                 try:
@@ -251,14 +260,14 @@ class DeepPoolDayPlannerService:
             return None
 
         def make_poi_slot(poi: Dict[str, Any], slot_type: str, time_range: str) -> Dict[str, Any]:
-            title = poi.get("name") or poi.get("title") or "Látnivaló"
+            title = poi.get("name") or poi.get("canonical_name") or poi.get("title") or "Látnivaló"
             oh_status = _resolve_opening_hours_status(poi)
             return {
                 "slot_type": slot_type,
                 "time": time_range,
                 "title": title,
                 "subtitle": poi.get("category") or "Evergreen POI",
-                "poi_id": poi.get("id") or poi.get("poi_id"),
+                "poi_id": poi.get("id") or poi.get("poi_id") or poi.get("entity_id"),
                 "category": poi.get("category"),
                 "opening_hours": poi.get("opening_hours"),
                 "opening_hours_status": oh_status,
@@ -268,8 +277,11 @@ class DeepPoolDayPlannerService:
             }
 
         def make_event_slot(ev: Dict[str, Any], slot_type: str, fallback_time: str) -> Dict[str, Any]:
-            ev_dt = _parse_datetime(ev.get("start_datetime") or ev.get("date"))
-            time_str = _fmt_time(ev_dt) if ev.get("start_datetime") else fallback_time
+            ev_dt = _parse_datetime(ev.get("start_datetime") or ev.get("event_date") or ev.get("date"))
+            has_explicit_time = bool(ev.get("start_datetime")) or (
+                bool(ev.get("event_date")) and (ev_dt.hour != 0 or ev_dt.minute != 0)
+            )
+            time_str = _fmt_time(ev_dt) if has_explicit_time else fallback_time
             if ev.get("end_datetime"):
                 end_dt = _parse_datetime(ev["end_datetime"])
                 time_str = f"{_fmt_time(ev_dt)} - {_fmt_time(end_dt)}"
@@ -279,7 +291,7 @@ class DeepPoolDayPlannerService:
                 "time": time_str,
                 "title": ev.get("title") or ev.get("name") or "Élő program",
                 "subtitle": ev.get("venue_name") or (ev.get("venue") or {}).get("name") or ev.get("category") or "Live Event",
-                "event_id": ev.get("id") or ev.get("event_id"),
+                "event_id": ev.get("id") or ev.get("event_id") or ev.get("entity_id"),
                 "category": ev.get("category"),
                 "source": ev.get("source"),
                 "source_url": ev.get("source_url"),
@@ -295,6 +307,14 @@ class DeepPoolDayPlannerService:
         def make_meal_slot(meal_type: str, time_range: str) -> Dict[str, Any]:
             meal_counts[meal_type] += 1
             if meal_type == "breakfast":
+                if has_breakfast:
+                    bf_breakdown = [{"label": f"1 reggeli × {adults} fő × 0 Ft (szállásban)", "amount_huf": 0}]
+                else:
+                    bf_breakdown = [{
+                        "label": f"1 reggeli × {adults} fő × {breakfast_pp_huf:,} Ft".replace(",", " "),
+                        "detail": f"Numbeo kávé/pékség ({coffee_eur:.2f} EUR × 2.5 × {eur_huf_rate:.0f} Ft/EUR)",
+                        "amount_huf": breakfast_cost_huf,
+                    }]
                 return {
                     "slot_type": "breakfast",
                     "time": time_range,
@@ -303,6 +323,7 @@ class DeepPoolDayPlannerService:
                     "cost_huf": breakfast_cost_huf,
                     "price_label": breakfast_label,
                     "formula_explanation": breakfast_formula,
+                    "breakdown": bf_breakdown,
                 }
             if meal_type == "lunch":
                 return {
@@ -313,6 +334,11 @@ class DeepPoolDayPlannerService:
                     "cost_huf": lunch_cost_huf,
                     "price_label": ESTIMATED_PRICE_LABEL,
                     "formula_explanation": lunch_formula,
+                    "breakdown": [{
+                        "label": f"1 ebéd × {adults} fő × {lunch_pp_huf:,} Ft".replace(",", " "),
+                        "detail": f"Numbeo olcsó étterem ({meal_inexp_eur:.2f} EUR × {eur_huf_rate:.0f} Ft/EUR)",
+                        "amount_huf": lunch_cost_huf,
+                    }],
                 }
             return {
                 "slot_type": "dinner",
@@ -322,6 +348,11 @@ class DeepPoolDayPlannerService:
                 "cost_huf": dinner_cost_huf,
                 "price_label": ESTIMATED_PRICE_LABEL,
                 "formula_explanation": dinner_formula,
+                "breakdown": [{
+                    "label": f"1 vacsora × {adults} fő × {dinner_pp_huf:,} Ft".replace(",", " "),
+                    "detail": f"Numbeo középkategóriás ({meal_mid_eur:.2f} EUR × {eur_huf_rate:.0f} Ft/EUR)",
+                    "amount_huf": dinner_cost_huf,
+                }],
             }
 
         hotel_name = accommodation.get("name") or "Kiválasztott szállás"
@@ -487,6 +518,9 @@ class DeepPoolDayPlannerService:
             breakfast_cost_huf=breakfast_cost_huf,
             lunch_cost_huf=lunch_cost_huf,
             dinner_cost_huf=dinner_cost_huf,
+            breakfast_pp_huf=breakfast_pp_huf,
+            lunch_pp_huf=lunch_pp_huf,
+            dinner_pp_huf=dinner_pp_huf,
             has_breakfast=has_breakfast,
             adults=adults,
         )
@@ -529,8 +563,14 @@ class DeepPoolDayPlannerService:
         dinner_cost_huf: int,
         has_breakfast: bool,
         adults: int,
+        breakfast_pp_huf: Optional[int] = None,
+        lunch_pp_huf: Optional[int] = None,
+        dinner_pp_huf: Optional[int] = None,
     ) -> List[Dict[str, Any]]:
         ledger: List[Dict[str, Any]] = []
+        bf_pp = breakfast_pp_huf if breakfast_pp_huf is not None else round(breakfast_cost_huf / max(1, adults))
+        lu_pp = lunch_pp_huf if lunch_pp_huf is not None else round(lunch_cost_huf / max(1, adults))
+        di_pp = dinner_pp_huf if dinner_pp_huf is not None else round(dinner_cost_huf / max(1, adults))
 
         # 1. Repjegy ([Valós ár])
         if out_flight.get("roundtrip_price_huf") is not None:
@@ -550,6 +590,7 @@ class DeepPoolDayPlannerService:
             "price_label": REAL_PRICE_LABEL,
             "is_estimated": False,
             "formula_explanation": f"Oda-vissza repülőjegy {adults} főre",
+            "breakdown": [{"label": f"Oda-vissza repülőjegy ({adults} fő)", "amount_huf": flight_total}],
         })
 
         # 2. Poggyász ([Becsült] if > 0)
@@ -563,6 +604,7 @@ class DeepPoolDayPlannerService:
                 "price_label": ESTIMATED_PRICE_LABEL,
                 "is_estimated": True,
                 "formula_explanation": baggage.get("formula_explanation") or "Kabinbőrönd / feladott poggyász becslés",
+                "breakdown": [{"label": baggage.get("formula_explanation") or "Poggyász becslés", "amount_huf": baggage_cost}],
             })
 
         # 3. Oda-vissza reptéri transzfer ([Becsült])
@@ -583,6 +625,10 @@ class DeepPoolDayPlannerService:
             "price_label": ESTIMATED_PRICE_LABEL,
             "is_estimated": True,
             "formula_explanation": tr_formula,
+            "breakdown": [
+                {"label": "Érkezési transzfer", "amount_huf": out_tr_cost},
+                {"label": "Hazaindulási transzfer", "amount_huf": in_tr_cost},
+            ],
         })
 
         # 4. Szállás ([Valós ár])
@@ -595,6 +641,11 @@ class DeepPoolDayPlannerService:
             "price_label": REAL_PRICE_LABEL,
             "is_estimated": False,
             "formula_explanation": f"{accommodation.get('name', 'Szállás')} ({nights} éjszaka)",
+            "breakdown": (
+                [{"label": f"{nights} éjszaka × {round(stay_total / max(1, nights)):,} Ft/éj".replace(",", " "), "amount_huf": stay_total}]
+                if nights > 0
+                else []
+            ),
         })
 
         # 5. Programbelépők ([Valós ár] / Ingyenes / [Becsült] only if marked)
@@ -613,6 +664,7 @@ class DeepPoolDayPlannerService:
                 "price_label": REAL_PRICE_LABEL,
                 "is_estimated": False,
                 "formula_explanation": f"Élő programok: {titles}",
+                "breakdown": [{"label": e["title"], "amount_huf": e["cost_huf"]} for e in real_events],
             })
         if est_events:
             est_ev_total = sum(e["cost_huf"] for e in est_events)
@@ -625,6 +677,7 @@ class DeepPoolDayPlannerService:
                 "price_label": ESTIMATED_PRICE_LABEL,
                 "is_estimated": True,
                 "formula_explanation": f"Becsült programbelépők: {titles}",
+                "breakdown": [{"label": e["title"], "amount_huf": e["cost_huf"]} for e in est_events],
             })
         if not real_events and not est_events and free_events:
             ledger.append({
@@ -635,6 +688,7 @@ class DeepPoolDayPlannerService:
                 "price_label": FREE_PRICE_LABEL,
                 "is_estimated": False,
                 "formula_explanation": "Ingyenes városi programok / látnivalók",
+                "breakdown": [{"label": e["title"], "amount_huf": 0} for e in free_events],
             })
 
         # 6. Napi étkezések ([Becsült] with Numbeo formula)
@@ -657,6 +711,23 @@ class DeepPoolDayPlannerService:
             "price_label": ESTIMATED_PRICE_LABEL,
             "is_estimated": True,
             "formula_explanation": meals_formula,
+            "breakdown": [
+                {
+                    "label": (
+                        f"{meal_counts['breakfast']} reggeli × {adults} fő × {0 if has_breakfast else bf_pp:,} Ft".replace(",", " ")
+                        + (" (szállásban)" if has_breakfast else "")
+                    ),
+                    "amount_huf": meal_counts["breakfast"] * breakfast_cost_huf,
+                },
+                {
+                    "label": f"{meal_counts['lunch']} ebéd × {adults} fő × {lu_pp:,} Ft".replace(",", " "),
+                    "amount_huf": meal_counts["lunch"] * lunch_cost_huf,
+                },
+                {
+                    "label": f"{meal_counts['dinner']} vacsora × {adults} fő × {di_pp:,} Ft".replace(",", " "),
+                    "amount_huf": meal_counts["dinner"] * dinner_cost_huf,
+                },
+            ],
         })
 
         return ledger

@@ -466,11 +466,23 @@ class GoogleMapsConnector(BaseConnector):
             payload = rec.raw_payload if isinstance(rec.raw_payload, dict) else {}
             source_id = rec.source_id or rec.name_candidate.replace(" ", "_").lower()
             entity_id = source_id if source_id.startswith("gmaps_") else f"gmaps_{source_id}"
+            description = str(payload.get("description") or "").strip()
+            if not description:
+                desc_parts: List[str] = []
+                if payload.get("address"):
+                    desc_parts.append(str(payload["address"]).strip())
+                if payload.get("rating") is not None:
+                    rating_str = f"★ {payload['rating']}"
+                    if payload.get("review_count") is not None:
+                        rating_str += f" ({payload['review_count']} reviews)"
+                    desc_parts.append(rating_str)
+                description = " · ".join(desc_parts)
             formatted.append(
                 {
                     "entity_id": entity_id,
                     "name": rec.name_candidate,
                     "category": payload.get("category") or "Attraction",
+                    "description": description,
                     "address": payload.get("address"),
                     "rating": payload.get("rating"),
                     "review_count": payload.get("review_count"),

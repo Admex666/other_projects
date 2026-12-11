@@ -546,6 +546,37 @@
   /* ==================== BLOCKING OVERLAY HELPERS ==================== */
   let blockingLoaderDepth = 0;
   let blockingLoaderPct = 0;
+  let blockingLoaderCreepTimer = null;
+
+  function clearBlockingLoaderCreep() {
+    if (blockingLoaderCreepTimer !== null) {
+      clearInterval(blockingLoaderCreepTimer);
+      blockingLoaderCreepTimer = null;
+    }
+  }
+
+  function setBlockingLoaderVisual(pct) {
+    const bar = $("v3-block-bar");
+    const pctEl = $("v3-block-pct");
+    if (bar) bar.style.width = `${pct}%`;
+    if (pctEl) pctEl.textContent = `${pct}%`;
+  }
+
+  function creepBlockingLoader(targetPct, intervalMs = 450) {
+    clearBlockingLoaderCreep();
+    const cap = Math.max(0, Math.min(100, Math.round(targetPct)));
+    if (blockingLoaderPct >= cap) return;
+    blockingLoaderCreepTimer = setInterval(() => {
+      if (blockingLoaderDepth === 0 || blockingLoaderPct >= cap) {
+        clearBlockingLoaderCreep();
+        return;
+      }
+      const remaining = cap - blockingLoaderPct;
+      const step = remaining > 12 ? 2 : 1;
+      blockingLoaderPct = Math.min(cap, blockingLoaderPct + step);
+      setBlockingLoaderVisual(blockingLoaderPct);
+    }, intervalMs);
+  }
 
   function showBlockingLoader(title, subtitle, pct) {
     const isFresh = blockingLoaderDepth === 0;
@@ -563,12 +594,10 @@
 
   function updateBlockingLoader(pct, subtitle) {
     if (typeof pct === "number" && Number.isFinite(pct)) {
+      clearBlockingLoaderCreep();
       const clamped = Math.max(0, Math.min(100, Math.round(pct)));
       blockingLoaderPct = Math.max(blockingLoaderPct, clamped);
-      const bar = $("v3-block-bar");
-      const pctEl = $("v3-block-pct");
-      if (bar) bar.style.width = `${blockingLoaderPct}%`;
-      if (pctEl) pctEl.textContent = `${blockingLoaderPct}%`;
+      setBlockingLoaderVisual(blockingLoaderPct);
     }
     if (subtitle) {
       const subEl = $("v3-block-sub");
@@ -579,14 +608,12 @@
   function hideBlockingLoader() {
     blockingLoaderDepth = Math.max(0, blockingLoaderDepth - 1);
     if (blockingLoaderDepth === 0) {
+      clearBlockingLoaderCreep();
       const overlay = $("v3-blocking-overlay");
       if (overlay) overlay.classList.remove("active");
       document.body.classList.remove("v3-scroll-lock");
       blockingLoaderPct = 0;
-      const bar = $("v3-block-bar");
-      const pctEl = $("v3-block-pct");
-      if (bar) bar.style.width = "0%";
-      if (pctEl) pctEl.textContent = "0%";
+      setBlockingLoaderVisual(0);
     }
   }
 
@@ -600,9 +627,10 @@
     $("stay-list").innerHTML = `<div class="pick-meta">Szállások keresése...</div>`;
     $("event-list").innerHTML = `<div class="pick-meta">Programok és élő események betöltése...</div>`;
 
-    showBlockingLoader("Csomag összeállítása...", "Járatok keresése...", 15);
+    showBlockingLoader("Csomag összeállítása...", "Járatok keresése...", 5);
     try {
       // 1. Flights
+      creepBlockingLoader(28);
       try {
         const fRes = await fetch("/api/planner/search-flights", {
           method: "POST",
@@ -640,7 +668,8 @@
       renderFlights();
 
       // 2. Activities (Live Events + Evergreen POIs)
-      updateBlockingLoader(40, "Programok & Google Maps POI betöltése...");
+      updateBlockingLoader(32, "Programok & Google Maps POI betöltése...");
+      creepBlockingLoader(52);
       try {
         const aRes = await fetch(
           `/api/destinations/${encodeURIComponent(destId)}/activities?city=${encodeURIComponent(city)}&start_date=${encodeURIComponent(state.outFrom)}&end_date=${encodeURIComponent(state.inTo)}&include_live_events=true`
@@ -648,8 +677,11 @@
         const aData = await aRes.json();
         state.liveEvents = Array.isArray(aData.live_events) ? aData.live_events : [];
         state.evergreenPois = Array.isArray(aData.activities) ? aData.activities : [];
-        state.evergreenPois.slice(0, 3).forEach((p) => {
+        state.evergreenPois.slice(0, 10).forEach((p) => {
           if (p.entity_id || p.id) state.selectedPoiIds.add(p.entity_id || p.id);
+        });
+        state.liveEvents.slice(0, 3).forEach((e) => {
+          if (e.entity_id || e.id) state.selectedEventIds.add(e.entity_id || e.id);
         });
       } catch (_) {
         state.liveEvents = [];
@@ -658,7 +690,7 @@
       renderEvents();
 
       // 3. Stays + Build Door-to-Door (Dependency Cascade)
-      updateBlockingLoader(65, "Szállások keresése...");
+      updateBlockingLoader(55, "Szállások keresése...");
       await refreshStaysAndCascade();
       updateBlockingLoader(100, "Ajánlat elkészült!");
     } finally {
@@ -698,9 +730,10 @@
     showBlockingLoader(
       "Csomag frissítése...",
       "Szállások újraszámolása a választott járat napjaira...",
-      20
+      5
     );
     try {
+      creepBlockingLoader(Math.min(68, Math.max(38, blockingLoaderPct + 12)));
       try {
         const sRes = await fetch("/api/planner/search-stays", {
           method: "POST",
@@ -749,7 +782,7 @@
     showBlockingLoader(
       "Járat kiválasztva — újraszámolás...",
       "Szállások újraszámolása a választott járat napjaira...",
-      20
+      5
     );
     try {
       await refreshStaysAndCascade();
@@ -771,7 +804,7 @@
     showBlockingLoader(
       "Szállás frissítése...",
       "Transzfer, napi útiterv és TripLedger újraszámolása...",
-      45
+      12
     );
     try {
       await rebuildDoorToDoor();
@@ -789,7 +822,7 @@
     showBlockingLoader(
       "Programok frissítése...",
       "Napi útiterv, AI tippek és TripLedger újraszámolása...",
-      45
+      12
     );
     try {
       await rebuildDoorToDoor();
@@ -862,9 +895,10 @@
     showBlockingLoader(
       "Útiterv újraszámolása...",
       "Transzferek, napi útiterv és költségek számítása...",
-      45
+      15
     );
     try {
+      creepBlockingLoader(Math.min(86, Math.max(45, blockingLoaderPct + 25)));
       const res = await fetch("/api/planner/build-door-to-door", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -961,6 +995,17 @@
       .slice(0, 8)
       .map((f, idx) => {
         const { outLeg, inLeg, airlineDisplay, priceHuf } = normalizeFlightLegs(f);
+        const outDate = outLeg.dep_time ? String(outLeg.dep_time).slice(0, 10) : "";
+        const inDate = inLeg.dep_time ? String(inLeg.dep_time).slice(0, 10) : "";
+        const computedNights =
+          outDate && inDate && !Number.isNaN(Date.parse(outDate)) && !Number.isNaN(Date.parse(inDate))
+            ? Math.max(1, Math.round((new Date(inDate) - new Date(outDate)) / 86400000))
+            : Math.max(1, Number(state.nights) || 1);
+        const datesPillText =
+          outDate && inDate
+            ? `📅 ${outDate} → ${inDate} · ${computedNights} éjszaka`
+            : `📅 ${computedNights} éjszaka`;
+        const datesPillHtml = `<span class="flight-nights-pill">${escapeHtml(datesPillText)}</span>`;
         const ppHuf = Math.round(priceHuf / Math.max(1, state.adults));
         const pred = f.price_prediction;
         const predHtml = pred
@@ -972,6 +1017,7 @@
             <div style="flex: 1 1 360px;">
               <div class="pick-route" style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
                 <span>✈️ ${escapeHtml(airlineDisplay)}</span>
+                ${datesPillHtml}
                 ${predHtml}
               </div>
               <div class="flight-infocard-legs">
@@ -1056,12 +1102,87 @@
       .join("");
   }
 
+  const CATEGORY_HU_MAP = {
+    culture_history: "Kultúra & történelem",
+    food_market: "Gasztronómia & piac",
+    nature_park: "Természet & park",
+    architecture: "Építészet",
+    museum: "Múzeum",
+    nightlife: "Éjszakai élet",
+    shopping: "Vásárlás",
+    wellness: "Wellness & fürdő",
+    adventure: "Kaland & aktív",
+    family: "Családi program",
+    music: "Koncert & zene",
+    concert: "Koncert & zene",
+    festival: "Fesztivál",
+    sports: "Sport",
+    theater: "Színház & művészet",
+    theatre: "Színház & művészet",
+    arts: "Színház & művészet",
+    "tourist attraction": "Fő látnivaló",
+    attraction: "Fő látnivaló",
+    "historical landmark": "Történelmi emlékhely",
+    "art museum": "Művészeti múzeum",
+    cathedral: "Templom / Katedrális",
+    church: "Templom / Katedrális",
+    basilica: "Templom / Katedrális",
+    park: "Park & kert",
+    garden: "Park & kert",
+    market: "Piac",
+    other: "Program",
+  };
+
+  function translateCategoryHu(cat) {
+    const raw = String(cat || "").trim();
+    if (!raw) return "Látnivaló";
+    const key = raw.toLowerCase();
+    return CATEGORY_HU_MAP[key] || raw;
+  }
+
+  function to24hTime(timeStr) {
+    const m = String(timeStr || "").trim().match(/^(\d{1,2})(?::(\d{2}))?\s*(am|pm)$/i);
+    if (!m) return timeStr;
+    let h = parseInt(m[1], 10);
+    const min = m[2] || "00";
+    const mer = m[3].toLowerCase();
+    if (mer === "pm" && h < 12) h += 12;
+    if (mer === "am" && h === 12) h = 0;
+    return `${String(h).padStart(2, "0")}:${min}`;
+  }
+
+  function formatHoursStatusHu(status) {
+    const raw = String(status || "").trim();
+    if (!raw) return "";
+    if (/^open\s+24\s+hours$/i.test(raw)) return "0–24 nyitva";
+    if (/^temporarily\s+closed$/i.test(raw)) return "Ideiglenesen zárva";
+    if (/^permanently\s+closed$/i.test(raw)) return "Véglegesen bezárt";
+    if (/^closed$/i.test(raw)) return "Zárva";
+    if (/^open$/i.test(raw)) return "Nyitva";
+    if (/^closes\s+soon$/i.test(raw)) return "Hamarosan zár";
+    if (/^opens\s+soon$/i.test(raw)) return "Hamarosan nyit";
+
+    const openClosesMatch = raw.match(/^open\s*[·⋅\-]\s*closes\s+(.+)$/i);
+    if (openClosesMatch) {
+      return `Nyitva · Zárás: ${to24hTime(openClosesMatch[1])}`;
+    }
+    const closesMatch = raw.match(/^closes\s+(.+)$/i);
+    if (closesMatch) {
+      return `Zárás: ${to24hTime(closesMatch[1])}`;
+    }
+    const opensMatch = raw.match(/^opens\s+(?:at\s+)?(.+)$/i);
+    if (opensMatch) {
+      return `Nyitás: ${to24hTime(opensMatch[1])}`;
+    }
+    return raw;
+  }
+
   function renderEvents() {
     const totalSel = state.selectedEventIds.size + state.selectedPoiIds.size;
     $("events-count-pill").textContent = `${totalSel} kiválasztva`;
     const combined = [
       ...state.liveEvents.map((e) => ({ kind: "live", item: e })),
-      ...state.evergreenPois.slice(0, 8).map((p) => ({ kind: "poi", item: p })),
+      ...state.evergreenPois.slice(0, 12).map((p) => ({ kind: "poi", item: p })),
     ];
     const el = $("event-list");
     if (!combined.length) {
@@ -1072,31 +1193,90 @@
       .map(({ kind, item }) => {
         const id = String(item.entity_id || item.id || item.name);
         const checked = kind === "live" ? state.selectedEventIds.has(id) : state.selectedPoiIds.has(id);
-        const ohBadge = item.opening_hours
-          ? `<span class="badge-real">[Nyitva]</span>`
-          : `<span class="badge-warn">[Ellenőrizetlen nyitvatartás]</span>`;
+        const hasWeeklyHours =
+          item.opening_hours &&
+          (typeof item.opening_hours === "string"
+            ? item.opening_hours.trim().length > 0
+            : Object.keys(item.opening_hours).length > 0);
+        const hoursHu = formatHoursStatusHu(item.hours_status);
+        const isClosed = /^(closed|temporarily closed|permanently closed)/i.test(String(item.hours_status || "").trim());
+        const hoursTitle = hoursHu ? ` title="${escapeHtml(hoursHu)}"` : "";
+        const ohBadge =
+          hasWeeklyHours || item.hours_status
+            ? isClosed
+              ? `<span class="badge-warn"${hoursTitle}>[Zárva]</span>`
+              : `<span class="badge-real"${hoursTitle}>[Nyitva]</span>`
+            : kind === "live" && item.event_date
+            ? `<span class="badge-est">[Időzített esemény]</span>`
+            : `<span class="badge-warn">[Ellenőrizetlen nyitvatartás]</span>`;
         const isGemini = item.source === "gemini_search";
+        const catHu = translateCategoryHu(item.category);
+        const liveLabel = item.source === "eventbrite" ? "Eventbrite" : "Élő esemény";
         const typeTag = isGemini
-          ? `<span class="badge-real">🤖 Google Keresés (AI)</span>`
+          ? `<span class="badge-real">🤖 Google Keresés (AI)</span> <span class="badge-est">${escapeHtml(catHu)}</span>`
           : kind === "live"
-          ? `<span class="badge-est">Élő esemény</span>`
-          : `<span class="badge-real">Látnivaló</span>`;
+          ? `<span class="badge-est">${liveLabel}</span> <span class="badge-real">${escapeHtml(catHu)}</span>`
+          : `<span class="badge-real">${escapeHtml(catHu)}</span>`;
         const sourceLink = item.source_url
           ? ` <a href="${escapeHtml(item.source_url)}" target="_blank" rel="noopener noreferrer" onclick="event.stopPropagation();" style="color:var(--primary); font-weight:700; text-decoration:underline; margin-left:4px;">Forrás ↗</a>`
           : "";
+        const metaParts = [];
+        if (kind === "live" && item.event_date) {
+          metaParts.push(`📅 ${escapeHtml(item.event_date)}`);
+        }
+        metaParts.push(ohBadge);
+        if (hoursHu && !(kind === "live" && item.event_date)) {
+          metaParts.push(`<span>${escapeHtml(hoursHu)}</span>`);
+        }
+        const metaHtml = `${metaParts.join(" ")}${sourceLink}`;
+
+        const rawDesc = String(item.description || item.summary || "").trim();
+        const shortDesc = rawDesc.length > 130 ? rawDesc.slice(0, 127).trimEnd() + "…" : rawDesc;
+        const ratingPart = item.rating
+          ? `⭐ ${item.rating}${item.review_count ? ` (${Number(item.review_count).toLocaleString("hu-HU")} értékelés)` : ""}${item.address ? ` · ${item.address}` : ""}`
+          : "";
+        const venuePart = !ratingPart && item.venue_name
+          ? `📍 ${item.venue_name}${item.address ? ` · ${item.address}` : ""}`
+          : "";
+        const summaryText = [shortDesc, ratingPart || venuePart].filter(Boolean).join(" · ");
+        const summaryHtml = summaryText ? `<div class="pick-summary">${escapeHtml(summaryText)}</div>` : "";
+
         return `
         <label class="pick-card ${checked ? "selected" : ""}" style="display:flex; justify-content:space-between; align-items:center; gap:12px;">
           <div style="display:flex; align-items:flex-start; gap:10px;">
             <input type="checkbox" ${checked ? "checked" : ""} onchange="toggleActivityItem('${kind}', '${escapeHtml(id)}')" />
             <div>
               <div class="pick-route">${escapeHtml(item.name || item.canonical_name)} ${typeTag}</div>
-              <div class="pick-meta">${escapeHtml(item.event_date || item.category || "")} ${ohBadge}${sourceLink}</div>
+              <div class="pick-meta">${metaHtml}</div>
+              ${summaryHtml}
             </div>
           </div>
           <div class="pick-price-total">${item.is_free ? "Ingyenes" : item.price_eur ? item.price_eur + " €" : ""}</div>
         </label>`;
       })
       .join("");
+  }
+
+  function renderBreakdownHtml(breakdown, fallbackFormula, detailsClass, bodyClass) {
+    const hasRows = Array.isArray(breakdown) && breakdown.length > 0;
+    const fallback = fallbackFormula || "";
+    if (!hasRows && !fallback) return "";
+    const bodyHtml = hasRows
+      ? breakdown
+          .map((row) => {
+            const label = escapeHtml(row.label || "");
+            const detail = row.detail
+              ? `<span class="breakdown-detail">${escapeHtml(row.detail)}</span>`
+              : "";
+            const amountHtml =
+              row.amount_huf != null
+                ? `<span class="breakdown-amount">= ${escapeHtml(formatHuf(row.amount_huf))}</span>`
+                : "";
+            return `<div class="breakdown-row"><span class="breakdown-label">${label}${detail}</span>${amountHtml}</div>`;
+          })
+          .join("")
+      : escapeHtml(fallback);
+    return `<details class="${detailsClass}"><summary>Miből számolva? ▾</summary><div class="${bodyClass}">${bodyHtml}</div></details>`;
   }
 
   function renderItinerary(days) {
@@ -1109,31 +1289,51 @@
     const aiOverview = state.doorToDoorPlan?.ai_overview_hu
       ? `<div class="ai-overview-box"><strong>🤖 AI Túramenedzser javaslata:</strong> ${escapeHtml(state.doorToDoorPlan.ai_overview_hu)}</div>`
       : "";
+    const slotBadgeHtml = (txt) => {
+      if (!txt) return "";
+      const cls =
+        txt === "[Valós ár]" || txt === "[Nyitva]" || txt === "[Ingyenes]" || txt === "[Szállásban]"
+          ? "badge-real"
+          : txt === "[Ellenőrizetlen nyitvatartás]"
+          ? "badge-warn"
+          : "badge-est";
+      return `<span class="${cls}">${escapeHtml(txt)}</span>`;
+    };
     el.innerHTML =
       aiOverview +
       days
         .map((d) => {
           const slotsHtml = (d.slots || [])
             .map((sl) => {
-              const label = sl.badge || sl.price_label || sl.opening_hours_status || "";
-              const badgeCls =
-                label === "[Valós ár]" || label === "[Nyitva]" || label === "[Ingyenes]" || label === "[Szállásban]"
-                  ? "badge-real"
-                  : label === "[Ellenőrizetlen nyitvatartás]"
-                  ? "badge-warn"
-                  : "badge-est";
+              const primaryLabel = sl.badge || sl.price_label || "";
+              const ohLabel =
+                sl.opening_hours_status && sl.opening_hours_status !== primaryLabel
+                  ? sl.opening_hours_status
+                  : "";
+              const badgesHtml = [slotBadgeHtml(primaryLabel), slotBadgeHtml(ohLabel)]
+                .filter(Boolean)
+                .join(" ");
+              const hasBreakdown =
+                (Array.isArray(sl.breakdown) && sl.breakdown.length > 0) || Boolean(sl.formula_explanation);
               const tooltip = sl.formula_explanation ? `title="${escapeHtml(sl.formula_explanation)}"` : "";
+              const breakdownHtml = renderBreakdownHtml(
+                sl.breakdown,
+                sl.formula_explanation,
+                "slot-breakdown",
+                "slot-breakdown-body"
+              );
               return `
-            <div class="slot-row" ${tooltip}>
+            <div class="slot-row${hasBreakdown ? " has-breakdown" : ""}" ${tooltip}>
               <div style="display:flex; gap:10px;">
                 <span class="slot-time">${escapeHtml(sl.time || "")}</span>
-                <span>${escapeHtml(sl.title || "")} ${label ? `<span class="${badgeCls}">${escapeHtml(label)}</span>` : ""}</span>
+                <span>${escapeHtml(sl.title || "")}${badgesHtml ? ` ${badgesHtml}` : ""}</span>
               </div>
               <strong>${sl.cost_huf ? formatHuf(sl.cost_huf) : ""}</strong>
-            </div>`;
+            </div>${breakdownHtml}`;
             })
             .join("");
-          const dayTitle = d.label ? `${d.day || d.day_number}. nap — ${d.label}` : `${d.day || d.day_number}. nap`;
+          const dayLabel = d.day_label || d.label;
+          const dayTitle = dayLabel ? `${d.day || d.day_number}. nap — ${dayLabel}` : `${d.day || d.day_number}. nap`;
           const dayTipHtml = d.ai_tip_hu ? `<div class="day-tip-pill">💡 ${escapeHtml(d.ai_tip_hu)}</div>` : "";
           return `
         <div class="day-card">
@@ -1156,14 +1356,21 @@
         const badgeText = it.badge || it.price_label || (it.is_estimated ? "[Becsült]" : "[Valós ár]");
         const badgeCls = it.is_estimated ? "badge-est" : "badge-real";
         const formula = it.formula || it.formula_explanation || "";
+        const hasBreakdown = (Array.isArray(it.breakdown) && it.breakdown.length > 0) || Boolean(formula);
+        const breakdownHtml = renderBreakdownHtml(
+          it.breakdown,
+          formula,
+          "ledger-breakdown",
+          "ledger-breakdown-body"
+        );
         return `
-        <div class="summary-row" title="${escapeHtml(formula)}">
+        <div class="summary-row${hasBreakdown ? " has-breakdown" : ""}" title="${escapeHtml(formula)}">
           <span class="summary-label">
             ${escapeHtml(it.label)}
             <span class="${badgeCls}">${escapeHtml(badgeText)}</span>
           </span>
           <span class="summary-val">${formatHuf(it.amount_huf)}</span>
-        </div>`;
+        </div>${breakdownHtml}`;
       })
       .join("");
     $("ledger-total").textContent = formatHuf(totalHuf);

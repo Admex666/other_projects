@@ -278,3 +278,49 @@ def test_trip_ledger_accepts_price_total_huf_for_accommodation():
     assert by_key["accommodation"]["amount_huf"] == 190519
     assert by_key["accommodation"]["price_label"] == REAL_PRICE_LABEL
     assert plan["summary"]["total_huf"] == sum(item["amount_huf"] for item in plan["ledger"])
+
+
+def test_ledger_and_meal_slots_include_structured_breakdown():
+    for bf_included in (False, True):
+        inputs = _sample_trip_inputs(breakfast_included=bf_included, in_dep_time="2027-01-02T17:30:00")
+        plan = DeepPoolDayPlannerService.build_door_to_door_plan(
+            **inputs,
+            adults=2,
+            eur_huf_rate=400.0,
+        )
+
+        # Every ledger item has a structured breakdown list whose amounts sum to item["amount_huf"]
+        for item in plan["ledger"]:
+            assert isinstance(item.get("breakdown"), list)
+            assert len(item["breakdown"]) > 0
+            assert sum(b["amount_huf"] for b in item["breakdown"]) == item["amount_huf"]
+            for b in item["breakdown"]:
+                assert isinstance(b["label"], str) and b["label"]
+                assert isinstance(b["amount_huf"], int)
+
+        meals_item = next(item for item in plan["ledger"] if item["key"] == "meals")
+        assert len(meals_item["breakdown"]) == 3
+        meals_total = meals_item["amount_huf"]
+        assert sum(b["amount_huf"] for b in meals_item["breakdown"]) == meals_total
+
+        # Meal slots in itinerary_days also have structured breakdown summing to slot cost and meals_total
+        meal_slots = [
+            s
+            for d in plan["itinerary_days"]
+            for s in d["slots"]
+            if s["slot_type"] in ("breakfast", "lunch", "dinner")
+        ]
+        assert len(meal_slots) > 0
+        slot_breakdown_sum = 0
+        for s in meal_slots:
+            assert isinstance(s.get("breakdown"), list)
+            assert len(s["breakdown"]) == 1
+            assert s["breakdown"][0]["amount_huf"] == s["cost_huf"]
+            slot_breakdown_sum += sum(b["amount_huf"] for b in s["breakdown"])
+            if s["slot_type"] == "breakfast" and bf_included:
+                assert "(szállásban)" in s["breakdown"][0]["label"]
+                assert s["breakdown"][0]["amount_huf"] == 0
+            else:
+                assert "detail" in s["breakdown"][0]
+
+        assert slot_breakdown_sum == meals_total

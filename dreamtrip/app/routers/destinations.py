@@ -170,7 +170,7 @@ async def get_destination_activities(
     include_google_maps: bool = True,
 ):
     """Returns canonical experience entities and optional live date-specific events for destination."""
-    from app.services.experience.cache import experience_cache
+    from app.services.experience.cache import experience_cache, is_synthetic_mock_entity
     dest_key = destination_id.upper()
     if not dest_key.startswith("IT_") and "bari" in dest_key.lower():
         dest_key = "IT_BARI"
@@ -179,8 +179,8 @@ async def get_destination_activities(
     if not entities and "bari" in destination_id.lower():
         entities = experience_cache.get_destination_entities("IT_BARI", category=category)
 
-    # Apply filters
-    filtered = entities
+    # Apply filters (ADR-004: strip any synthetic/mock POIs)
+    filtered = [e for e in (entities or []) if not is_synthetic_mock_entity(e)]
     if persona:
         filtered = [e for e in filtered if persona in e.get("metadata", {}).get("persona_tags", [])]
     if price_level:
@@ -189,7 +189,10 @@ async def get_destination_activities(
         filtered = [e for e in filtered if e.get("metadata", {}).get("indoor_outdoor") == indoor_outdoor]
 
     from app.services.experience.trip_generator import trip_generator
-    recommended = trip_generator.generate_recommended_experiences(dest_key, persona=persona, limit=8)
+    recommended = [
+        r for r in (trip_generator.generate_recommended_experiences(dest_key, persona=persona, limit=8) or [])
+        if not is_synthetic_mock_entity(r)
+    ]
 
     city_name = _resolve_city_name(destination_id, city)
     dest_country = ""
@@ -210,7 +213,7 @@ async def get_destination_activities(
         except Exception:
             pass
 
-    if include_google_maps and len(filtered) < 12 and city_name:
+    if include_google_maps and city_name:
         try:
             from app.services.experience.connectors.google_maps_connector import GoogleMapsConnector
 
@@ -223,18 +226,45 @@ async def get_destination_activities(
                     dest_lat,
                     dest_lon,
                     12,
+                    include_weekly_hours=False,
                 ),
-                timeout=20.0,
+                timeout=25.0,
             )
-            existing_names = {str(e.get("name") or "").strip().lower() for e in filtered}
+            existing_by_name: Dict[str, int] = {}
+            for idx, existing in enumerate(filtered):
+                ename = str(existing.get("name") or "").strip().lower()
+                if ename and ename not in existing_by_name:
+                    existing_by_name[ename] = idx
+
             for item in gmaps_items or []:
                 item_name = str(item.get("name") or "").strip().lower()
-                if not item_name or item_name in existing_names:
+                if not item_name:
                     continue
-                existing_names.add(item_name)
+                if item_name in existing_by_name:
+                    idx = existing_by_name[item_name]
+                    existing_item = filtered[idx]
+                    existing_oh = existing_item.get("opening_hours")
+                    existing_hs = str(existing_item.get("hours_status") or "").strip()
+                    if not existing_oh and not existing_hs and (item.get("opening_hours") or item.get("hours_status")):
+                        enriched = dict(existing_item)
+                        if item.get("opening_hours"):
+                            enriched["opening_hours"] = item["opening_hours"]
+                        if item.get("hours_status"):
+                            enriched["hours_status"] = item["hours_status"]
+                        filtered[idx] = enriched
+                    continue
+                existing_by_name[item_name] = len(filtered)
                 filtered.append(item)
         except Exception as exc:
             logger.warning("Google Maps fallback failed for %s (%s): %s", dest_key, city_name, exc)
+
+    def _has_verified_hours(item: Dict[str, Any]) -> bool:
+        oh = item.get("opening_hours")
+        has_oh = (isinstance(oh, dict) and len(oh) > 0) or (isinstance(oh, str) and bool(oh.strip()))
+        hs = str(item.get("hours_status") or "").strip()
+        return has_oh or bool(hs)
+
+    filtered.sort(key=lambda item: not _has_verified_hours(item))
 
     live_events: List[Dict[str, Any]] = []
     if include_live_events:
