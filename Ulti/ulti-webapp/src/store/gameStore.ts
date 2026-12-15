@@ -15,7 +15,7 @@ export interface GameStateData {
     talon?: Card[]
     biddingHistory?: { player_id: string, bid: Bid | 'pass' }[]
     announcements?: { player_id: string, type: '20' | '40', suit: string }[]
-    doubles?: { player_id: string, type: 'kontra' | 'rekontra' | 'szubkontra' | 'hirskontra' | 'mordkontra' | 'fedak_sari' }[]
+    doubles?: { player_id: string, type: 'kontra' | 'rekontra' | 'szubkontra' | 'hirskontra' | 'mordkontra' | 'fedak_sari', component?: string }[]
     currentTrick?: TrickCard[]
     tricksWon?: { winner: string, cards: TrickCard[] }[]
     finalResult?: GameResult

@@ -1,0 +1,3816 @@
+{
+  "exportedAt": "2026-12-15T20:23:54.696Z",
+  "botReplays": [
+    {
+      "dealId": "bench-1",
+      "seed": 101,
+      "initialHands": {
+        "0": [
+          {
+            "id": "zold_viii",
+            "suit": "zold",
+            "rank": "viii",
+            "value": 0,
+            "basePowerLevel": 2
+          },
+          {
+            "id": "tok_kiraly",
+            "suit": "tok",
+            "rank": "kiraly",
+            "value": 0,
+            "basePowerLevel": 6
+          },
+          {
+            "id": "makk_ix",
+            "suit": "makk",
+            "rank": "ix",
+            "value": 0,
+            "basePowerLevel": 3
+          },
+          {
+            "id": "piros_x",
+            "suit": "piros",
+            "rank": "x",
+            "value": 10,
+            "basePowerLevel": 7
+          },
+          {
+            "id": "makk_x",
+            "suit": "makk",
+            "rank": "x",
+            "value": 10,
+            "basePowerLevel": 7
+          },
+          {
+            "id": "zold_x",
+            "suit": "zold",
+            "rank": "x",
+            "value": 10,
+            "basePowerLevel": 7
+          },
+          {
+            "id": "makk_asz",
+            "suit": "makk",
+            "rank": "asz",
+            "value": 10,
+            "basePowerLevel": 8
+          },
+          {
+            "id": "tok_x",
+            "suit": "tok",
+            "rank": "x",
+            "value": 10,
+            "basePowerLevel": 7
+          },
+          {
+            "id": "makk_kiraly",
+            "suit": "makk",
+            "rank": "kiraly",
+            "value": 0,
+            "basePowerLevel": 6
+          },
+          {
+            "id": "tok_felso",
+            "suit": "tok",
+            "rank": "felso",
+            "value": 0,
+            "basePowerLevel": 5
+          },
+          {
+            "id": "tok_also",
+            "suit": "tok",
+            "rank": "also",
+            "value": 0,
+            "basePowerLevel": 4
+          },
+          {
+            "id": "tok_viii",
+            "suit": "tok",
+            "rank": "viii",
+            "value": 0,
+            "basePowerLevel": 2
+          }
+        ],
+        "1": [
+          {
+            "id": "piros_ix",
+            "suit": "piros",
+            "rank": "ix",
+            "value": 0,
+            "basePowerLevel": 3
+          },
+          {
+            "id": "makk_viii",
+            "suit": "makk",
+            "rank": "viii",
+            "value": 0,
+            "basePowerLevel": 2
+          },
+          {
+            "id": "piros_kiraly",
+            "suit": "piros",
+            "rank": "kiraly",
+            "value": 0,
+            "basePowerLevel": 6
+          },
+          {
+            "id": "piros_vii",
+            "suit": "piros",
+            "rank": "vii",
+            "value": 0,
+            "basePowerLevel": 1
+          },
+          {
+            "id": "zold_kiraly",
+            "suit": "zold",
+            "rank": "kiraly",
+            "value": 0,
+            "basePowerLevel": 6
+          },
+          {
+            "id": "zold_felso",
+            "suit": "zold",
+            "rank": "felso",
+            "value": 0,
+            "basePowerLevel": 5
+          },
+          {
+            "id": "zold_also",
+            "suit": "zold",
+            "rank": "also",
+            "value": 0,
+            "basePowerLevel": 4
+          },
+          {
+            "id": "piros_asz",
+            "suit": "piros",
+            "rank": "asz",
+            "value": 10,
+            "basePowerLevel": 8
+          },
+          {
+            "id": "makk_felso",
+            "suit": "makk",
+            "rank": "felso",
+            "value": 0,
+            "basePowerLevel": 5
+          },
+          {
+            "id": "tok_vii",
+            "suit": "tok",
+            "rank": "vii",
+            "value": 0,
+            "basePowerLevel": 1
+          }
+        ],
+        "2": [
+          {
+            "id": "piros_viii",
+            "suit": "piros",
+            "rank": "viii",
+            "value": 0,
+            "basePowerLevel": 2
+          },
+          {
+            "id": "piros_felso",
+            "suit": "piros",
+            "rank": "felso",
+            "value": 0,
+            "basePowerLevel": 5
+          },
+          {
+            "id": "makk_vii",
+            "suit": "makk",
+            "rank": "vii",
+            "value": 0,
+            "basePowerLevel": 1
+          },
+          {
+            "id": "tok_asz",
+            "suit": "tok",
+            "rank": "asz",
+            "value": 10,
+            "basePowerLevel": 8
+          },
+          {
+            "id": "makk_also",
+            "suit": "makk",
+            "rank": "also",
+            "value": 0,
+            "basePowerLevel": 4
+          },
+          {
+            "id": "tok_ix",
+            "suit": "tok",
+            "rank": "ix",
+            "value": 0,
+            "basePowerLevel": 3
+          },
+          {
+            "id": "zold_ix",
+            "suit": "zold",
+            "rank": "ix",
+            "value": 0,
+            "basePowerLevel": 3
+          },
+          {
+            "id": "zold_vii",
+            "suit": "zold",
+            "rank": "vii",
+            "value": 0,
+            "basePowerLevel": 1
+          },
+          {
+            "id": "zold_asz",
+            "suit": "zold",
+            "rank": "asz",
+            "value": 10,
+            "basePowerLevel": 8
+          },
+          {
+            "id": "piros_also",
+            "suit": "piros",
+            "rank": "also",
+            "value": 0,
+            "basePowerLevel": 4
+          }
+        ]
+      },
+      "talon": [
+        {
+          "id": "zold_viii",
+          "suit": "zold",
+          "rank": "viii",
+          "value": 0,
+          "basePowerLevel": 2
+        },
+        {
+          "id": "makk_ix",
+          "suit": "makk",
+          "rank": "ix",
+          "value": 0,
+          "basePowerLevel": 3
+        }
+      ],
+      "bidHistory": [
+        {
+          "seat": 0,
+          "playerId": "seat-0",
+          "action": "place_bid",
+          "bid": {
+            "id": "40-100",
+            "player_id": "seat-0",
+            "name": "40-100",
+            "baseValue": 4,
+            "includesTrump": true,
+            "baseContract": "40-100",
+            "hasUlti": false,
+            "hasNegyAsz": false,
+            "isPiros": false
+          },
+          "droppedCards": [
+            "zold_viii",
+            "makk_ix"
+          ]
+        },
+        {
+          "seat": 1,
+          "playerId": "seat-1",
+          "action": "pass"
+        },
+        {
+          "seat": 2,
+          "playerId": "seat-2",
+          "action": "pass"
+        }
+      ],
+      "finalContract": {
+        "bidderSeat": 0,
+        "bidderId": "seat-0",
+        "bid": {
+          "id": "40-100",
+          "player_id": "seat-0",
+          "name": "40-100",
+          "baseValue": 4,
+          "includesTrump": true,
+          "baseContract": "40-100",
+          "hasUlti": false,
+          "hasNegyAsz": false,
+          "isPiros": false
+        },
+        "trumpSuit": "tok"
+      },
+      "announcements": [
+        {
+          "seat": 0,
+          "playerId": "seat-0",
+          "suit": "tok",
+          "type": "40"
+        },
+        {
+          "seat": 1,
+          "playerId": "seat-1",
+          "suit": "zold",
+          "type": "20"
+        }
+      ],
+      "tricks": [
+        {
+          "trickIndex": 0,
+          "leadSeat": 0,
+          "cards": [
+            {
+              "seat": 0,
+              "playerId": "seat-0",
+              "card": {
+                "id": "makk_asz",
+                "suit": "makk",
+                "rank": "asz",
+                "value": 10,
+                "basePowerLevel": 8
+              }
+            },
+            {
+              "seat": 1,
+              "playerId": "seat-1",
+              "card": {
+                "id": "makk_viii",
+                "suit": "makk",
+                "rank": "viii",
+                "value": 0,
+                "basePowerLevel": 2
+              }
+            },
+            {
+              "seat": 2,
+              "playerId": "seat-2",
+              "card": {
+                "id": "makk_vii",
+                "suit": "makk",
+                "rank": "vii",
+                "value": 0,
+                "basePowerLevel": 1
+              }
+            }
+          ],
+          "winnerSeat": 0,
+          "points": 10
+        },
+        {
+          "trickIndex": 1,
+          "leadSeat": 0,
+          "cards": [
+            {
+              "seat": 0,
+              "playerId": "seat-0",
+              "card": {
+                "id": "tok_x",
+                "suit": "tok",
+                "rank": "x",
+                "value": 10,
+                "basePowerLevel": 7
+              }
+            },
+            {
+              "seat": 1,
+              "playerId": "seat-1",
+              "card": {
+                "id": "tok_vii",
+                "suit": "tok",
+                "rank": "vii",
+                "value": 0,
+                "basePowerLevel": 1
+              }
+            },
+            {
+              "seat": 2,
+              "playerId": "seat-2",
+              "card": {
+                "id": "tok_asz",
+                "suit": "tok",
+                "rank": "asz",
+                "value": 10,
+                "basePowerLevel": 8
+              }
+            }
+          ],
+          "winnerSeat": 2,
+          "points": 20
+        },
+        {
+          "trickIndex": 2,
+          "leadSeat": 2,
+          "cards": [
+            {
+              "seat": 2,
+              "playerId": "seat-2",
+              "card": {
+                "id": "zold_asz",
+                "suit": "zold",
+                "rank": "asz",
+                "value": 10,
+                "basePowerLevel": 8
+              }
+            },
+            {
+              "seat": 0,
+              "playerId": "seat-0",
+              "card": {
+                "id": "zold_x",
+                "suit": "zold",
+                "rank": "x",
+                "value": 10,
+                "basePowerLevel": 7
+              }
+            },
+            {
+              "seat": 1,
+              "playerId": "seat-1",
+              "card": {
+                "id": "zold_also",
+                "suit": "zold",
+                "rank": "also",
+                "value": 0,
+                "basePowerLevel": 4
+              }
+            }
+          ],
+          "winnerSeat": 2,
+          "points": 20
+        },
+        {
+          "trickIndex": 3,
+          "leadSeat": 2,
+          "cards": [
+            {
+              "seat": 2,
+              "playerId": "seat-2",
+              "card": {
+                "id": "zold_vii",
+                "suit": "zold",
+                "rank": "vii",
+                "value": 0,
+                "basePowerLevel": 1
+              }
+            },
+            {
+              "seat": 0,
+              "playerId": "seat-0",
+              "card": {
+                "id": "tok_viii",
+                "suit": "tok",
+                "rank": "viii",
+                "value": 0,
+                "basePowerLevel": 2
+              }
+            },
+            {
+              "seat": 1,
+              "playerId": "seat-1",
+              "card": {
+                "id": "zold_felso",
+                "suit": "zold",
+                "rank": "felso",
+                "value": 0,
+                "basePowerLevel": 5
+              }
+            }
+          ],
+          "winnerSeat": 0,
+          "points": 0
+        },
+        {
+          "trickIndex": 4,
+          "leadSeat": 0,
+          "cards": [
+            {
+              "seat": 0,
+              "playerId": "seat-0",
+              "card": {
+                "id": "makk_kiraly",
+                "suit": "makk",
+                "rank": "kiraly",
+                "value": 0,
+                "basePowerLevel": 6
+              }
+            },
+            {
+              "seat": 1,
+              "playerId": "seat-1",
+              "card": {
+                "id": "makk_felso",
+                "suit": "makk",
+                "rank": "felso",
+                "value": 0,
+                "basePowerLevel": 5
+              }
+            },
+            {
+              "seat": 2,
+              "playerId": "seat-2",
+              "card": {
+                "id": "makk_also",
+                "suit": "makk",
+                "rank": "also",
+                "value": 0,
+                "basePowerLevel": 4
+              }
+            }
+          ],
+          "winnerSeat": 0,
+          "points": 0
+        },
+        {
+          "trickIndex": 5,
+          "leadSeat": 0,
+          "cards": [
+            {
+              "seat": 0,
+              "playerId": "seat-0",
+              "card": {
+                "id": "makk_x",
+                "suit": "makk",
+                "rank": "x",
+                "value": 10,
+                "basePowerLevel": 7
+              }
+            },
+            {
+              "seat": 1,
+              "playerId": "seat-1",
+              "card": {
+                "id": "piros_vii",
+                "suit": "piros",
+                "rank": "vii",
+                "value": 0,
+                "basePowerLevel": 1
+              }
+            },
+            {
+              "seat": 2,
+              "playerId": "seat-2",
+              "card": {
+                "id": "tok_ix",
+                "suit": "tok",
+                "rank": "ix",
+                "value": 0,
+                "basePowerLevel": 3
+              }
+            }
+          ],
+          "winnerSeat": 2,
+          "points": 10
+        },
+        {
+          "trickIndex": 6,
+          "leadSeat": 2,
+          "cards": [
+            {
+              "seat": 2,
+              "playerId": "seat-2",
+              "card": {
+                "id": "piros_viii",
+                "suit": "piros",
+                "rank": "viii",
+                "value": 0,
+                "basePowerLevel": 2
+              }
+            },
+            {
+              "seat": 0,
+              "playerId": "seat-0",
+              "card": {
+                "id": "piros_x",
+                "suit": "piros",
+                "rank": "x",
+                "value": 10,
+                "basePowerLevel": 7
+              }
+            },
+            {
+              "seat": 1,
+              "playerId": "seat-1",
+              "card": {
+                "id": "piros_asz",
+                "suit": "piros",
+                "rank": "asz",
+                "value": 10,
+                "basePowerLevel": 8
+              }
+            }
+          ],
+          "winnerSeat": 1,
+          "points": 20
+        },
+        {
+          "trickIndex": 7,
+          "leadSeat": 1,
+          "cards": [
+            {
+              "seat": 1,
+              "playerId": "seat-1",
+              "card": {
+                "id": "piros_ix",
+                "suit": "piros",
+                "rank": "ix",
+                "value": 0,
+                "basePowerLevel": 3
+              }
+            },
+            {
+              "seat": 2,
+              "playerId": "seat-2",
+              "card": {
+                "id": "piros_also",
+                "suit": "piros",
+                "rank": "also",
+                "value": 0,
+                "basePowerLevel": 4
+              }
+            },
+            {
+              "seat": 0,
+              "playerId": "seat-0",
+              "card": {
+                "id": "tok_also",
+                "suit": "tok",
+                "rank": "also",
+                "value": 0,
+                "basePowerLevel": 4
+              }
+            }
+          ],
+          "winnerSeat": 0,
+          "points": 0
+        },
+        {
+          "trickIndex": 8,
+          "leadSeat": 0,
+          "cards": [
+            {
+              "seat": 0,
+              "playerId": "seat-0",
+              "card": {
+                "id": "tok_felso",
+                "suit": "tok",
+                "rank": "felso",
+                "value": 0,
+                "basePowerLevel": 5
+              }
+            },
+            {
+              "seat": 1,
+              "playerId": "seat-1",
+              "card": {
+                "id": "piros_kiraly",
+                "suit": "piros",
+                "rank": "kiraly",
+                "value": 0,
+                "basePowerLevel": 6
+              }
+            },
+            {
+              "seat": 2,
+              "playerId": "seat-2",
+              "card": {
+                "id": "zold_ix",
+                "suit": "zold",
+                "rank": "ix",
+                "value": 0,
+                "basePowerLevel": 3
+              }
+            }
+          ],
+          "winnerSeat": 0,
+          "points": 0
+        },
+        {
+          "trickIndex": 9,
+          "leadSeat": 0,
+          "cards": [
+            {
+              "seat": 0,
+              "playerId": "seat-0",
+              "card": {
+                "id": "tok_kiraly",
+                "suit": "tok",
+                "rank": "kiraly",
+                "value": 0,
+                "basePowerLevel": 6
+              }
+            },
+            {
+              "seat": 1,
+              "playerId": "seat-1",
+              "card": {
+                "id": "zold_kiraly",
+                "suit": "zold",
+                "rank": "kiraly",
+                "value": 0,
+                "basePowerLevel": 6
+              }
+            },
+            {
+              "seat": 2,
+              "playerId": "seat-2",
+              "card": {
+                "id": "piros_felso",
+                "suit": "piros",
+                "rank": "felso",
+                "value": 0,
+                "basePowerLevel": 5
+              }
+            }
+          ],
+          "winnerSeat": 0,
+          "points": 10
+        }
+      ],
+      "finalScores": {
+        "0": -8,
+        "1": 4,
+        "2": 4
+      },
+      "bidderWon": false
+    },
+    {
+      "dealId": "bench-2",
+      "seed": 202,
+      "initialHands": {
+        "0": [
+          {
+            "id": "makk_x",
+            "suit": "makk",
+            "rank": "x",
+            "value": 10,
+            "basePowerLevel": 7
+          },
+          {
+            "id": "zold_asz",
+            "suit": "zold",
+            "rank": "asz",
+            "value": 10,
+            "basePowerLevel": 8
+          },
+          {
+            "id": "piros_x",
+            "suit": "piros",
+            "rank": "x",
+            "value": 10,
+            "basePowerLevel": 7
+          },
+          {
+            "id": "zold_x",
+            "suit": "zold",
+            "rank": "x",
+            "value": 10,
+            "basePowerLevel": 7
+          },
+          {
+            "id": "zold_vii",
+            "suit": "zold",
+            "rank": "vii",
+            "value": 0,
+            "basePowerLevel": 1
+          },
+          {
+            "id": "makk_ix",
+            "suit": "makk",
+            "rank": "ix",
+            "value": 0,
+            "basePowerLevel": 3
+          },
+          {
+            "id": "piros_vii",
+            "suit": "piros",
+            "rank": "vii",
+            "value": 0,
+            "basePowerLevel": 1
+          },
+          {
+            "id": "piros_felso",
+            "suit": "piros",
+            "rank": "felso",
+            "value": 0,
+            "basePowerLevel": 5
+          },
+          {
+            "id": "tok_x",
+            "suit": "tok",
+            "rank": "x",
+            "value": 10,
+            "basePowerLevel": 7
+          },
+          {
+            "id": "zold_ix",
+            "suit": "zold",
+            "rank": "ix",
+            "value": 0,
+            "basePowerLevel": 3
+          },
+          {
+            "id": "tok_asz",
+            "suit": "tok",
+            "rank": "asz",
+            "value": 10,
+            "basePowerLevel": 8
+          },
+          {
+            "id": "makk_vii",
+            "suit": "makk",
+            "rank": "vii",
+            "value": 0,
+            "basePowerLevel": 1
+          }
+        ],
+        "1": [
+          {
+            "id": "zold_kiraly",
+            "suit": "zold",
+            "rank": "kiraly",
+            "value": 0,
+            "basePowerLevel": 6
+          },
+          {
+            "id": "zold_viii",
+            "suit": "zold",
+            "rank": "viii",
+            "value": 0,
+            "basePowerLevel": 2
+          },
+          {
+            "id": "zold_also",
+            "suit": "zold",
+            "rank": "also",
+            "value": 0,
+            "basePowerLevel": 4
+          },
+          {
+            "id": "piros_viii",
+            "suit": "piros",
+            "rank": "viii",
+            "value": 0,
+            "basePowerLevel": 2
+          },
+          {
+            "id": "tok_vii",
+            "suit": "tok",
+            "rank": "vii",
+            "value": 0,
+            "basePowerLevel": 1
+          },
+          {
+            "id": "zold_felso",
+            "suit": "zold",
+            "rank": "felso",
+            "value": 0,
+            "basePowerLevel": 5
+          },
+          {
+            "id": "tok_felso",
+            "suit": "tok",
+            "rank": "felso",
+            "value": 0,
+            "basePowerLevel": 5
+          },
+          {
+            "id": "makk_viii",
+            "suit": "makk",
+            "rank": "viii",
+            "value": 0,
+            "basePowerLevel": 2
+          },
+          {
+            "id": "makk_also",
+            "suit": "makk",
+            "rank": "also",
+            "value": 0,
+            "basePowerLevel": 4
+          },
+          {
+            "id": "makk_asz",
+            "suit": "makk",
+            "rank": "asz",
+            "value": 10,
+            "basePowerLevel": 8
+          }
+        ],
+        "2": [
+          {
+            "id": "piros_ix",
+            "suit": "piros",
+            "rank": "ix",
+            "value": 0,
+            "basePowerLevel": 3
+          },
+          {
+            "id": "makk_kiraly",
+            "suit": "makk",
+            "rank": "kiraly",
+            "value": 0,
+            "basePowerLevel": 6
+          },
+          {
+            "id": "tok_viii",
+            "suit": "tok",
+            "rank": "viii",
+            "value": 0,
+            "basePowerLevel": 2
+          },
+          {
+            "id": "tok_also",
+            "suit": "tok",
+            "rank": "also",
+            "value": 0,
+            "basePowerLevel": 4
+          },
+          {
+            "id": "piros_asz",
+            "suit": "piros",
+            "rank": "asz",
+            "value": 10,
+            "basePowerLevel": 8
+          },
+          {
+            "id": "tok_ix",
+            "suit": "tok",
+            "rank": "ix",
+            "value": 0,
+            "basePowerLevel": 3
+          },
+          {
+            "id": "tok_kiraly",
+            "suit": "tok",
+            "rank": "kiraly",
+            "value": 0,
+            "basePowerLevel": 6
+          },
+          {
+            "id": "piros_kiraly",
+            "suit": "piros",
+            "rank": "kiraly",
+            "value": 0,
+            "basePowerLevel": 6
+          },
+          {
+            "id": "makk_felso",
+            "suit": "makk",
+            "rank": "felso",
+            "value": 0,
+            "basePowerLevel": 5
+          },
+          {
+            "id": "piros_also",
+            "suit": "piros",
+            "rank": "also",
+            "value": 0,
+            "basePowerLevel": 4
+          }
+        ]
+      },
+      "talon": [
+        {
+          "id": "tok_viii",
+          "suit": "tok",
+          "rank": "viii",
+          "value": 0,
+          "basePowerLevel": 2
+        },
+        {
+          "id": "makk_vii",
+          "suit": "makk",
+          "rank": "vii",
+          "value": 0,
+          "basePowerLevel": 1
+        }
+      ],
+      "bidHistory": [
+        {
+          "seat": 0,
+          "playerId": "seat-0",
+          "action": "place_bid",
+          "bid": {
+            "id": "parti",
+            "player_id": "seat-0",
+            "name": "Parti",
+            "baseValue": 1,
+            "includesTrump": true,
+            "baseContract": "parti",
+            "hasUlti": false,
+            "hasNegyAsz": false,
+            "isPiros": false
+          },
+          "droppedCards": [
+            "makk_vii",
+            "piros_vii"
+          ]
+        },
+        {
+          "seat": 1,
+          "playerId": "seat-1",
+          "action": "pass"
+        },
+        {
+          "seat": 2,
+          "playerId": "seat-2",
+          "action": "take_talon",
+          "bid": {
+            "id": "parti_ulti",
+            "player_id": "seat-2",
+            "name": "Parti + Ulti",
+            "baseValue": 5,
+            "includesTrump": true,
+            "baseContract": "parti",
+            "hasUlti": true,
+            "hasNegyAsz": false,
+            "isPiros": false
+          },
+          "droppedCards": [
+            "makk_vii",
+            "tok_viii"
+          ]
+        },
+        {
+          "seat": 0,
+          "playerId": "seat-0",
+          "action": "pass"
+        },
+        {
+          "seat": 1,
+          "playerId": "seat-1",
+          "action": "pass"
+        }
+      ],
+      "finalContract": {
+        "bidderSeat": 2,
+        "bidderId": "seat-2",
+        "bid": {
+          "id": "parti_ulti",
+          "player_id": "seat-2",
+          "name": "Parti + Ulti",
+          "baseValue": 5,
+          "includesTrump": true,
+          "baseContract": "parti",
+          "hasUlti": true,
+          "hasNegyAsz": false,
+          "isPiros": false
+        },
+        "trumpSuit": "piros"
+      },
+      "announcements": [
+        {
+          "seat": 2,
+          "playerId": "seat-2",
+          "suit": "makk",
+          "type": "20"
+        },
+        {
+          "seat": 1,
+          "playerId": "seat-1",
+          "suit": "zold",
+          "type": "20"
+        }
+      ],
+      "tricks": [
+        {
+          "trickIndex": 0,
+          "leadSeat": 2,
+          "cards": [
+            {
+              "seat": 2,
+              "playerId": "seat-2",
+              "card": {
+                "id": "piros_asz",
+                "suit": "piros",
+                "rank": "asz",
+                "value": 10,
+                "basePowerLevel": 8
+              }
+            },
+            {
+              "seat": 0,
+              "playerId": "seat-0",
+              "card": {
+                "id": "piros_felso",
+                "suit": "piros",
+                "rank": "felso",
+                "value": 0,
+                "basePowerLevel": 5
+              }
+            },
+            {
+              "seat": 1,
+              "playerId": "seat-1",
+              "card": {
+                "id": "piros_viii",
+                "suit": "piros",
+                "rank": "viii",
+                "value": 0,
+                "basePowerLevel": 2
+              }
+            }
+          ],
+          "winnerSeat": 2,
+          "points": 10
+        },
+        {
+          "trickIndex": 1,
+          "leadSeat": 2,
+          "cards": [
+            {
+              "seat": 2,
+              "playerId": "seat-2",
+              "card": {
+                "id": "tok_ix",
+                "suit": "tok",
+                "rank": "ix",
+                "value": 0,
+                "basePowerLevel": 3
+              }
+            },
+            {
+              "seat": 0,
+              "playerId": "seat-0",
+              "card": {
+                "id": "tok_x",
+                "suit": "tok",
+                "rank": "x",
+                "value": 10,
+                "basePowerLevel": 7
+              }
+            },
+            {
+              "seat": 1,
+              "playerId": "seat-1",
+              "card": {
+                "id": "tok_vii",
+                "suit": "tok",
+                "rank": "vii",
+                "value": 0,
+                "basePowerLevel": 1
+              }
+            }
+          ],
+          "winnerSeat": 0,
+          "points": 10
+        },
+        {
+          "trickIndex": 2,
+          "leadSeat": 0,
+          "cards": [
+            {
+              "seat": 0,
+              "playerId": "seat-0",
+              "card": {
+                "id": "zold_asz",
+                "suit": "zold",
+                "rank": "asz",
+                "value": 10,
+                "basePowerLevel": 8
+              }
+            },
+            {
+              "seat": 1,
+              "playerId": "seat-1",
+              "card": {
+                "id": "zold_viii",
+                "suit": "zold",
+                "rank": "viii",
+                "value": 0,
+                "basePowerLevel": 2
+              }
+            },
+            {
+              "seat": 2,
+              "playerId": "seat-2",
+              "card": {
+                "id": "piros_ix",
+                "suit": "piros",
+                "rank": "ix",
+                "value": 0,
+                "basePowerLevel": 3
+              }
+            }
+          ],
+          "winnerSeat": 2,
+          "points": 10
+        },
+        {
+          "trickIndex": 3,
+          "leadSeat": 2,
+          "cards": [
+            {
+              "seat": 2,
+              "playerId": "seat-2",
+              "card": {
+                "id": "tok_also",
+                "suit": "tok",
+                "rank": "also",
+                "value": 0,
+                "basePowerLevel": 4
+              }
+            },
+            {
+              "seat": 0,
+              "playerId": "seat-0",
+              "card": {
+                "id": "tok_asz",
+                "suit": "tok",
+                "rank": "asz",
+                "value": 10,
+                "basePowerLevel": 8
+              }
+            },
+            {
+              "seat": 1,
+              "playerId": "seat-1",
+              "card": {
+                "id": "tok_felso",
+                "suit": "tok",
+                "rank": "felso",
+                "value": 0,
+                "basePowerLevel": 5
+              }
+            }
+          ],
+          "winnerSeat": 0,
+          "points": 10
+        },
+        {
+          "trickIndex": 4,
+          "leadSeat": 0,
+          "cards": [
+            {
+              "seat": 0,
+              "playerId": "seat-0",
+              "card": {
+                "id": "zold_vii",
+                "suit": "zold",
+                "rank": "vii",
+                "value": 0,
+                "basePowerLevel": 1
+              }
+            },
+            {
+              "seat": 1,
+              "playerId": "seat-1",
+              "card": {
+                "id": "zold_also",
+                "suit": "zold",
+                "rank": "also",
+                "value": 0,
+                "basePowerLevel": 4
+              }
+            },
+            {
+              "seat": 2,
+              "playerId": "seat-2",
+              "card": {
+                "id": "piros_also",
+                "suit": "piros",
+                "rank": "also",
+                "value": 0,
+                "basePowerLevel": 4
+              }
+            }
+          ],
+          "winnerSeat": 2,
+          "points": 0
+        },
+        {
+          "trickIndex": 5,
+          "leadSeat": 2,
+          "cards": [
+            {
+              "seat": 2,
+              "playerId": "seat-2",
+              "card": {
+                "id": "makk_felso",
+                "suit": "makk",
+                "rank": "felso",
+                "value": 0,
+                "basePowerLevel": 5
+              }
+            },
+            {
+              "seat": 0,
+              "playerId": "seat-0",
+              "card": {
+                "id": "makk_x",
+                "suit": "makk",
+                "rank": "x",
+                "value": 10,
+                "basePowerLevel": 7
+              }
+            },
+            {
+              "seat": 1,
+              "playerId": "seat-1",
+              "card": {
+                "id": "makk_asz",
+                "suit": "makk",
+                "rank": "asz",
+                "value": 10,
+                "basePowerLevel": 8
+              }
+            }
+          ],
+          "winnerSeat": 1,
+          "points": 20
+        },
+        {
+          "trickIndex": 6,
+          "leadSeat": 1,
+          "cards": [
+            {
+              "seat": 1,
+              "playerId": "seat-1",
+              "card": {
+                "id": "makk_viii",
+                "suit": "makk",
+                "rank": "viii",
+                "value": 0,
+                "basePowerLevel": 2
+              }
+            },
+            {
+              "seat": 2,
+              "playerId": "seat-2",
+              "card": {
+                "id": "makk_kiraly",
+                "suit": "makk",
+                "rank": "kiraly",
+                "value": 0,
+                "basePowerLevel": 6
+              }
+            },
+            {
+              "seat": 0,
+              "playerId": "seat-0",
+              "card": {
+                "id": "makk_ix",
+                "suit": "makk",
+                "rank": "ix",
+                "value": 0,
+                "basePowerLevel": 3
+              }
+            }
+          ],
+          "winnerSeat": 2,
+          "points": 0
+        },
+        {
+          "trickIndex": 7,
+          "leadSeat": 2,
+          "cards": [
+            {
+              "seat": 2,
+              "playerId": "seat-2",
+              "card": {
+                "id": "tok_kiraly",
+                "suit": "tok",
+                "rank": "kiraly",
+                "value": 0,
+                "basePowerLevel": 6
+              }
+            },
+            {
+              "seat": 0,
+              "playerId": "seat-0",
+              "card": {
+                "id": "piros_x",
+                "suit": "piros",
+                "rank": "x",
+                "value": 10,
+                "basePowerLevel": 7
+              }
+            },
+            {
+              "seat": 1,
+              "playerId": "seat-1",
+              "card": {
+                "id": "makk_also",
+                "suit": "makk",
+                "rank": "also",
+                "value": 0,
+                "basePowerLevel": 4
+              }
+            }
+          ],
+          "winnerSeat": 0,
+          "points": 10
+        },
+        {
+          "trickIndex": 8,
+          "leadSeat": 0,
+          "cards": [
+            {
+              "seat": 0,
+              "playerId": "seat-0",
+              "card": {
+                "id": "zold_ix",
+                "suit": "zold",
+                "rank": "ix",
+                "value": 0,
+                "basePowerLevel": 3
+              }
+            },
+            {
+              "seat": 1,
+              "playerId": "seat-1",
+              "card": {
+                "id": "zold_felso",
+                "suit": "zold",
+                "rank": "felso",
+                "value": 0,
+                "basePowerLevel": 5
+              }
+            },
+            {
+              "seat": 2,
+              "playerId": "seat-2",
+              "card": {
+                "id": "piros_kiraly",
+                "suit": "piros",
+                "rank": "kiraly",
+                "value": 0,
+                "basePowerLevel": 6
+              }
+            }
+          ],
+          "winnerSeat": 2,
+          "points": 0
+        },
+        {
+          "trickIndex": 9,
+          "leadSeat": 2,
+          "cards": [
+            {
+              "seat": 2,
+              "playerId": "seat-2",
+              "card": {
+                "id": "piros_vii",
+                "suit": "piros",
+                "rank": "vii",
+                "value": 0,
+                "basePowerLevel": 1
+              }
+            },
+            {
+              "seat": 0,
+              "playerId": "seat-0",
+              "card": {
+                "id": "zold_x",
+                "suit": "zold",
+                "rank": "x",
+                "value": 10,
+                "basePowerLevel": 7
+              }
+            },
+            {
+              "seat": 1,
+              "playerId": "seat-1",
+              "card": {
+                "id": "zold_kiraly",
+                "suit": "zold",
+                "rank": "kiraly",
+                "value": 0,
+                "basePowerLevel": 6
+              }
+            }
+          ],
+          "winnerSeat": 2,
+          "points": 20
+        }
+      ],
+      "finalScores": {
+        "0": -6,
+        "1": -6,
+        "2": 12
+      },
+      "bidderWon": false
+    },
+    {
+      "dealId": "bench-3",
+      "seed": 303,
+      "initialHands": {
+        "0": [
+          {
+            "id": "zold_felso",
+            "suit": "zold",
+            "rank": "felso",
+            "value": 0,
+            "basePowerLevel": 5
+          },
+          {
+            "id": "piros_viii",
+            "suit": "piros",
+            "rank": "viii",
+            "value": 0,
+            "basePowerLevel": 2
+          },
+          {
+            "id": "piros_x",
+            "suit": "piros",
+            "rank": "x",
+            "value": 10,
+            "basePowerLevel": 7
+          },
+          {
+            "id": "zold_vii",
+            "suit": "zold",
+            "rank": "vii",
+            "value": 0,
+            "basePowerLevel": 1
+          },
+          {
+            "id": "piros_kiraly",
+            "suit": "piros",
+            "rank": "kiraly",
+            "value": 0,
+            "basePowerLevel": 6
+          },
+          {
+            "id": "zold_ix",
+            "suit": "zold",
+            "rank": "ix",
+            "value": 0,
+            "basePowerLevel": 3
+          },
+          {
+            "id": "piros_asz",
+            "suit": "piros",
+            "rank": "asz",
+            "value": 10,
+            "basePowerLevel": 8
+          },
+          {
+            "id": "piros_ix",
+            "suit": "piros",
+            "rank": "ix",
+            "value": 0,
+            "basePowerLevel": 3
+          },
+          {
+            "id": "zold_also",
+            "suit": "zold",
+            "rank": "also",
+            "value": 0,
+            "basePowerLevel": 4
+          },
+          {
+            "id": "tok_x",
+            "suit": "tok",
+            "rank": "x",
+            "value": 10,
+            "basePowerLevel": 7
+          },
+          {
+            "id": "zold_x",
+            "suit": "zold",
+            "rank": "x",
+            "value": 10,
+            "basePowerLevel": 7
+          },
+          {
+            "id": "makk_ix",
+            "suit": "makk",
+            "rank": "ix",
+            "value": 0,
+            "basePowerLevel": 3
+          }
+        ],
+        "1": [
+          {
+            "id": "piros_felso",
+            "suit": "piros",
+            "rank": "felso",
+            "value": 0,
+            "basePowerLevel": 5
+          },
+          {
+            "id": "makk_also",
+            "suit": "makk",
+            "rank": "also",
+            "value": 0,
+            "basePowerLevel": 4
+          },
+          {
+            "id": "makk_kiraly",
+            "suit": "makk",
+            "rank": "kiraly",
+            "value": 0,
+            "basePowerLevel": 6
+          },
+          {
+            "id": "piros_vii",
+            "suit": "piros",
+            "rank": "vii",
+            "value": 0,
+            "basePowerLevel": 1
+          },
+          {
+            "id": "tok_asz",
+            "suit": "tok",
+            "rank": "asz",
+            "value": 10,
+            "basePowerLevel": 8
+          },
+          {
+            "id": "zold_asz",
+            "suit": "zold",
+            "rank": "asz",
+            "value": 10,
+            "basePowerLevel": 8
+          },
+          {
+            "id": "tok_viii",
+            "suit": "tok",
+            "rank": "viii",
+            "value": 0,
+            "basePowerLevel": 2
+          },
+          {
+            "id": "tok_felso",
+            "suit": "tok",
+            "rank": "felso",
+            "value": 0,
+            "basePowerLevel": 5
+          },
+          {
+            "id": "zold_kiraly",
+            "suit": "zold",
+            "rank": "kiraly",
+            "value": 0,
+            "basePowerLevel": 6
+          },
+          {
+            "id": "tok_also",
+            "suit": "tok",
+            "rank": "also",
+            "value": 0,
+            "basePowerLevel": 4
+          }
+        ],
+        "2": [
+          {
+            "id": "makk_x",
+            "suit": "makk",
+            "rank": "x",
+            "value": 10,
+            "basePowerLevel": 7
+          },
+          {
+            "id": "piros_also",
+            "suit": "piros",
+            "rank": "also",
+            "value": 0,
+            "basePowerLevel": 4
+          },
+          {
+            "id": "makk_viii",
+            "suit": "makk",
+            "rank": "viii",
+            "value": 0,
+            "basePowerLevel": 2
+          },
+          {
+            "id": "tok_vii",
+            "suit": "tok",
+            "rank": "vii",
+            "value": 0,
+            "basePowerLevel": 1
+          },
+          {
+            "id": "zold_viii",
+            "suit": "zold",
+            "rank": "viii",
+            "value": 0,
+            "basePowerLevel": 2
+          },
+          {
+            "id": "makk_asz",
+            "suit": "makk",
+            "rank": "asz",
+            "value": 10,
+            "basePowerLevel": 8
+          },
+          {
+            "id": "tok_kiraly",
+            "suit": "tok",
+            "rank": "kiraly",
+            "value": 0,
+            "basePowerLevel": 6
+          },
+          {
+            "id": "tok_ix",
+            "suit": "tok",
+            "rank": "ix",
+            "value": 0,
+            "basePowerLevel": 3
+          },
+          {
+            "id": "makk_vii",
+            "suit": "makk",
+            "rank": "vii",
+            "value": 0,
+            "basePowerLevel": 1
+          },
+          {
+            "id": "makk_felso",
+            "suit": "makk",
+            "rank": "felso",
+            "value": 0,
+            "basePowerLevel": 5
+          }
+        ]
+      },
+      "talon": [
+        {
+          "id": "zold_viii",
+          "suit": "zold",
+          "rank": "viii",
+          "value": 0,
+          "basePowerLevel": 2
+        },
+        {
+          "id": "zold_vii",
+          "suit": "zold",
+          "rank": "vii",
+          "value": 0,
+          "basePowerLevel": 1
+        }
+      ],
+      "bidHistory": [
+        {
+          "seat": 0,
+          "playerId": "seat-0",
+          "action": "place_bid",
+          "bid": {
+            "id": "parti",
+            "player_id": "seat-0",
+            "name": "Parti",
+            "baseValue": 1,
+            "includesTrump": true,
+            "baseContract": "parti",
+            "hasUlti": false,
+            "hasNegyAsz": false,
+            "isPiros": false
+          },
+          "droppedCards": [
+            "makk_ix",
+            "zold_vii"
+          ]
+        },
+        {
+          "seat": 1,
+          "playerId": "seat-1",
+          "action": "pass"
+        },
+        {
+          "seat": 2,
+          "playerId": "seat-2",
+          "action": "take_talon",
+          "bid": {
+            "id": "parti_ulti",
+            "player_id": "seat-2",
+            "name": "Parti + Ulti",
+            "baseValue": 5,
+            "includesTrump": true,
+            "baseContract": "parti",
+            "hasUlti": true,
+            "hasNegyAsz": false,
+            "isPiros": false
+          },
+          "droppedCards": [
+            "zold_vii",
+            "zold_viii"
+          ]
+        },
+        {
+          "seat": 0,
+          "playerId": "seat-0",
+          "action": "pass"
+        },
+        {
+          "seat": 1,
+          "playerId": "seat-1",
+          "action": "pass"
+        }
+      ],
+      "finalContract": {
+        "bidderSeat": 2,
+        "bidderId": "seat-2",
+        "bid": {
+          "id": "parti_ulti",
+          "player_id": "seat-2",
+          "name": "Parti + Ulti",
+          "baseValue": 5,
+          "includesTrump": true,
+          "baseContract": "parti",
+          "hasUlti": true,
+          "hasNegyAsz": false,
+          "isPiros": false
+        },
+        "trumpSuit": "makk"
+      },
+      "announcements": [],
+      "tricks": [
+        {
+          "trickIndex": 0,
+          "leadSeat": 2,
+          "cards": [
+            {
+              "seat": 2,
+              "playerId": "seat-2",
+              "card": {
+                "id": "makk_asz",
+                "suit": "makk",
+                "rank": "asz",
+                "value": 10,
+                "basePowerLevel": 8
+              }
+            },
+            {
+              "seat": 0,
+              "playerId": "seat-0",
+              "card": {
+                "id": "piros_viii",
+                "suit": "piros",
+                "rank": "viii",
+                "value": 0,
+                "basePowerLevel": 2
+              }
+            },
+            {
+              "seat": 1,
+              "playerId": "seat-1",
+              "card": {
+                "id": "makk_also",
+                "suit": "makk",
+                "rank": "also",
+                "value": 0,
+                "basePowerLevel": 4
+              }
+            }
+          ],
+          "winnerSeat": 2,
+          "points": 10
+        },
+        {
+          "trickIndex": 1,
+          "leadSeat": 2,
+          "cards": [
+            {
+              "seat": 2,
+              "playerId": "seat-2",
+              "card": {
+                "id": "makk_x",
+                "suit": "makk",
+                "rank": "x",
+                "value": 10,
+                "basePowerLevel": 7
+              }
+            },
+            {
+              "seat": 0,
+              "playerId": "seat-0",
+              "card": {
+                "id": "piros_ix",
+                "suit": "piros",
+                "rank": "ix",
+                "value": 0,
+                "basePowerLevel": 3
+              }
+            },
+            {
+              "seat": 1,
+              "playerId": "seat-1",
+              "card": {
+                "id": "makk_kiraly",
+                "suit": "makk",
+                "rank": "kiraly",
+                "value": 0,
+                "basePowerLevel": 6
+              }
+            }
+          ],
+          "winnerSeat": 2,
+          "points": 10
+        },
+        {
+          "trickIndex": 2,
+          "leadSeat": 2,
+          "cards": [
+            {
+              "seat": 2,
+              "playerId": "seat-2",
+              "card": {
+                "id": "tok_vii",
+                "suit": "tok",
+                "rank": "vii",
+                "value": 0,
+                "basePowerLevel": 1
+              }
+            },
+            {
+              "seat": 0,
+              "playerId": "seat-0",
+              "card": {
+                "id": "tok_x",
+                "suit": "tok",
+                "rank": "x",
+                "value": 10,
+                "basePowerLevel": 7
+              }
+            },
+            {
+              "seat": 1,
+              "playerId": "seat-1",
+              "card": {
+                "id": "tok_asz",
+                "suit": "tok",
+                "rank": "asz",
+                "value": 10,
+                "basePowerLevel": 8
+              }
+            }
+          ],
+          "winnerSeat": 1,
+          "points": 20
+        },
+        {
+          "trickIndex": 3,
+          "leadSeat": 1,
+          "cards": [
+            {
+              "seat": 1,
+              "playerId": "seat-1",
+              "card": {
+                "id": "zold_asz",
+                "suit": "zold",
+                "rank": "asz",
+                "value": 10,
+                "basePowerLevel": 8
+              }
+            },
+            {
+              "seat": 2,
+              "playerId": "seat-2",
+              "card": {
+                "id": "makk_felso",
+                "suit": "makk",
+                "rank": "felso",
+                "value": 0,
+                "basePowerLevel": 5
+              }
+            },
+            {
+              "seat": 0,
+              "playerId": "seat-0",
+              "card": {
+                "id": "zold_ix",
+                "suit": "zold",
+                "rank": "ix",
+                "value": 0,
+                "basePowerLevel": 3
+              }
+            }
+          ],
+          "winnerSeat": 2,
+          "points": 10
+        },
+        {
+          "trickIndex": 4,
+          "leadSeat": 2,
+          "cards": [
+            {
+              "seat": 2,
+              "playerId": "seat-2",
+              "card": {
+                "id": "tok_ix",
+                "suit": "tok",
+                "rank": "ix",
+                "value": 0,
+                "basePowerLevel": 3
+              }
+            },
+            {
+              "seat": 0,
+              "playerId": "seat-0",
+              "card": {
+                "id": "zold_also",
+                "suit": "zold",
+                "rank": "also",
+                "value": 0,
+                "basePowerLevel": 4
+              }
+            },
+            {
+              "seat": 1,
+              "playerId": "seat-1",
+              "card": {
+                "id": "tok_also",
+                "suit": "tok",
+                "rank": "also",
+                "value": 0,
+                "basePowerLevel": 4
+              }
+            }
+          ],
+          "winnerSeat": 1,
+          "points": 0
+        },
+        {
+          "trickIndex": 5,
+          "leadSeat": 1,
+          "cards": [
+            {
+              "seat": 1,
+              "playerId": "seat-1",
+              "card": {
+                "id": "piros_vii",
+                "suit": "piros",
+                "rank": "vii",
+                "value": 0,
+                "basePowerLevel": 1
+              }
+            },
+            {
+              "seat": 2,
+              "playerId": "seat-2",
+              "card": {
+                "id": "piros_also",
+                "suit": "piros",
+                "rank": "also",
+                "value": 0,
+                "basePowerLevel": 4
+              }
+            },
+            {
+              "seat": 0,
+              "playerId": "seat-0",
+              "card": {
+                "id": "piros_kiraly",
+                "suit": "piros",
+                "rank": "kiraly",
+                "value": 0,
+                "basePowerLevel": 6
+              }
+            }
+          ],
+          "winnerSeat": 0,
+          "points": 0
+        },
+        {
+          "trickIndex": 6,
+          "leadSeat": 0,
+          "cards": [
+            {
+              "seat": 0,
+              "playerId": "seat-0",
+              "card": {
+                "id": "piros_asz",
+                "suit": "piros",
+                "rank": "asz",
+                "value": 10,
+                "basePowerLevel": 8
+              }
+            },
+            {
+              "seat": 1,
+              "playerId": "seat-1",
+              "card": {
+                "id": "piros_felso",
+                "suit": "piros",
+                "rank": "felso",
+                "value": 0,
+                "basePowerLevel": 5
+              }
+            },
+            {
+              "seat": 2,
+              "playerId": "seat-2",
+              "card": {
+                "id": "makk_viii",
+                "suit": "makk",
+                "rank": "viii",
+                "value": 0,
+                "basePowerLevel": 2
+              }
+            }
+          ],
+          "winnerSeat": 2,
+          "points": 10
+        },
+        {
+          "trickIndex": 7,
+          "leadSeat": 2,
+          "cards": [
+            {
+              "seat": 2,
+              "playerId": "seat-2",
+              "card": {
+                "id": "tok_kiraly",
+                "suit": "tok",
+                "rank": "kiraly",
+                "value": 0,
+                "basePowerLevel": 6
+              }
+            },
+            {
+              "seat": 0,
+              "playerId": "seat-0",
+              "card": {
+                "id": "zold_felso",
+                "suit": "zold",
+                "rank": "felso",
+                "value": 0,
+                "basePowerLevel": 5
+              }
+            },
+            {
+              "seat": 1,
+              "playerId": "seat-1",
+              "card": {
+                "id": "tok_viii",
+                "suit": "tok",
+                "rank": "viii",
+                "value": 0,
+                "basePowerLevel": 2
+              }
+            }
+          ],
+          "winnerSeat": 2,
+          "points": 0
+        },
+        {
+          "trickIndex": 8,
+          "leadSeat": 2,
+          "cards": [
+            {
+              "seat": 2,
+              "playerId": "seat-2",
+              "card": {
+                "id": "makk_ix",
+                "suit": "makk",
+                "rank": "ix",
+                "value": 0,
+                "basePowerLevel": 3
+              }
+            },
+            {
+              "seat": 0,
+              "playerId": "seat-0",
+              "card": {
+                "id": "piros_x",
+                "suit": "piros",
+                "rank": "x",
+                "value": 10,
+                "basePowerLevel": 7
+              }
+            },
+            {
+              "seat": 1,
+              "playerId": "seat-1",
+              "card": {
+                "id": "tok_felso",
+                "suit": "tok",
+                "rank": "felso",
+                "value": 0,
+                "basePowerLevel": 5
+              }
+            }
+          ],
+          "winnerSeat": 2,
+          "points": 10
+        },
+        {
+          "trickIndex": 9,
+          "leadSeat": 2,
+          "cards": [
+            {
+              "seat": 2,
+              "playerId": "seat-2",
+              "card": {
+                "id": "makk_vii",
+                "suit": "makk",
+                "rank": "vii",
+                "value": 0,
+                "basePowerLevel": 1
+              }
+            },
+            {
+              "seat": 0,
+              "playerId": "seat-0",
+              "card": {
+                "id": "zold_x",
+                "suit": "zold",
+                "rank": "x",
+                "value": 10,
+                "basePowerLevel": 7
+              }
+            },
+            {
+              "seat": 1,
+              "playerId": "seat-1",
+              "card": {
+                "id": "zold_kiraly",
+                "suit": "zold",
+                "rank": "kiraly",
+                "value": 0,
+                "basePowerLevel": 6
+              }
+            }
+          ],
+          "winnerSeat": 2,
+          "points": 20
+        }
+      ],
+      "finalScores": {
+        "0": -10,
+        "1": -10,
+        "2": 20
+      },
+      "bidderWon": true
+    },
+    {
+      "dealId": "bench-4",
+      "seed": 404,
+      "initialHands": {
+        "0": [
+          {
+            "id": "piros_viii",
+            "suit": "piros",
+            "rank": "viii",
+            "value": 0,
+            "basePowerLevel": 2
+          },
+          {
+            "id": "tok_asz",
+            "suit": "tok",
+            "rank": "asz",
+            "value": 10,
+            "basePowerLevel": 8
+          },
+          {
+            "id": "tok_kiraly",
+            "suit": "tok",
+            "rank": "kiraly",
+            "value": 0,
+            "basePowerLevel": 6
+          },
+          {
+            "id": "zold_also",
+            "suit": "zold",
+            "rank": "also",
+            "value": 0,
+            "basePowerLevel": 4
+          },
+          {
+            "id": "zold_kiraly",
+            "suit": "zold",
+            "rank": "kiraly",
+            "value": 0,
+            "basePowerLevel": 6
+          },
+          {
+            "id": "tok_also",
+            "suit": "tok",
+            "rank": "also",
+            "value": 0,
+            "basePowerLevel": 4
+          },
+          {
+            "id": "piros_x",
+            "suit": "piros",
+            "rank": "x",
+            "value": 10,
+            "basePowerLevel": 7
+          },
+          {
+            "id": "makk_vii",
+            "suit": "makk",
+            "rank": "vii",
+            "value": 0,
+            "basePowerLevel": 1
+          },
+          {
+            "id": "piros_ix",
+            "suit": "piros",
+            "rank": "ix",
+            "value": 0,
+            "basePowerLevel": 3
+          },
+          {
+            "id": "tok_ix",
+            "suit": "tok",
+            "rank": "ix",
+            "value": 0,
+            "basePowerLevel": 3
+          },
+          {
+            "id": "makk_viii",
+            "suit": "makk",
+            "rank": "viii",
+            "value": 0,
+            "basePowerLevel": 2
+          },
+          {
+            "id": "makk_also",
+            "suit": "makk",
+            "rank": "also",
+            "value": 0,
+            "basePowerLevel": 4
+          }
+        ],
+        "1": [
+          {
+            "id": "zold_x",
+            "suit": "zold",
+            "rank": "x",
+            "value": 10,
+            "basePowerLevel": 7
+          },
+          {
+            "id": "tok_viii",
+            "suit": "tok",
+            "rank": "viii",
+            "value": 0,
+            "basePowerLevel": 2
+          },
+          {
+            "id": "zold_viii",
+            "suit": "zold",
+            "rank": "viii",
+            "value": 0,
+            "basePowerLevel": 2
+          },
+          {
+            "id": "makk_asz",
+            "suit": "makk",
+            "rank": "asz",
+            "value": 10,
+            "basePowerLevel": 8
+          },
+          {
+            "id": "makk_kiraly",
+            "suit": "makk",
+            "rank": "kiraly",
+            "value": 0,
+            "basePowerLevel": 6
+          },
+          {
+            "id": "piros_asz",
+            "suit": "piros",
+            "rank": "asz",
+            "value": 10,
+            "basePowerLevel": 8
+          },
+          {
+            "id": "piros_felso",
+            "suit": "piros",
+            "rank": "felso",
+            "value": 0,
+            "basePowerLevel": 5
+          },
+          {
+            "id": "makk_ix",
+            "suit": "makk",
+            "rank": "ix",
+            "value": 0,
+            "basePowerLevel": 3
+          },
+          {
+            "id": "piros_vii",
+            "suit": "piros",
+            "rank": "vii",
+            "value": 0,
+            "basePowerLevel": 1
+          },
+          {
+            "id": "zold_felso",
+            "suit": "zold",
+            "rank": "felso",
+            "value": 0,
+            "basePowerLevel": 5
+          }
+        ],
+        "2": [
+          {
+            "id": "zold_asz",
+            "suit": "zold",
+            "rank": "asz",
+            "value": 10,
+            "basePowerLevel": 8
+          },
+          {
+            "id": "piros_kiraly",
+            "suit": "piros",
+            "rank": "kiraly",
+            "value": 0,
+            "basePowerLevel": 6
+          },
+          {
+            "id": "tok_vii",
+            "suit": "tok",
+            "rank": "vii",
+            "value": 0,
+            "basePowerLevel": 1
+          },
+          {
+            "id": "zold_ix",
+            "suit": "zold",
+            "rank": "ix",
+            "value": 0,
+            "basePowerLevel": 3
+          },
+          {
+            "id": "zold_vii",
+            "suit": "zold",
+            "rank": "vii",
+            "value": 0,
+            "basePowerLevel": 1
+          },
+          {
+            "id": "tok_felso",
+            "suit": "tok",
+            "rank": "felso",
+            "value": 0,
+            "basePowerLevel": 5
+          },
+          {
+            "id": "makk_felso",
+            "suit": "makk",
+            "rank": "felso",
+            "value": 0,
+            "basePowerLevel": 5
+          },
+          {
+            "id": "piros_also",
+            "suit": "piros",
+            "rank": "also",
+            "value": 0,
+            "basePowerLevel": 4
+          },
+          {
+            "id": "makk_x",
+            "suit": "makk",
+            "rank": "x",
+            "value": 10,
+            "basePowerLevel": 7
+          },
+          {
+            "id": "tok_x",
+            "suit": "tok",
+            "rank": "x",
+            "value": 10,
+            "basePowerLevel": 7
+          }
+        ]
+      },
+      "talon": [
+        {
+          "id": "tok_viii",
+          "suit": "tok",
+          "rank": "viii",
+          "value": 0,
+          "basePowerLevel": 2
+        },
+        {
+          "id": "piros_vii",
+          "suit": "piros",
+          "rank": "vii",
+          "value": 0,
+          "basePowerLevel": 1
+        }
+      ],
+      "bidHistory": [
+        {
+          "seat": 0,
+          "playerId": "seat-0",
+          "action": "place_bid",
+          "bid": {
+            "id": "parti",
+            "player_id": "seat-0",
+            "name": "Parti",
+            "baseValue": 1,
+            "includesTrump": true,
+            "baseContract": "parti",
+            "hasUlti": false,
+            "hasNegyAsz": false,
+            "isPiros": false
+          },
+          "droppedCards": [
+            "makk_vii",
+            "makk_viii"
+          ]
+        },
+        {
+          "seat": 1,
+          "playerId": "seat-1",
+          "action": "take_talon",
+          "bid": {
+            "id": "parti_ulti",
+            "player_id": "seat-1",
+            "name": "Parti + Ulti",
+            "baseValue": 5,
+            "includesTrump": true,
+            "baseContract": "parti",
+            "hasUlti": true,
+            "hasNegyAsz": false,
+            "isPiros": false
+          },
+          "droppedCards": [
+            "tok_viii",
+            "piros_vii"
+          ]
+        },
+        {
+          "seat": 2,
+          "playerId": "seat-2",
+          "action": "pass"
+        },
+        {
+          "seat": 0,
+          "playerId": "seat-0",
+          "action": "pass"
+        }
+      ],
+      "finalContract": {
+        "bidderSeat": 1,
+        "bidderId": "seat-1",
+        "bid": {
+          "id": "parti_ulti",
+          "player_id": "seat-1",
+          "name": "Parti + Ulti",
+          "baseValue": 5,
+          "includesTrump": true,
+          "baseContract": "parti",
+          "hasUlti": true,
+          "hasNegyAsz": false,
+          "isPiros": false
+        },
+        "trumpSuit": "makk"
+      },
+      "announcements": [],
+      "tricks": [
+        {
+          "trickIndex": 0,
+          "leadSeat": 1,
+          "cards": [
+            {
+              "seat": 1,
+              "playerId": "seat-1",
+              "card": {
+                "id": "piros_asz",
+                "suit": "piros",
+                "rank": "asz",
+                "value": 10,
+                "basePowerLevel": 8
+              }
+            },
+            {
+              "seat": 2,
+              "playerId": "seat-2",
+              "card": {
+                "id": "piros_also",
+                "suit": "piros",
+                "rank": "also",
+                "value": 0,
+                "basePowerLevel": 4
+              }
+            },
+            {
+              "seat": 0,
+              "playerId": "seat-0",
+              "card": {
+                "id": "piros_viii",
+                "suit": "piros",
+                "rank": "viii",
+                "value": 0,
+                "basePowerLevel": 2
+              }
+            }
+          ],
+          "winnerSeat": 1,
+          "points": 10
+        },
+        {
+          "trickIndex": 1,
+          "leadSeat": 1,
+          "cards": [
+            {
+              "seat": 1,
+              "playerId": "seat-1",
+              "card": {
+                "id": "makk_asz",
+                "suit": "makk",
+                "rank": "asz",
+                "value": 10,
+                "basePowerLevel": 8
+              }
+            },
+            {
+              "seat": 2,
+              "playerId": "seat-2",
+              "card": {
+                "id": "makk_felso",
+                "suit": "makk",
+                "rank": "felso",
+                "value": 0,
+                "basePowerLevel": 5
+              }
+            },
+            {
+              "seat": 0,
+              "playerId": "seat-0",
+              "card": {
+                "id": "makk_also",
+                "suit": "makk",
+                "rank": "also",
+                "value": 0,
+                "basePowerLevel": 4
+              }
+            }
+          ],
+          "winnerSeat": 1,
+          "points": 10
+        },
+        {
+          "trickIndex": 2,
+          "leadSeat": 1,
+          "cards": [
+            {
+              "seat": 1,
+              "playerId": "seat-1",
+              "card": {
+                "id": "zold_viii",
+                "suit": "zold",
+                "rank": "viii",
+                "value": 0,
+                "basePowerLevel": 2
+              }
+            },
+            {
+              "seat": 2,
+              "playerId": "seat-2",
+              "card": {
+                "id": "zold_ix",
+                "suit": "zold",
+                "rank": "ix",
+                "value": 0,
+                "basePowerLevel": 3
+              }
+            },
+            {
+              "seat": 0,
+              "playerId": "seat-0",
+              "card": {
+                "id": "zold_also",
+                "suit": "zold",
+                "rank": "also",
+                "value": 0,
+                "basePowerLevel": 4
+              }
+            }
+          ],
+          "winnerSeat": 0,
+          "points": 0
+        },
+        {
+          "trickIndex": 3,
+          "leadSeat": 0,
+          "cards": [
+            {
+              "seat": 0,
+              "playerId": "seat-0",
+              "card": {
+                "id": "tok_asz",
+                "suit": "tok",
+                "rank": "asz",
+                "value": 10,
+                "basePowerLevel": 8
+              }
+            },
+            {
+              "seat": 1,
+              "playerId": "seat-1",
+              "card": {
+                "id": "makk_kiraly",
+                "suit": "makk",
+                "rank": "kiraly",
+                "value": 0,
+                "basePowerLevel": 6
+              }
+            },
+            {
+              "seat": 2,
+              "playerId": "seat-2",
+              "card": {
+                "id": "tok_vii",
+                "suit": "tok",
+                "rank": "vii",
+                "value": 0,
+                "basePowerLevel": 1
+              }
+            }
+          ],
+          "winnerSeat": 1,
+          "points": 10
+        },
+        {
+          "trickIndex": 4,
+          "leadSeat": 1,
+          "cards": [
+            {
+              "seat": 1,
+              "playerId": "seat-1",
+              "card": {
+                "id": "piros_felso",
+                "suit": "piros",
+                "rank": "felso",
+                "value": 0,
+                "basePowerLevel": 5
+              }
+            },
+            {
+              "seat": 2,
+              "playerId": "seat-2",
+              "card": {
+                "id": "piros_kiraly",
+                "suit": "piros",
+                "rank": "kiraly",
+                "value": 0,
+                "basePowerLevel": 6
+              }
+            },
+            {
+              "seat": 0,
+              "playerId": "seat-0",
+              "card": {
+                "id": "piros_x",
+                "suit": "piros",
+                "rank": "x",
+                "value": 10,
+                "basePowerLevel": 7
+              }
+            }
+          ],
+          "winnerSeat": 0,
+          "points": 10
+        },
+        {
+          "trickIndex": 5,
+          "leadSeat": 0,
+          "cards": [
+            {
+              "seat": 0,
+              "playerId": "seat-0",
+              "card": {
+                "id": "piros_ix",
+                "suit": "piros",
+                "rank": "ix",
+                "value": 0,
+                "basePowerLevel": 3
+              }
+            },
+            {
+              "seat": 1,
+              "playerId": "seat-1",
+              "card": {
+                "id": "makk_viii",
+                "suit": "makk",
+                "rank": "viii",
+                "value": 0,
+                "basePowerLevel": 2
+              }
+            },
+            {
+              "seat": 2,
+              "playerId": "seat-2",
+              "card": {
+                "id": "makk_x",
+                "suit": "makk",
+                "rank": "x",
+                "value": 10,
+                "basePowerLevel": 7
+              }
+            }
+          ],
+          "winnerSeat": 2,
+          "points": 10
+        },
+        {
+          "trickIndex": 6,
+          "leadSeat": 2,
+          "cards": [
+            {
+              "seat": 2,
+              "playerId": "seat-2",
+              "card": {
+                "id": "zold_asz",
+                "suit": "zold",
+                "rank": "asz",
+                "value": 10,
+                "basePowerLevel": 8
+              }
+            },
+            {
+              "seat": 0,
+              "playerId": "seat-0",
+              "card": {
+                "id": "zold_kiraly",
+                "suit": "zold",
+                "rank": "kiraly",
+                "value": 0,
+                "basePowerLevel": 6
+              }
+            },
+            {
+              "seat": 1,
+              "playerId": "seat-1",
+              "card": {
+                "id": "zold_felso",
+                "suit": "zold",
+                "rank": "felso",
+                "value": 0,
+                "basePowerLevel": 5
+              }
+            }
+          ],
+          "winnerSeat": 2,
+          "points": 10
+        },
+        {
+          "trickIndex": 7,
+          "leadSeat": 2,
+          "cards": [
+            {
+              "seat": 2,
+              "playerId": "seat-2",
+              "card": {
+                "id": "zold_vii",
+                "suit": "zold",
+                "rank": "vii",
+                "value": 0,
+                "basePowerLevel": 1
+              }
+            },
+            {
+              "seat": 0,
+              "playerId": "seat-0",
+              "card": {
+                "id": "tok_ix",
+                "suit": "tok",
+                "rank": "ix",
+                "value": 0,
+                "basePowerLevel": 3
+              }
+            },
+            {
+              "seat": 1,
+              "playerId": "seat-1",
+              "card": {
+                "id": "zold_x",
+                "suit": "zold",
+                "rank": "x",
+                "value": 10,
+                "basePowerLevel": 7
+              }
+            }
+          ],
+          "winnerSeat": 1,
+          "points": 10
+        },
+        {
+          "trickIndex": 8,
+          "leadSeat": 1,
+          "cards": [
+            {
+              "seat": 1,
+              "playerId": "seat-1",
+              "card": {
+                "id": "makk_ix",
+                "suit": "makk",
+                "rank": "ix",
+                "value": 0,
+                "basePowerLevel": 3
+              }
+            },
+            {
+              "seat": 2,
+              "playerId": "seat-2",
+              "card": {
+                "id": "tok_felso",
+                "suit": "tok",
+                "rank": "felso",
+                "value": 0,
+                "basePowerLevel": 5
+              }
+            },
+            {
+              "seat": 0,
+              "playerId": "seat-0",
+              "card": {
+                "id": "tok_also",
+                "suit": "tok",
+                "rank": "also",
+                "value": 0,
+                "basePowerLevel": 4
+              }
+            }
+          ],
+          "winnerSeat": 1,
+          "points": 0
+        },
+        {
+          "trickIndex": 9,
+          "leadSeat": 1,
+          "cards": [
+            {
+              "seat": 1,
+              "playerId": "seat-1",
+              "card": {
+                "id": "makk_vii",
+                "suit": "makk",
+                "rank": "vii",
+                "value": 0,
+                "basePowerLevel": 1
+              }
+            },
+            {
+              "seat": 2,
+              "playerId": "seat-2",
+              "card": {
+                "id": "tok_x",
+                "suit": "tok",
+                "rank": "x",
+                "value": 10,
+                "basePowerLevel": 7
+              }
+            },
+            {
+              "seat": 0,
+              "playerId": "seat-0",
+              "card": {
+                "id": "tok_kiraly",
+                "suit": "tok",
+                "rank": "kiraly",
+                "value": 0,
+                "basePowerLevel": 6
+              }
+            }
+          ],
+          "winnerSeat": 1,
+          "points": 20
+        }
+      ],
+      "finalScores": {
+        "0": -5,
+        "1": 10,
+        "2": -5
+      },
+      "bidderWon": true
+    },
+    {
+      "dealId": "bench-5",
+      "seed": 505,
+      "initialHands": {
+        "0": [
+          {
+            "id": "piros_felso",
+            "suit": "piros",
+            "rank": "felso",
+            "value": 0,
+            "basePowerLevel": 5
+          },
+          {
+            "id": "tok_kiraly",
+            "suit": "tok",
+            "rank": "kiraly",
+            "value": 0,
+            "basePowerLevel": 6
+          },
+          {
+            "id": "piros_kiraly",
+            "suit": "piros",
+            "rank": "kiraly",
+            "value": 0,
+            "basePowerLevel": 6
+          },
+          {
+            "id": "piros_asz",
+            "suit": "piros",
+            "rank": "asz",
+            "value": 10,
+            "basePowerLevel": 8
+          },
+          {
+            "id": "tok_x",
+            "suit": "tok",
+            "rank": "x",
+            "value": 10,
+            "basePowerLevel": 7
+          },
+          {
+            "id": "makk_asz",
+            "suit": "makk",
+            "rank": "asz",
+            "value": 10,
+            "basePowerLevel": 8
+          },
+          {
+            "id": "zold_also",
+            "suit": "zold",
+            "rank": "also",
+            "value": 0,
+            "basePowerLevel": 4
+          },
+          {
+            "id": "zold_felso",
+            "suit": "zold",
+            "rank": "felso",
+            "value": 0,
+            "basePowerLevel": 5
+          },
+          {
+            "id": "zold_x",
+            "suit": "zold",
+            "rank": "x",
+            "value": 10,
+            "basePowerLevel": 7
+          },
+          {
+            "id": "zold_kiraly",
+            "suit": "zold",
+            "rank": "kiraly",
+            "value": 0,
+            "basePowerLevel": 6
+          },
+          {
+            "id": "tok_vii",
+            "suit": "tok",
+            "rank": "vii",
+            "value": 0,
+            "basePowerLevel": 1
+          },
+          {
+            "id": "makk_viii",
+            "suit": "makk",
+            "rank": "viii",
+            "value": 0,
+            "basePowerLevel": 2
+          }
+        ],
+        "1": [
+          {
+            "id": "makk_also",
+            "suit": "makk",
+            "rank": "also",
+            "value": 0,
+            "basePowerLevel": 4
+          },
+          {
+            "id": "tok_also",
+            "suit": "tok",
+            "rank": "also",
+            "value": 0,
+            "basePowerLevel": 4
+          },
+          {
+            "id": "piros_vii",
+            "suit": "piros",
+            "rank": "vii",
+            "value": 0,
+            "basePowerLevel": 1
+          },
+          {
+            "id": "makk_kiraly",
+            "suit": "makk",
+            "rank": "kiraly",
+            "value": 0,
+            "basePowerLevel": 6
+          },
+          {
+            "id": "zold_viii",
+            "suit": "zold",
+            "rank": "viii",
+            "value": 0,
+            "basePowerLevel": 2
+          },
+          {
+            "id": "piros_x",
+            "suit": "piros",
+            "rank": "x",
+            "value": 10,
+            "basePowerLevel": 7
+          },
+          {
+            "id": "zold_ix",
+            "suit": "zold",
+            "rank": "ix",
+            "value": 0,
+            "basePowerLevel": 3
+          },
+          {
+            "id": "makk_felso",
+            "suit": "makk",
+            "rank": "felso",
+            "value": 0,
+            "basePowerLevel": 5
+          },
+          {
+            "id": "zold_asz",
+            "suit": "zold",
+            "rank": "asz",
+            "value": 10,
+            "basePowerLevel": 8
+          },
+          {
+            "id": "piros_also",
+            "suit": "piros",
+            "rank": "also",
+            "value": 0,
+            "basePowerLevel": 4
+          }
+        ],
+        "2": [
+          {
+            "id": "zold_vii",
+            "suit": "zold",
+            "rank": "vii",
+            "value": 0,
+            "basePowerLevel": 1
+          },
+          {
+            "id": "tok_ix",
+            "suit": "tok",
+            "rank": "ix",
+            "value": 0,
+            "basePowerLevel": 3
+          },
+          {
+            "id": "makk_ix",
+            "suit": "makk",
+            "rank": "ix",
+            "value": 0,
+            "basePowerLevel": 3
+          },
+          {
+            "id": "tok_felso",
+            "suit": "tok",
+            "rank": "felso",
+            "value": 0,
+            "basePowerLevel": 5
+          },
+          {
+            "id": "tok_viii",
+            "suit": "tok",
+            "rank": "viii",
+            "value": 0,
+            "basePowerLevel": 2
+          },
+          {
+            "id": "makk_vii",
+            "suit": "makk",
+            "rank": "vii",
+            "value": 0,
+            "basePowerLevel": 1
+          },
+          {
+            "id": "piros_ix",
+            "suit": "piros",
+            "rank": "ix",
+            "value": 0,
+            "basePowerLevel": 3
+          },
+          {
+            "id": "tok_asz",
+            "suit": "tok",
+            "rank": "asz",
+            "value": 10,
+            "basePowerLevel": 8
+          },
+          {
+            "id": "makk_x",
+            "suit": "makk",
+            "rank": "x",
+            "value": 10,
+            "basePowerLevel": 7
+          },
+          {
+            "id": "piros_viii",
+            "suit": "piros",
+            "rank": "viii",
+            "value": 0,
+            "basePowerLevel": 2
+          }
+        ]
+      },
+      "talon": [
+        {
+          "id": "zold_vii",
+          "suit": "zold",
+          "rank": "vii",
+          "value": 0,
+          "basePowerLevel": 1
+        },
+        {
+          "id": "piros_viii",
+          "suit": "piros",
+          "rank": "viii",
+          "value": 0,
+          "basePowerLevel": 2
+        }
+      ],
+      "bidHistory": [
+        {
+          "seat": 0,
+          "playerId": "seat-0",
+          "action": "place_bid",
+          "bid": {
+            "id": "40-100",
+            "player_id": "seat-0",
+            "name": "40-100",
+            "baseValue": 4,
+            "includesTrump": true,
+            "baseContract": "40-100",
+            "hasUlti": false,
+            "hasNegyAsz": false,
+            "isPiros": false
+          },
+          "droppedCards": [
+            "makk_viii",
+            "tok_vii"
+          ]
+        },
+        {
+          "seat": 1,
+          "playerId": "seat-1",
+          "action": "pass"
+        },
+        {
+          "seat": 2,
+          "playerId": "seat-2",
+          "action": "take_talon",
+          "bid": {
+            "id": "parti_ulti",
+            "player_id": "seat-2",
+            "name": "Parti + Ulti",
+            "baseValue": 5,
+            "includesTrump": true,
+            "baseContract": "parti",
+            "hasUlti": true,
+            "hasNegyAsz": false,
+            "isPiros": false
+          },
+          "droppedCards": [
+            "zold_vii",
+            "piros_viii"
+          ]
+        },
+        {
+          "seat": 0,
+          "playerId": "seat-0",
+          "action": "pass"
+        },
+        {
+          "seat": 1,
+          "playerId": "seat-1",
+          "action": "pass"
+        }
+      ],
+      "finalContract": {
+        "bidderSeat": 2,
+        "bidderId": "seat-2",
+        "bid": {
+          "id": "parti_ulti",
+          "player_id": "seat-2",
+          "name": "Parti + Ulti",
+          "baseValue": 5,
+          "includesTrump": true,
+          "baseContract": "parti",
+          "hasUlti": true,
+          "hasNegyAsz": false,
+          "isPiros": false
+        },
+        "trumpSuit": "tok"
+      },
+      "announcements": [
+        {
+          "seat": 0,
+          "playerId": "seat-0",
+          "suit": "piros",
+          "type": "20"
+        },
+        {
+          "seat": 1,
+          "playerId": "seat-1",
+          "suit": "makk",
+          "type": "20"
+        },
+        {
+          "seat": 0,
+          "playerId": "seat-0",
+          "suit": "zold",
+          "type": "20"
+        }
+      ],
+      "tricks": [
+        {
+          "trickIndex": 0,
+          "leadSeat": 2,
+          "cards": [
+            {
+              "seat": 2,
+              "playerId": "seat-2",
+              "card": {
+                "id": "tok_asz",
+                "suit": "tok",
+                "rank": "asz",
+                "value": 10,
+                "basePowerLevel": 8
+              }
+            },
+            {
+              "seat": 0,
+              "playerId": "seat-0",
+              "card": {
+                "id": "tok_kiraly",
+                "suit": "tok",
+                "rank": "kiraly",
+                "value": 0,
+                "basePowerLevel": 6
+              }
+            },
+            {
+              "seat": 1,
+              "playerId": "seat-1",
+              "card": {
+                "id": "tok_also",
+                "suit": "tok",
+                "rank": "also",
+                "value": 0,
+                "basePowerLevel": 4
+              }
+            }
+          ],
+          "winnerSeat": 2,
+          "points": 10
+        },
+        {
+          "trickIndex": 1,
+          "leadSeat": 2,
+          "cards": [
+            {
+              "seat": 2,
+              "playerId": "seat-2",
+              "card": {
+                "id": "makk_vii",
+                "suit": "makk",
+                "rank": "vii",
+                "value": 0,
+                "basePowerLevel": 1
+              }
+            },
+            {
+              "seat": 0,
+              "playerId": "seat-0",
+              "card": {
+                "id": "makk_asz",
+                "suit": "makk",
+                "rank": "asz",
+                "value": 10,
+                "basePowerLevel": 8
+              }
+            },
+            {
+              "seat": 1,
+              "playerId": "seat-1",
+              "card": {
+                "id": "makk_also",
+                "suit": "makk",
+                "rank": "also",
+                "value": 0,
+                "basePowerLevel": 4
+              }
+            }
+          ],
+          "winnerSeat": 0,
+          "points": 10
+        },
+        {
+          "trickIndex": 2,
+          "leadSeat": 0,
+          "cards": [
+            {
+              "seat": 0,
+              "playerId": "seat-0",
+              "card": {
+                "id": "piros_asz",
+                "suit": "piros",
+                "rank": "asz",
+                "value": 10,
+                "basePowerLevel": 8
+              }
+            },
+            {
+              "seat": 1,
+              "playerId": "seat-1",
+              "card": {
+                "id": "piros_vii",
+                "suit": "piros",
+                "rank": "vii",
+                "value": 0,
+                "basePowerLevel": 1
+              }
+            },
+            {
+              "seat": 2,
+              "playerId": "seat-2",
+              "card": {
+                "id": "piros_ix",
+                "suit": "piros",
+                "rank": "ix",
+                "value": 0,
+                "basePowerLevel": 3
+              }
+            }
+          ],
+          "winnerSeat": 0,
+          "points": 10
+        },
+        {
+          "trickIndex": 3,
+          "leadSeat": 0,
+          "cards": [
+            {
+              "seat": 0,
+              "playerId": "seat-0",
+              "card": {
+                "id": "zold_also",
+                "suit": "zold",
+                "rank": "also",
+                "value": 0,
+                "basePowerLevel": 4
+              }
+            },
+            {
+              "seat": 1,
+              "playerId": "seat-1",
+              "card": {
+                "id": "zold_asz",
+                "suit": "zold",
+                "rank": "asz",
+                "value": 10,
+                "basePowerLevel": 8
+              }
+            },
+            {
+              "seat": 2,
+              "playerId": "seat-2",
+              "card": {
+                "id": "tok_viii",
+                "suit": "tok",
+                "rank": "viii",
+                "value": 0,
+                "basePowerLevel": 2
+              }
+            }
+          ],
+          "winnerSeat": 2,
+          "points": 10
+        },
+        {
+          "trickIndex": 4,
+          "leadSeat": 2,
+          "cards": [
+            {
+              "seat": 2,
+              "playerId": "seat-2",
+              "card": {
+                "id": "makk_viii",
+                "suit": "makk",
+                "rank": "viii",
+                "value": 0,
+                "basePowerLevel": 2
+              }
+            },
+            {
+              "seat": 0,
+              "playerId": "seat-0",
+              "card": {
+                "id": "tok_x",
+                "suit": "tok",
+                "rank": "x",
+                "value": 10,
+                "basePowerLevel": 7
+              }
+            },
+            {
+              "seat": 1,
+              "playerId": "seat-1",
+              "card": {
+                "id": "makk_felso",
+                "suit": "makk",
+                "rank": "felso",
+                "value": 0,
+                "basePowerLevel": 5
+              }
+            }
+          ],
+          "winnerSeat": 0,
+          "points": 10
+        },
+        {
+          "trickIndex": 5,
+          "leadSeat": 0,
+          "cards": [
+            {
+              "seat": 0,
+              "playerId": "seat-0",
+              "card": {
+                "id": "piros_felso",
+                "suit": "piros",
+                "rank": "felso",
+                "value": 0,
+                "basePowerLevel": 5
+              }
+            },
+            {
+              "seat": 1,
+              "playerId": "seat-1",
+              "card": {
+                "id": "piros_x",
+                "suit": "piros",
+                "rank": "x",
+                "value": 10,
+                "basePowerLevel": 7
+              }
+            },
+            {
+              "seat": 2,
+              "playerId": "seat-2",
+              "card": {
+                "id": "tok_ix",
+                "suit": "tok",
+                "rank": "ix",
+                "value": 0,
+                "basePowerLevel": 3
+              }
+            }
+          ],
+          "winnerSeat": 2,
+          "points": 10
+        },
+        {
+          "trickIndex": 6,
+          "leadSeat": 2,
+          "cards": [
+            {
+              "seat": 2,
+              "playerId": "seat-2",
+              "card": {
+                "id": "makk_ix",
+                "suit": "makk",
+                "rank": "ix",
+                "value": 0,
+                "basePowerLevel": 3
+              }
+            },
+            {
+              "seat": 0,
+              "playerId": "seat-0",
+              "card": {
+                "id": "zold_felso",
+                "suit": "zold",
+                "rank": "felso",
+                "value": 0,
+                "basePowerLevel": 5
+              }
+            },
+            {
+              "seat": 1,
+              "playerId": "seat-1",
+              "card": {
+                "id": "makk_kiraly",
+                "suit": "makk",
+                "rank": "kiraly",
+                "value": 0,
+                "basePowerLevel": 6
+              }
+            }
+          ],
+          "winnerSeat": 1,
+          "points": 0
+        },
+        {
+          "trickIndex": 7,
+          "leadSeat": 1,
+          "cards": [
+            {
+              "seat": 1,
+              "playerId": "seat-1",
+              "card": {
+                "id": "zold_viii",
+                "suit": "zold",
+                "rank": "viii",
+                "value": 0,
+                "basePowerLevel": 2
+              }
+            },
+            {
+              "seat": 2,
+              "playerId": "seat-2",
+              "card": {
+                "id": "tok_felso",
+                "suit": "tok",
+                "rank": "felso",
+                "value": 0,
+                "basePowerLevel": 5
+              }
+            },
+            {
+              "seat": 0,
+              "playerId": "seat-0",
+              "card": {
+                "id": "zold_kiraly",
+                "suit": "zold",
+                "rank": "kiraly",
+                "value": 0,
+                "basePowerLevel": 6
+              }
+            }
+          ],
+          "winnerSeat": 2,
+          "points": 0
+        },
+        {
+          "trickIndex": 8,
+          "leadSeat": 2,
+          "cards": [
+            {
+              "seat": 2,
+              "playerId": "seat-2",
+              "card": {
+                "id": "makk_x",
+                "suit": "makk",
+                "rank": "x",
+                "value": 10,
+                "basePowerLevel": 7
+              }
+            },
+            {
+              "seat": 0,
+              "playerId": "seat-0",
+              "card": {
+                "id": "piros_kiraly",
+                "suit": "piros",
+                "rank": "kiraly",
+                "value": 0,
+                "basePowerLevel": 6
+              }
+            },
+            {
+              "seat": 1,
+              "playerId": "seat-1",
+              "card": {
+                "id": "zold_ix",
+                "suit": "zold",
+                "rank": "ix",
+                "value": 0,
+                "basePowerLevel": 3
+              }
+            }
+          ],
+          "winnerSeat": 2,
+          "points": 10
+        },
+        {
+          "trickIndex": 9,
+          "leadSeat": 2,
+          "cards": [
+            {
+              "seat": 2,
+              "playerId": "seat-2",
+              "card": {
+                "id": "tok_vii",
+                "suit": "tok",
+                "rank": "vii",
+                "value": 0,
+                "basePowerLevel": 1
+              }
+            },
+            {
+              "seat": 0,
+              "playerId": "seat-0",
+              "card": {
+                "id": "zold_x",
+                "suit": "zold",
+                "rank": "x",
+                "value": 10,
+                "basePowerLevel": 7
+              }
+            },
+            {
+              "seat": 1,
+              "playerId": "seat-1",
+              "card": {
+                "id": "piros_also",
+                "suit": "piros",
+                "rank": "also",
+                "value": 0,
+                "basePowerLevel": 4
+              }
+            }
+          ],
+          "winnerSeat": 2,
+          "points": 20
+        }
+      ],
+      "finalScores": {
+        "0": -6,
+        "1": -6,
+        "2": 12
+      },
+      "bidderWon": false
+    }
+  ],
+  "humanResults": {
+    "bench-1": {
+      "dealId": "bench-1",
+      "contractName": "Parti",
+      "trumpSuit": "tok",
+      "bidderIsHuman": true,
+      "bidSuccessful": true,
+      "humanWon": true,
+      "humanScore": 2,
+      "playedAt": "2026-12-15T19:45:41.417Z"
+    },
+    "bench-2": {
+      "dealId": "bench-2",
+      "contractName": "Parti + Ulti",
+      "trumpSuit": "zold",
+      "bidderIsHuman": true,
+      "bidderSeat": "human",
+      "bidSuccessful": false,
+      "humanWon": false,
+      "humanScore": 6,
+      "finalScores": {
+        "human": 6,
+        "bot-1": -3,
+        "bot-2": -3
+      },
+      "playedAt": "2026-12-15T20:08:00.348Z"
+    },
+    "bench-3": {
+      "dealId": "bench-3",
+      "contractName": "Parti + Ulti",
+      "trumpSuit": "zold",
+      "bidderIsHuman": true,
+      "bidderSeat": "human",
+      "bidSuccessful": true,
+      "humanWon": true,
+      "humanScore": 10,
+      "finalScores": {
+        "human": 10,
+        "bot-1": -5,
+        "bot-2": -5
+      },
+      "playedAt": "2026-12-15T20:15:08.687Z"
+    },
+    "bench-4": {
+      "dealId": "bench-4",
+      "contractName": "Parti",
+      "trumpSuit": "tok",
+      "bidderIsHuman": true,
+      "bidderSeat": "human",
+      "bidSuccessful": false,
+      "humanWon": false,
+      "humanScore": -4,
+      "finalScores": {
+        "human": -4,
+        "bot-1": 2,
+        "bot-2": 2
+      },
+      "playedAt": "2026-12-15T20:17:03.346Z"
+    },
+    "bench-5": {
+      "dealId": "bench-5",
+      "contractName": "Parti + Ulti",
+      "trumpSuit": "tok",
+      "bidderIsHuman": false,
+      "bidderSeat": "bot-2",
+      "bidSuccessful": false,
+      "humanWon": true,
+      "humanScore": -4,
+      "finalScores": {
+        "human": -4,
+        "bot-1": -4,
+        "bot-2": 8
+      },
+      "playedAt": "2026-12-15T20:19:14.257Z"
+    }
+  }
+}

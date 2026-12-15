@@ -27,6 +27,7 @@ interface TableProps {
     bidWinnerId?: string | null
     activePlayerId?: string | null
     isBidding?: boolean
+    biddingHistory?: { player_id: string, bid: { name?: string } | 'pass' }[]
     playerNames?: Record<string, string>
     myId?: string
     trickWinnerId?: string | null
@@ -39,6 +40,7 @@ function SeatCard({
     isActive,
     role,
     isBidding,
+    latestBidLabel,
     seatAnnouncements,
     seatDoubles,
 }: {
@@ -47,6 +49,7 @@ function SeatCard({
     isActive: boolean
     role: 'bidder' | 'defender' | null
     isBidding?: boolean
+    latestBidLabel?: string | null
     seatAnnouncements?: { player_id: string, type: string, suit: string }[]
     seatDoubles?: { player_id: string, type: string }[]
 }) {
@@ -56,7 +59,11 @@ function SeatCard({
         <div
             className={cn(
                 "bg-black/65 backdrop-blur-md text-white rounded-2xl p-2.5 sm:p-3 border shadow-xl w-36 sm:w-44 transition-all",
-                isActive ? "border-amber-400 ring-2 ring-amber-400 animate-pulse" : "border-white/20"
+                isActive
+                    ? "border-amber-400 ring-2 ring-amber-400 animate-pulse"
+                    : (isBidding && role === 'bidder')
+                        ? "border-amber-400/80 ring-2 ring-amber-400/50"
+                        : "border-white/20"
             )}
         >
             <div className="text-[10px] sm:text-[11px] font-semibold text-emerald-300/90 mb-1 truncate">
@@ -77,6 +84,21 @@ function SeatCard({
                     <div className="text-[11px] text-slate-300 font-medium">{seat.cardCount} lap</div>
                 </div>
             </div>
+
+            {isBidding && latestBidLabel && (
+                <div className="mt-1.5 flex justify-center">
+                    <span
+                        className={cn(
+                            "text-[10px] sm:text-[11px] font-bold px-2 py-0.5 rounded-full truncate max-w-full",
+                            latestBidLabel === 'Passz'
+                                ? "bg-slate-600/80 text-slate-200 border border-slate-400/40"
+                                : "bg-amber-500/30 text-amber-200 border border-amber-400/60"
+                        )}
+                    >
+                        {latestBidLabel === 'Passz' ? 'Passz' : `Licit: ${latestBidLabel}`}
+                    </span>
+                </div>
+            )}
 
             {role && (
                 <div
@@ -122,6 +144,7 @@ export function Table({
     bidWinnerId,
     activePlayerId,
     isBidding,
+    biddingHistory,
     playerNames,
     myId,
     trickWinnerId,
@@ -130,6 +153,17 @@ export function Table({
     const getRole = (playerId: string): 'bidder' | 'defender' | null => {
         if (!bidWinnerId) return null
         return playerId === bidWinnerId ? 'bidder' : 'defender'
+    }
+
+    const getLatestBidLabel = (playerId: string): string | null => {
+        if (!isBidding || !biddingHistory || biddingHistory.length === 0) return null
+        for (let i = biddingHistory.length - 1; i >= 0; i--) {
+            if (biddingHistory[i].player_id === playerId) {
+                const b = biddingHistory[i].bid
+                return b === 'pass' ? 'Passz' : (b.name || 'Licit')
+            }
+        }
+        return null
     }
 
     const collectClass = (() => {
@@ -183,6 +217,7 @@ export function Table({
                         isActive={activePlayerId === leftPlayer.id}
                         role={getRole(leftPlayer.id)}
                         isBidding={isBidding}
+                        latestBidLabel={getLatestBidLabel(leftPlayer.id)}
                         seatAnnouncements={announcements?.filter(a => a.player_id === leftPlayer.id)}
                         seatDoubles={doubles?.filter(d => d.player_id === leftPlayer.id)}
                     />
@@ -198,6 +233,7 @@ export function Table({
                         isActive={activePlayerId === rightPlayer.id}
                         role={getRole(rightPlayer.id)}
                         isBidding={isBidding}
+                        latestBidLabel={getLatestBidLabel(rightPlayer.id)}
                         seatAnnouncements={announcements?.filter(a => a.player_id === rightPlayer.id)}
                         seatDoubles={doubles?.filter(d => d.player_id === rightPlayer.id)}
                     />

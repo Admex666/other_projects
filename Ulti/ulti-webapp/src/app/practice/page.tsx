@@ -3,6 +3,7 @@
 import React, { useEffect, useState, useCallback } from 'react'
 import { useRouter } from 'next/navigation'
 import { Card, Suit, generateDeck, shuffleDeck, dealCards } from '@/lib/game/deck'
+import { BENCHMARK_DEALS, BenchmarkDeal } from '@/lib/game/benchmark'
 import {
     AVAILABLE_BIDS,
     Bid,
@@ -113,6 +114,37 @@ function createPracticeState(dealerId: string, roundNumber: number): PracticeSta
         game,
         announceHistory: [],
         actionLog: [`${roundNumber}. leosztás: ${PLAYER_NAMES[dealerId]} osztott, ${PLAYER_NAMES[firstBidderId]} kezd (12 lap).`],
+    }
+}
+
+function createArenaState(deal: BenchmarkDeal): PracticeState {
+    const game: Game = {
+        id: `arena-${deal.dealId}`,
+        room_id: 'bot-arena',
+        dealer_id: BOT2_ID,
+        active_player_id: HUMAN_ID,
+        status: 'bidding',
+        current_bid: null,
+        trump_suit: null,
+        state: {
+            hands: {
+                [HUMAN_ID]: [...deal.hands[0]],
+                [BOT1_ID]: [...deal.hands[1]],
+                [BOT2_ID]: [...deal.hands[2]],
+            },
+            talon: [],
+            biddingHistory: [],
+            announcements: [],
+            doubles: [],
+            currentTrick: [],
+            tricksWon: [],
+        },
+    }
+
+    return {
+        game,
+        announceHistory: [],
+        actionLog: [`Bot Aréna (${deal.dealId}): ${PLAYER_NAMES[BOT2_ID]} osztott, Te kezdesz (12 lap).`],
     }
 }
 
@@ -489,6 +521,7 @@ function executeBotTurn(prev: PracticeState): { nextState: PracticeState; resolv
 
 export default function PracticePage() {
     const router = useRouter()
+    const [arenaDealId, setArenaDealId] = useState<string | null>(null)
     const [roundNumber, setRoundNumber] = useState(1)
     const [practice, setPractice] = useState<PracticeState>(() => createPracticeState(HUMAN_ID, 1))
     const [resolvingTrick, setResolvingTrick] = useState<ResolvingTrick | null>(null)
@@ -507,6 +540,59 @@ export default function PracticePage() {
     const isAnnouncePhase = game.status === 'announce'
     const isPlayingPhase = game.status === 'playing'
     const isFinishedPhase = game.status === 'finished'
+
+    // Load Bot Arena deal if ?arenaDealId=... is present
+    useEffect(() => {
+        if (typeof window === 'undefined') return
+        const params = new URLSearchParams(window.location.search)
+        const dealId = params.get('arenaDealId')
+        if (!dealId) return
+        const deal = BENCHMARK_DEALS.find(d => d.dealId === dealId)
+        if (deal) {
+            setArenaDealId(deal.dealId)
+            setPractice(createArenaState(deal))
+        }
+    }, [])
+
+    // Save Bot Arena result to localStorage when finished
+    useEffect(() => {
+        if (!arenaDealId || game.status !== 'finished' || !game.state.finalResult) return
+        try {
+            const raw = localStorage.getItem('ulti_bot_arena_results')
+            const existing = raw ? JSON.parse(raw) : {}
+            const finalResult = game.state.finalResult
+            const humanScore = finalResult.scores[HUMAN_ID]?.moneyDelta ?? 0
+            const bidderIsHuman = game.current_bid?.player_id === HUMAN_ID
+            const finalScores = Object.fromEntries(
+                Object.entries(finalResult.scores).map(([seat, entry]) => [seat, entry?.moneyDelta ?? 0])
+            )
+            const arenaResult = {
+                dealId: arenaDealId,
+                contractName: game.current_bid?.name || 'Passz',
+                trumpSuit: game.trump_suit,
+                bidderIsHuman,
+                bidderSeat: game.current_bid?.player_id,
+                bidSuccessful: finalResult.bidSuccessful,
+                humanWon: bidderIsHuman ? finalResult.bidSuccessful : !finalResult.bidSuccessful,
+                humanScore,
+                finalScores,
+                playedAt: new Date().toISOString(),
+            }
+            existing[arenaDealId] = arenaResult
+            localStorage.setItem('ulti_bot_arena_results', JSON.stringify(existing))
+
+            fetch('/api/bot-arena/save', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    dealId: arenaDealId,
+                    humanResult: arenaResult,
+                }),
+            }).catch(() => {})
+        } catch {
+            // ignore storage errors
+        }
+    }, [arenaDealId, game.status, game.state.finalResult, game.current_bid, game.trump_suit])
 
     // Trick resolution animation state machine (1200ms pause -> 550ms slide-to-winner)
     useEffect(() => {
@@ -544,6 +630,10 @@ export default function PracticePage() {
     }, [resolvingTrick, practice, game.status, game.active_player_id])
 
     const handleNextGame = useCallback(() => {
+        if (arenaDealId) {
+            router.push('/bot-arena')
+            return
+        }
         const nextRound = roundNumber + 1
         const nextDealer = getNextPlayer(game.dealer_id)
         setRoundNumber(nextRound)
@@ -552,7 +642,7 @@ export default function PracticePage() {
         setTalonCardIds([])
         setErrorBanner(null)
         setPractice(createPracticeState(nextDealer, nextRound))
-    }, [roundNumber, game.dealer_id])
+    }, [arenaDealId, router, roundNumber, game.dealer_id])
 
     const handleBid = (bidId: string, selectedBid?: Bid) => {
         if (!isMyTurn || !isBiddingPhase) return
@@ -749,17 +839,23 @@ export default function PracticePage() {
                 return
             }
             const doubleType = action.payload.type
+            const doubleComponent = action.payload.component
+            const compSuffix = doubleComponent && doubleComponent !== 'all' ? ` (${doubleComponent})` : ''
             setPractice(prev => ({
                 ...prev,
                 announceHistory: [...prev.announceHistory, { player_id: HUMAN_ID, action: 'doubled' }],
-                actionLog: appendLog(prev.actionLog, `Te mondtad: ${doubleType.toUpperCase()}!`),
+                actionLog: appendLog(prev.actionLog, `Te mondtad: ${doubleType.toUpperCase()}${compSuffix}!`),
                 game: {
                     ...prev.game,
                     state: {
                         ...prev.game.state,
                         doubles: [
                             ...(prev.game.state.doubles || []),
-                            { player_id: HUMAN_ID, type: doubleType },
+                            {
+                                player_id: HUMAN_ID,
+                                type: doubleType,
+                                ...(doubleComponent ? { component: doubleComponent } : {}),
+                            },
                         ],
                     },
                 },
@@ -1005,6 +1101,7 @@ export default function PracticePage() {
                     bidWinnerId={game.current_bid?.player_id || null}
                     activePlayerId={game.active_player_id}
                     isBidding={isBiddingPhase}
+                    biddingHistory={game.state.biddingHistory}
                     playerNames={PLAYER_NAMES}
                     myId={HUMAN_ID}
                     trickWinnerId={resolvingTrick?.winnerId || null}

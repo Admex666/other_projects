@@ -38,8 +38,8 @@ export function TrumpSelectionPanel({ onSelectTrump, disabled }: TrumpSelectionP
                 Te nyerted a licitet! Válaszd ki, melyik szín legyen az Adu.
             </p>
 
-            <div className="grid grid-cols-2 gap-4 mb-6">
-                {Object.keys(suitSymbols).map(suit => (
+            <div className="grid grid-cols-3 gap-3 sm:gap-4 mb-6">
+                {(['tok', 'zold', 'makk'] as const).map(suit => (
                     <button
                         key={suit}
                         onClick={() => setSelectedSuit(suit)}

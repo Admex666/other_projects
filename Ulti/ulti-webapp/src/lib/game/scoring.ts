@@ -95,8 +95,12 @@ export function calculateGameScore(
 
     // 4. Calculate Multipliers from Doubles (max 2 doubles: Kontra = 2x, Rekontra = 4x)
     const doubles = state.doubles || []
-    const effectiveDoubles = Math.min(doubles.length, 2)
-    const multiplier = Math.pow(2, effectiveDoubles)
+    const multiplier = Math.pow(2, Math.min(doubles.length, 2))
+    const getComponentMultiplier = (componentKey: string) => {
+        const matching = doubles.filter(d => !d.component || d.component === 'all' || d.component === componentKey)
+        const count = Math.min(matching.length, 2)
+        return { effectiveDoubles: count, multiplier: Math.pow(2, count) }
+    }
 
     // Normalize structured bid
     const normalized = normalizeBid(currentBid)
@@ -146,6 +150,7 @@ export function calculateGameScore(
     let ultiBuktatasPenalty: number | undefined
 
     const evaluateBaseContract = (): { success: boolean; unitValue: number } => {
+        const { effectiveDoubles, multiplier } = getComponentMultiplier(baseContract)
         switch (baseContract) {
             case 'pass':
                 return { success: true, unitValue: 0 }
@@ -213,7 +218,8 @@ export function calculateGameScore(
             tc => tc.player_id === bidWinnerId && tc.card.suit === trumpSuit && tc.card.rank === 'vii'
         )
         ultiSuccess = wonLast && playedTrumpSeven
-        const ultiUnit = 4 * pirosMult * multiplier
+        const { multiplier: ultiMultiplier } = getComponentMultiplier('ulti')
+        const ultiUnit = 4 * pirosMult * ultiMultiplier
         if (ultiSuccess) {
             perDefenderDelta += ultiUnit
         } else {
@@ -226,7 +232,8 @@ export function calculateGameScore(
     let negyAszSuccess = true
     if (hasNegyAsz) {
         negyAszSuccess = bidderAcesWon === 4
-        const negyAszUnit = 4 * pirosMult * multiplier
+        const { multiplier: negyAszMultiplier } = getComponentMultiplier('negy_asz')
+        const negyAszUnit = 4 * pirosMult * negyAszMultiplier
         perDefenderDelta += negyAszSuccess ? negyAszUnit : -negyAszUnit
     }
 

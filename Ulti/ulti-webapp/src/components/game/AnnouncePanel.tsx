@@ -6,7 +6,7 @@ import { Game } from '@/store/gameStore'
 
 export type AnnounceAction =
     | { type: 'announce_20_40', payload: { type: '20' | '40', suit: string } }
-    | { type: 'double', payload: { type: 'kontra' | 'rekontra' } }
+    | { type: 'double', payload: { type: 'kontra' | 'rekontra', component?: string } }
     | { type: 'throw_in' }
     | { type: 'pass' }
 
@@ -68,6 +68,20 @@ export function AnnouncePanel({ game, myId, myHand, onAnnounce, disabled }: Anno
     const canRedouble = isActivePlayer && isBidWinner && doublesCount === 1 && lastDouble?.type === 'kontra'
     const canThrowIn = isActivePlayer && hasBeenDoubled && (game.state.tricksWon?.length || 0) === 0
 
+    // Build contract components for per-component doubling
+    const contractComponents: { key: string; label: string }[] = []
+    if (currentBid) {
+        const norm = normalizeBid(currentBid)
+        if (norm.baseContract !== 'pass') {
+            contractComponents.push({
+                key: norm.baseContract,
+                label: norm.baseContract.charAt(0).toUpperCase() + norm.baseContract.slice(1),
+            })
+        }
+        if (norm.hasUlti) contractComponents.push({ key: 'ulti', label: 'Ulti' })
+        if (norm.hasNegyAsz) contractComponents.push({ key: 'negy_asz', label: '4 Ász' })
+    }
+
     if (!isActivePlayer) {
         return (
             <div className="bg-white/90 backdrop-blur-sm p-4 rounded-2xl shadow-2xl border-2 border-slate-200 text-center">
@@ -107,21 +121,45 @@ export function AnnouncePanel({ game, myId, myHand, onAnnounce, disabled }: Anno
                     <div className="bg-red-50 p-4 rounded-xl border border-red-100 space-y-2">
                         <h4 className="text-sm font-bold text-red-800 mb-2">Eszkaláció:</h4>
                         {canDouble && (
-                            <button
-                                disabled={disabled}
-                                onClick={() => onAnnounce({ type: 'double', payload: { type: 'kontra' } })}
-                                className="w-full px-4 py-3 bg-red-600 text-white rounded-lg font-bold text-lg hover:bg-red-700 transition shadow-md"
-                            >
-                                KONTRA!
-                            </button>
+                            contractComponents.length > 1 ? (
+                                <div className="space-y-2">
+                                    <div className="flex flex-wrap gap-2">
+                                        {contractComponents.map(comp => (
+                                            <button
+                                                key={comp.key}
+                                                disabled={disabled}
+                                                onClick={() => onAnnounce({ type: 'double', payload: { type: 'kontra', component: comp.key } })}
+                                                className="flex-1 min-w-[110px] px-3 py-2.5 bg-red-600 text-white rounded-lg font-bold text-sm hover:bg-red-700 transition shadow-md"
+                                            >
+                                                KONTRA: {comp.label}
+                                            </button>
+                                        ))}
+                                    </div>
+                                    <button
+                                        disabled={disabled}
+                                        onClick={() => onAnnounce({ type: 'double', payload: { type: 'kontra', component: 'all' } })}
+                                        className="w-full px-4 py-2.5 bg-red-700 text-white rounded-lg font-bold text-base hover:bg-red-800 transition shadow-md"
+                                    >
+                                        KONTRA: ÖSSZES!
+                                    </button>
+                                </div>
+                            ) : (
+                                <button
+                                    disabled={disabled}
+                                    onClick={() => onAnnounce({ type: 'double', payload: { type: 'kontra', component: contractComponents[0]?.key || 'all' } })}
+                                    className="w-full px-4 py-3 bg-red-600 text-white rounded-lg font-bold text-lg hover:bg-red-700 transition shadow-md"
+                                >
+                                    KONTRA!
+                                </button>
+                            )
                         )}
                         {canRedouble && (
                             <button
                                 disabled={disabled}
-                                onClick={() => onAnnounce({ type: 'double', payload: { type: 'rekontra' } })}
+                                onClick={() => onAnnounce({ type: 'double', payload: { type: 'rekontra', component: lastDouble?.component || 'all' } })}
                                 className="w-full px-4 py-3 bg-red-700 text-white rounded-lg font-bold text-lg hover:bg-red-800 transition shadow-md"
                             >
-                                REKONTRA!!
+                                REKONTRA!! {lastDouble?.component && lastDouble.component !== 'all' ? `(${lastDouble.component})` : ''}
                             </button>
                         )}
                         {canThrowIn && (

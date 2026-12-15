@@ -1,6 +1,6 @@
 'use client'
 
-import React, { useState } from 'react'
+import React, { useEffect, useMemo, useState } from 'react'
 import {
     BaseContract,
     Bid,
@@ -71,6 +71,49 @@ export function BiddingPanel({ currentHighestBid, onBid, disabled, isTenCards }:
 
     const isHigherThanCurrent = isValidNextBid(currentHighestBid, previewBid)
     const canSubmit = !disabled && isHigherThanCurrent
+
+    const hasAnyValidHigherBid = useMemo(() => {
+        if (!currentHighestBid) return true
+        const allBases: SelectableBaseContract[] = [
+            'parti',
+            '40-100',
+            '20-100',
+            'betli',
+            'rebetli',
+            'teritett_betli',
+            'durchmars',
+            'teritett_durchmars',
+            'szinnelkuli_durchmars',
+            'redurchmars',
+            'szinnelkuli_teritett_durchmars',
+        ]
+        for (const base of allBases) {
+            const noTrump = isNoTrumpContract(base)
+            for (const ulti of noTrump ? [false] : [false, true]) {
+                for (const negyAsz of noTrump ? [false] : [false, true]) {
+                    for (const piros of noTrump ? [false] : [false, true]) {
+                        if (!isValidBidCombination({ baseContract: base, hasUlti: ulti, hasNegyAsz: negyAsz, isPiros: piros })) {
+                            continue
+                        }
+                        const candidate = createBid({ baseContract: base, hasUlti: ulti, hasNegyAsz: negyAsz, isPiros: piros })
+                        if (isValidNextBid(currentHighestBid, candidate)) {
+                            return true
+                        }
+                    }
+                }
+            }
+        }
+        return false
+    }, [currentHighestBid])
+
+    useEffect(() => {
+        if (isTenCards && !disabled && !hasAnyValidHigherBid) {
+            const timer = setTimeout(() => {
+                onBid('pass')
+            }, 300)
+            return () => clearTimeout(timer)
+        }
+    }, [isTenCards, disabled, hasAnyValidHigherBid, onBid])
 
     return (
         <div className="bg-white/95 backdrop-blur-sm p-3.5 sm:p-4 rounded-2xl shadow-2xl border-2 border-slate-200 max-h-[78vh] overflow-y-auto">
