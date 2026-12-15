@@ -12,6 +12,9 @@ export default function DashboardPage() {
     const [roomName, setRoomName] = useState('')
     const [joinCode, setJoinCode] = useState('')
     const [loading, setLoading] = useState(false)
+    const [inQueue, setInQueue] = useState(false)
+    const [waitingCount, setWaitingCount] = useState(0)
+    const [queueLoading, setQueueLoading] = useState(false)
 
     const handleJoinRoom = () => {
         if (joinCode.length === 4) {
@@ -46,6 +49,47 @@ export default function DashboardPage() {
             }
         } finally {
             setLoading(false)
+        }
+    }
+
+    useEffect(() => {
+        if (!inQueue) return
+        const interval = setInterval(async () => {
+            try {
+                const res = await fetch('/api/matchmaking')
+                if (!res.ok) return
+                const data = await res.json()
+                setWaitingCount(data.waitingCount ?? 0)
+                if (data.matchedRoomCode) {
+                    setInQueue(false)
+                    router.push(`/room/${data.matchedRoomCode}`)
+                }
+            } catch {
+                // Ignore transient poll errors
+            }
+        }, 2500)
+        return () => clearInterval(interval)
+    }, [inQueue, router])
+
+    const handleToggleMatchmaking = async () => {
+        setQueueLoading(true)
+        try {
+            const action = inQueue ? 'leave' : 'join'
+            const res = await fetch('/api/matchmaking', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ action }),
+            })
+            const data = await res.json()
+            if (data.matchedRoomCode) {
+                setInQueue(false)
+                router.push(`/room/${data.matchedRoomCode}`)
+                return
+            }
+            setInQueue(Boolean(data.inQueue))
+            setWaitingCount(data.waitingCount ?? 0)
+        } finally {
+            setQueueLoading(false)
         }
     }
 
@@ -132,6 +176,57 @@ export default function DashboardPage() {
                     >
                         Gyakorlás Indítása →
                     </button>
+                </div>
+
+                {/* Matchmaking + Ulti Academy */}
+                <div className="grid md:grid-cols-2 gap-8">
+                    <div className="bg-white rounded-2xl p-8 shadow-sm border border-slate-200 flex flex-col justify-between">
+                        <div>
+                            <div className="w-12 h-12 bg-amber-100 text-amber-700 rounded-xl flex items-center justify-center text-2xl mb-6">⚡</div>
+                            <h2 className="text-xl font-bold mb-2">Gyors Játék (Matchmaking)</h2>
+                            <p className="text-slate-500 mb-6 text-sm">
+                                Csatlakozz a várólistához! Amint 3 játékos összegyűlik, automatikusan elindul az asztal.
+                            </p>
+                        </div>
+                        <div className="space-y-3">
+                            {inQueue && (
+                                <div className="text-xs font-bold text-amber-700 bg-amber-50 border border-amber-200 rounded-xl px-4 py-2.5">
+                                    Várakozás játékosokra... ({waitingCount}/3 a sorban)
+                                </div>
+                            )}
+                            <button
+                                onClick={handleToggleMatchmaking}
+                                disabled={queueLoading}
+                                className={`w-full font-bold py-3 rounded-xl transition-all shadow-md ${
+                                    inQueue
+                                        ? 'bg-rose-600 hover:bg-rose-700 text-white'
+                                        : 'bg-amber-500 hover:bg-amber-600 text-slate-950'
+                                }`}
+                            >
+                                {queueLoading
+                                    ? 'Folyamatban...'
+                                    : inQueue
+                                    ? 'Kilépés a sorból'
+                                    : 'Játékos keresése'}
+                            </button>
+                        </div>
+                    </div>
+
+                    <div className="bg-gradient-to-br from-indigo-700 to-violet-800 rounded-2xl p-8 shadow-lg text-white flex flex-col justify-between">
+                        <div>
+                            <div className="w-12 h-12 bg-white/15 rounded-xl flex items-center justify-center text-2xl mb-6">🎓</div>
+                            <h2 className="text-xl font-bold mb-2">Ulti Academy</h2>
+                            <p className="text-indigo-100 mb-6 text-sm">
+                                Ismerd meg a magyar ulti szabályait, a licitet és a színre szín játékot 8 interaktív leckében.
+                            </p>
+                        </div>
+                        <button
+                            onClick={() => router.push('/academy')}
+                            className="w-full bg-white text-indigo-800 font-black py-3 rounded-xl hover:bg-indigo-50 transition-colors shadow-md"
+                        >
+                            Akadémia Megnyitása →
+                        </button>
+                    </div>
                 </div>
 
             </div>

@@ -206,6 +206,12 @@ export function BiddingPanel({ currentHighestBid, onBid, disabled, isTenCards }:
                         )}
                     </div>
 
+                    {disabled && (
+                        <div className="p-2 rounded-xl bg-amber-50 border border-amber-300 text-amber-800 text-xs sm:text-sm font-bold text-center">
+                            Előbb válassz ki 2 lapot alul a kezedből a talonba!
+                        </div>
+                    )}
+
                     <button
                         type="button"
                         disabled={!canSubmit}

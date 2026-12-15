@@ -896,7 +896,7 @@ export default function PracticePage() {
                     </button>
                     <span className="font-bold text-emerald-400">🤖 Gyakorlás ({roundNumber}. kör)</span>
                     <span className="hidden sm:inline text-slate-400">
-                        Licit: <strong className="text-white">{game.current_bid?.name || 'Folyamatban'}</strong>
+                        Licit: <strong className="text-white">{game.current_bid ? `${game.current_bid.name} (${game.current_bid.baseValue} pont)` : 'Folyamatban'}</strong>
                     </span>
                 </div>
 
@@ -954,7 +954,7 @@ export default function PracticePage() {
             )}
 
             {/* Main Table Area */}
-            <div className="w-full max-w-5xl flex-1 flex flex-col justify-center px-2 z-10 relative">
+            <div className="w-full max-w-5xl flex-1 flex flex-col justify-center px-2 z-30 relative">
 
                 {isBiddingPhase && isMyTurn && (
                     <div className="absolute top-1/2 left-1/2 transform -translate-x-1/2 -translate-y-1/2 z-50 w-[92%] sm:w-[540px]">
@@ -1015,7 +1015,7 @@ export default function PracticePage() {
             {/* Player's Hand */}
             <div className="w-full z-20 pb-4 bg-gradient-to-t from-black/85 to-transparent pt-2">
                 {game.current_bid?.player_id && (
-                    <div className="flex justify-center -mb-4 relative z-30">
+                    <div className="flex flex-col items-center gap-1 -mb-4 relative z-30">
                         {game.current_bid.player_id === HUMAN_ID ? (
                             <span className="bg-amber-400 text-slate-950 text-xs sm:text-sm font-black px-4 py-1 rounded-full shadow-lg">
                                 👑 TE — {isBiddingPhase ? 'Jelenlegi Játékos' : 'JÁTÉKOS (Felvevő)'}
@@ -1024,6 +1024,25 @@ export default function PracticePage() {
                             <span className="bg-sky-600 text-white text-xs sm:text-sm font-black px-4 py-1 rounded-full shadow-lg">
                                 🛡️ TE — VÉDŐ
                             </span>
+                        )}
+                        {(((game.state.announcements || []).some(a => a.player_id === HUMAN_ID)) ||
+                            ((game.state.doubles || []).some(d => d.player_id === HUMAN_ID))) && (
+                            <div className="flex flex-wrap gap-1 justify-center">
+                                {(game.state.announcements || [])
+                                    .filter(a => a.player_id === HUMAN_ID)
+                                    .map((a, i) => (
+                                        <span key={`ha-${i}`} className="bg-blue-500/30 border border-blue-400/60 text-blue-200 text-[11px] font-bold px-2 py-0.5 rounded-md">
+                                            {a.type} ({a.suit})
+                                        </span>
+                                    ))}
+                                {(game.state.doubles || [])
+                                    .filter(d => d.player_id === HUMAN_ID)
+                                    .map((d, i) => (
+                                        <span key={`hd-${i}`} className="bg-red-500/35 border border-red-400/70 text-red-200 text-[11px] font-extrabold uppercase px-2 py-0.5 rounded-md">
+                                            {d.type}!
+                                        </span>
+                                    ))}
+                            </div>
                         )}
                     </div>
                 )}

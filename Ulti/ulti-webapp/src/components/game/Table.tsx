@@ -39,12 +39,16 @@ function SeatCard({
     isActive,
     role,
     isBidding,
+    seatAnnouncements,
+    seatDoubles,
 }: {
     seat: TableSeat
     side: 'left' | 'right'
     isActive: boolean
     role: 'bidder' | 'defender' | null
     isBidding?: boolean
+    seatAnnouncements?: { player_id: string, type: string, suit: string }[]
+    seatDoubles?: { player_id: string, type: string }[]
 }) {
     const directionHint = side === 'left' ? '← Balra (előtted lép)' : 'Jobbra (utánad lép) →'
 
@@ -86,6 +90,21 @@ function SeatCard({
                     {role === 'bidder'
                         ? (isBidding ? '👑 Jelenlegi Játékos' : '👑 JÁTÉKOS (Felvevő)')
                         : '🛡️ VÉDŐ'}
+                </div>
+            )}
+
+            {((seatAnnouncements && seatAnnouncements.length > 0) || (seatDoubles && seatDoubles.length > 0)) && (
+                <div className="mt-1.5 flex flex-wrap gap-1 justify-center">
+                    {seatAnnouncements?.map((a, i) => (
+                        <span key={`sa-${i}`} className="bg-blue-500/25 border border-blue-400/50 text-blue-200 text-[10px] font-bold px-1.5 py-0.5 rounded-md">
+                            {a.type} ({a.suit})
+                        </span>
+                    ))}
+                    {seatDoubles?.map((d, i) => (
+                        <span key={`sd-${i}`} className="bg-red-500/30 border border-red-400/60 text-red-200 text-[10px] font-extrabold uppercase px-1.5 py-0.5 rounded-md">
+                            {d.type}!
+                        </span>
+                    ))}
                 </div>
             )}
         </div>
@@ -135,8 +154,8 @@ export function Table({
                     Talon: {talonCount > 0 ? `${talonCount} lap` : 'Felvéve / Üres'}
                 </div>
 
-                {/* Announcements Dropdown / List */}
-                {(announcements && announcements.length > 0 || doubles && doubles.length > 0) && (
+                {/* Fallback Announcements List only when seat layout is not used */}
+                {!leftPlayer && !rightPlayer && ((announcements && announcements.length > 0) || (doubles && doubles.length > 0)) && (
                     <div className="bg-black/40 text-white px-3 py-2 rounded-lg text-xs sm:text-sm shadow-md border border-white/20">
                         <div className="font-bold text-slate-300 border-b border-white/20 mb-1 pb-1">Jelentések:</div>
                         <ul className="space-y-1">
@@ -164,6 +183,8 @@ export function Table({
                         isActive={activePlayerId === leftPlayer.id}
                         role={getRole(leftPlayer.id)}
                         isBidding={isBidding}
+                        seatAnnouncements={announcements?.filter(a => a.player_id === leftPlayer.id)}
+                        seatDoubles={doubles?.filter(d => d.player_id === leftPlayer.id)}
                     />
                 </div>
             )}
@@ -177,6 +198,8 @@ export function Table({
                         isActive={activePlayerId === rightPlayer.id}
                         role={getRole(rightPlayer.id)}
                         isBidding={isBidding}
+                        seatAnnouncements={announcements?.filter(a => a.player_id === rightPlayer.id)}
+                        seatDoubles={doubles?.filter(d => d.player_id === rightPlayer.id)}
                     />
                 </div>
             )}
