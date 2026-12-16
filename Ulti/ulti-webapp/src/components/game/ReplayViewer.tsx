@@ -8,6 +8,7 @@ import {
     TrickCardReplay,
 } from '@/lib/game/benchmark'
 import { PlayingCard } from '@/components/game/Card'
+import { Table } from '@/components/game/Table'
 
 interface ReplayViewerProps {
     replay: HandReplay
@@ -22,6 +23,22 @@ type ReplayPhase =
     | 'play'
     | 'final'
 
+interface TableAnnouncement {
+    player_id: string
+    type: string
+    suit: string
+}
+
+interface TableDouble {
+    player_id: string
+    type: string
+}
+
+interface TableBiddingHistoryEntry {
+    player_id: string
+    bid: { name?: string } | 'pass'
+}
+
 interface ReplayStep {
     index: number
     phase: ReplayPhase
@@ -30,6 +47,9 @@ interface ReplayStep {
     tableCards: TrickCardReplay[]
     droppedTalon: Card[]
     highestBidLabel: string | null
+    biddingHistory: TableBiddingHistoryEntry[]
+    announcements: TableAnnouncement[]
+    doubles: TableDouble[]
     trickInfo?: {
         trickNumber: number
         leadSeat: SeatIndex
@@ -39,8 +59,14 @@ interface ReplayStep {
     activeSeat?: SeatIndex
 }
 
+const PLAYER_NAMES: Record<string, string> = {
+    'seat-0': 'Bot 0',
+    'seat-1': 'Bot Béla',
+    'seat-2': 'Bot Klári',
+}
+
 const SEAT_NAMES: Record<SeatIndex, string> = {
-    0: '0. hely (Kezdő / Te)',
+    0: '0. hely (Bot 0)',
     1: '1. hely (Bot Béla)',
     2: '2. hely (Bot Klári)',
 }
@@ -65,14 +91,14 @@ const SUIT_ORDER: Record<Suit, number> = {
 }
 
 const RANK_ORDER: Record<string, number> = {
-    '7': 0,
-    '8': 1,
-    '9': 2,
-    '10': 3,
-    'also': 4,
-    'felso': 5,
-    'kiraly': 6,
-    'asz': 7,
+    vii: 0,
+    viii: 1,
+    ix: 2,
+    x: 3,
+    also: 4,
+    felso: 5,
+    kiraly: 6,
+    asz: 7,
 }
 
 function sortCards(cards: Card[]): Card[] {
@@ -96,6 +122,7 @@ function buildReplaySteps(replay: HandReplay): ReplayStep[] {
     const steps: ReplayStep[] = []
     let currentHands = cloneHands(replay.initialHands)
     let highestBidLabel: string | null = null
+    const cumulativeBiddingHistory: TableBiddingHistoryEntry[] = []
 
     // Step 0: Initial deal
     steps.push({
@@ -106,6 +133,9 @@ function buildReplaySteps(replay: HandReplay): ReplayStep[] {
         tableCards: [],
         droppedTalon: [],
         highestBidLabel: null,
+        biddingHistory: [],
+        announcements: [],
+        doubles: [],
     })
 
     // Bidding steps
@@ -114,10 +144,25 @@ function buildReplaySteps(replay: HandReplay): ReplayStep[] {
         if (entry.action === 'place_bid' && entry.bid) {
             highestBidLabel = entry.bid.name
             desc = `${SEAT_NAMES[entry.seat]} licitált: ${entry.bid.name}`
+            cumulativeBiddingHistory.push({
+                player_id: entry.playerId,
+                bid: { name: entry.bid.name },
+            })
         } else if (entry.action === 'take_talon') {
             desc = `${SEAT_NAMES[entry.seat]} felvette a talont`
+            if (entry.bid) {
+                highestBidLabel = entry.bid.name
+                cumulativeBiddingHistory.push({
+                    player_id: entry.playerId,
+                    bid: { name: entry.bid.name },
+                })
+            }
         } else {
             desc = `${SEAT_NAMES[entry.seat]} passzolt`
+            cumulativeBiddingHistory.push({
+                player_id: entry.playerId,
+                bid: 'pass',
+            })
         }
 
         steps.push({
@@ -128,6 +173,9 @@ function buildReplaySteps(replay: HandReplay): ReplayStep[] {
             tableCards: [],
             droppedTalon: [],
             highestBidLabel,
+            biddingHistory: [...cumulativeBiddingHistory],
+            announcements: [],
+            doubles: [],
             activeSeat: entry.seat,
         })
     }
@@ -154,11 +202,22 @@ function buildReplaySteps(replay: HandReplay): ReplayStep[] {
         tableCards: [],
         droppedTalon: [...replay.talon],
         highestBidLabel: replay.finalContract.bid.name,
+        biddingHistory: [...cumulativeBiddingHistory],
+        announcements: [],
+        doubles: [],
         activeSeat: bidderSeat,
     })
 
-    // Announcement steps (20 / 40)
+    // Announcement steps (20 / 40) + Doubles (kontra / rekontra)
+    const cumulativeAnnouncements: TableAnnouncement[] = []
+    const cumulativeDoubles: TableDouble[] = []
+
     for (const ann of replay.announcements) {
+        cumulativeAnnouncements.push({
+            player_id: ann.playerId,
+            suit: ann.suit,
+            type: ann.type,
+        })
         steps.push({
             index: steps.length,
             phase: 'announcement',
@@ -167,7 +226,30 @@ function buildReplaySteps(replay: HandReplay): ReplayStep[] {
             tableCards: [],
             droppedTalon: [...replay.talon],
             highestBidLabel: replay.finalContract.bid.name,
+            biddingHistory: [...cumulativeBiddingHistory],
+            announcements: [...cumulativeAnnouncements],
+            doubles: [...cumulativeDoubles],
             activeSeat: ann.seat,
+        })
+    }
+
+    for (const dbl of replay.doubles ?? []) {
+        cumulativeDoubles.push({
+            player_id: dbl.playerId,
+            type: dbl.type,
+        })
+        steps.push({
+            index: steps.length,
+            phase: 'announcement',
+            description: `${SEAT_NAMES[dbl.seat]} bemondta: ${dbl.type.toUpperCase()}!`,
+            hands: cloneHands(currentHands),
+            tableCards: [],
+            droppedTalon: [...replay.talon],
+            highestBidLabel: replay.finalContract.bid.name,
+            biddingHistory: [...cumulativeBiddingHistory],
+            announcements: [...cumulativeAnnouncements],
+            doubles: [...cumulativeDoubles],
+            activeSeat: dbl.seat,
         })
     }
 
@@ -195,6 +277,9 @@ function buildReplaySteps(replay: HandReplay): ReplayStep[] {
                 tableCards: [...tableCards],
                 droppedTalon: [...replay.talon],
                 highestBidLabel: replay.finalContract.bid.name,
+                biddingHistory: [...cumulativeBiddingHistory],
+                announcements: [...cumulativeAnnouncements],
+                doubles: [...cumulativeDoubles],
                 activeSeat: play.seat,
                 trickInfo: {
                     trickNumber: trick.trickIndex + 1,
@@ -215,99 +300,55 @@ function buildReplaySteps(replay: HandReplay): ReplayStep[] {
         tableCards: [],
         droppedTalon: [...replay.talon],
         highestBidLabel: replay.finalContract.bid.name,
+        biddingHistory: [...cumulativeBiddingHistory],
+        announcements: [...cumulativeAnnouncements],
+        doubles: [...cumulativeDoubles],
     })
 
     return steps
 }
 
-function ReplaySeatPanel({
-    seat,
-    cards,
-    isBidder,
-    isActive,
-    wonTricksCount,
-    wonPoints,
-    compact = false,
-}: {
-    seat: SeatIndex
-    cards: Card[]
-    isBidder: boolean
-    isActive: boolean
-    wonTricksCount: number
-    wonPoints: number
-    compact?: boolean
-}) {
-    return (
-        <div
-            className={`bg-black/60 backdrop-blur-md text-white rounded-2xl p-2.5 sm:p-3 border shadow-xl transition-all ${
-                isActive
-                    ? 'border-amber-400 ring-2 ring-amber-400/80'
-                    : 'border-white/20'
-            }`}
-        >
-            <div className="flex items-center justify-between gap-2 mb-2">
-                <span className="font-bold text-xs sm:text-sm truncate">
-                    {seat === 0 ? '👤' : '🤖'} {SEAT_NAMES[seat]}
-                </span>
-                <div className="flex items-center gap-1.5 shrink-0">
-                    <span
-                        className={`px-2 py-0.5 rounded-full text-[10px] sm:text-[11px] font-extrabold ${
-                            isBidder
-                                ? 'bg-amber-400 text-slate-950'
-                                : 'bg-sky-600/90 text-white'
-                        }`}
-                    >
-                        {isBidder ? '👑 Felvevő' : '🛡️ Védő'}
-                    </span>
-                    <span className="px-2 py-0.5 rounded-full text-[10px] sm:text-[11px] font-bold bg-emerald-900/90 border border-emerald-500/40 text-emerald-200">
-                        🏆 {wonTricksCount} ütés · {wonPoints} p
-                    </span>
-                    <span className="text-[11px] text-slate-300 font-medium">
-                        {cards.length} lap
-                    </span>
-                </div>
-            </div>
-
-            {cards.length === 0 ? (
-                <div className="text-xs text-slate-400 italic py-2 text-center">
-                    Nincs több lap a kézben
-                </div>
-            ) : (
-                <div className="flex flex-wrap gap-1 justify-center sm:justify-start">
-                    {cards.map(card => (
-                        <PlayingCard
-                            key={card.id}
-                            card={card}
-                            className={
-                                compact
-                                    ? 'w-10 sm:w-11 md:w-12 rounded-lg pointer-events-none'
-                                    : 'w-12 sm:w-14 md:w-16 rounded-lg pointer-events-none'
-                            }
-                        />
-                    ))}
-                </div>
-            )}
-        </div>
-    )
+export function ReplayViewer({ replay, onClose }: ReplayViewerProps) {
+    return <ReplayViewerContent key={replay.dealId} replay={replay} onClose={onClose} />
 }
 
-export function ReplayViewer({ replay, onClose }: ReplayViewerProps) {
+function ReplayViewerContent({ replay, onClose }: ReplayViewerProps) {
     const steps = useMemo(() => buildReplaySteps(replay), [replay])
     const [stepIndex, setStepIndex] = useState(0)
+    const [isPlaying, setIsPlaying] = useState(false)
+    const [playbackSpeedMs, setPlaybackSpeedMs] = useState(1000)
+    const [showAllHands, setShowAllHands] = useState(true)
     const [showWonTricks, setShowWonTricks] = useState(false)
 
+    const effectiveIsPlaying = isPlaying && stepIndex < steps.length - 1
+
     useEffect(() => {
-        setStepIndex(0)
-    }, [replay.dealId])
+        if (!effectiveIsPlaying) return
+        const timer = setTimeout(() => {
+            setStepIndex(prev => {
+                const next = Math.min(steps.length - 1, prev + 1)
+                if (next >= steps.length - 1) {
+                    setIsPlaying(false)
+                }
+                return next
+            })
+        }, playbackSpeedMs)
+        return () => clearTimeout(timer)
+    }, [effectiveIsPlaying, stepIndex, steps.length, playbackSpeedMs])
 
     useEffect(() => {
         const handleKeyDown = (e: KeyboardEvent) => {
             if (e.key === 'ArrowLeft') {
                 e.preventDefault()
+                setIsPlaying(false)
                 setStepIndex(prev => Math.max(0, prev - 1))
             } else if (e.key === 'ArrowRight') {
                 e.preventDefault()
+                setIsPlaying(false)
                 setStepIndex(prev => Math.min(steps.length - 1, prev + 1))
+            } else if (e.key === ' ') {
+                e.preventDefault()
+                setIsPlaying(prev => !prev)
             } else if (e.key === 'Escape' && onClose) {
                 onClose()
             }
@@ -318,7 +359,7 @@ export function ReplayViewer({ replay, onClose }: ReplayViewerProps) {
 
     const currentStep = steps[stepIndex] || steps[0]
     const totalSteps = steps.length
-    const bidderSeat = replay.finalContract.bidderSeat
+    const isBidding = currentStep.phase === 'bidding' || currentStep.phase === 'deal'
 
     const completedTricks = useMemo(() => {
         const completedCount = steps
@@ -340,11 +381,43 @@ export function ReplayViewer({ replay, onClose }: ReplayViewerProps) {
         return grouped
     }, [completedTricks])
 
+    const currentTrickForTable = currentStep.tableCards.map(tc => ({
+        player_id: tc.playerId,
+        card: tc.card,
+    }))
+
+    const trickWinnerId =
+        currentStep.phase === 'play' && currentStep.trickInfo?.winnerSeat !== undefined
+            ? `seat-${currentStep.trickInfo.winnerSeat}`
+            : null
+
+    const seat0Role: 'bidder' | 'defender' | null = replay.finalContract.bidderId
+        ? replay.finalContract.bidderId === 'seat-0'
+            ? 'bidder'
+            : 'defender'
+        : null
+
+    const seat0LatestBidLabel = (() => {
+        if (!isBidding || currentStep.biddingHistory.length === 0) return null
+        for (let i = currentStep.biddingHistory.length - 1; i >= 0; i--) {
+            if (currentStep.biddingHistory[i].player_id === 'seat-0') {
+                const b = currentStep.biddingHistory[i].bid
+                return b === 'pass' ? 'Passz' : b.name || 'Licit'
+            }
+        }
+        return null
+    })()
+
+    const seat0Announcements = currentStep.announcements.filter(a => a.player_id === 'seat-0')
+    const seat0Doubles = currentStep.doubles.filter(d => d.player_id === 'seat-0')
+    const isSeat0Active =
+        currentStep.activeSeat === 0 || (isBidding && seat0Role === 'bidder')
+
     return (
         <div className="bg-slate-900 border border-slate-700 rounded-2xl shadow-2xl overflow-hidden text-slate-100">
             {/* Top Bar */}
             <div className="bg-slate-950/80 border-b border-slate-800 px-4 py-3 flex flex-wrap items-center justify-between gap-3">
-                <div className="flex items-center gap-3">
+                <div className="flex items-center gap-2.5 flex-wrap">
                     <span className="px-2.5 py-1 rounded-lg bg-amber-500/20 border border-amber-500/40 text-amber-300 text-xs font-bold">
                         Lépés {stepIndex + 1} / {totalSteps}
                     </span>
@@ -352,7 +425,18 @@ export function ReplayViewer({ replay, onClose }: ReplayViewerProps) {
                         {replay.finalContract.bid.name} • Adu: {formatSuit(replay.finalContract.trumpSuit)}
                     </span>
                 </div>
-                <div className="flex items-center gap-3">
+                <div className="flex items-center gap-2 flex-wrap">
+                    <button
+                        type="button"
+                        onClick={() => setShowAllHands(prev => !prev)}
+                        className={`px-3 py-1 rounded-lg text-xs font-semibold transition border ${
+                            showAllHands
+                                ? 'bg-emerald-500/20 border-emerald-400/60 text-emerald-200'
+                                : 'bg-slate-800 hover:bg-slate-700 border-slate-700 text-slate-200'
+                        }`}
+                    >
+                        👁️ Összes kéz mutatása
+                    </button>
                     <button
                         type="button"
                         onClick={() => setShowWonTricks(prev => !prev)}
@@ -364,11 +448,12 @@ export function ReplayViewer({ replay, onClose }: ReplayViewerProps) {
                     >
                         🏆 Ütések megtekintése
                     </button>
-                    <span className="text-xs text-slate-400 hidden sm:inline">
+                    <span className="text-xs text-slate-400 hidden lg:inline">
                         Nyilakkal is léptethető (← / →)
                     </span>
                     {onClose && (
                         <button
+                            type="button"
                             onClick={onClose}
                             className="px-3 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-semibold transition"
                         >
@@ -378,166 +463,84 @@ export function ReplayViewer({ replay, onClose }: ReplayViewerProps) {
                 </div>
             </div>
 
-            {/* Action Description */}
-            <div className="bg-slate-900/90 border-b border-slate-800 px-4 py-2.5 text-sm font-medium text-amber-200">
-                {currentStep.description}
+            {/* Action Description Banner */}
+            <div className="bg-slate-900/90 border-b border-slate-800 px-4 py-2.5 text-sm font-medium text-amber-200 flex flex-wrap items-center justify-between gap-2">
+                <span>{currentStep.description}</span>
+                {currentStep.phase === 'play' && currentStep.trickInfo && (
+                    <span className="text-xs text-slate-300">
+                        {currentStep.trickInfo.trickNumber}. ütés • Hívó:{' '}
+                        {SEAT_NAMES[currentStep.trickInfo.leadSeat]}
+                    </span>
+                )}
             </div>
 
-            {/* Green Felt Table Layout matching /practice */}
-            <div className="p-3 sm:p-5 bg-emerald-950">
-                <div className="relative w-full bg-emerald-900 rounded-3xl shadow-inner border-8 border-amber-900/50 overflow-hidden p-3 sm:p-5 space-y-4">
-                    {/* Inner Felt Ring */}
-                    <div className="pointer-events-none absolute inset-4 rounded-full border border-emerald-700/40" />
-
-                    {/* Top Row: Trump & Contract HUD + Top-Left (Seat 1) & Top-Right (Seat 2) */}
-                    <div className="relative z-10 flex flex-col gap-3">
-                        <div className="flex flex-wrap items-center justify-between gap-2">
-                            <div className="bg-black/60 text-white px-3 py-1.5 rounded-lg text-xs sm:text-sm font-bold shadow-md border border-amber-500/30">
-                                Adu: {formatSuit(replay.finalContract.trumpSuit).toUpperCase()} •{' '}
-                                <span className="text-amber-300">{replay.finalContract.bid.name}</span>
+            {/* Mobile Revealed Opponent Hands (Seat 1 & Seat 2) */}
+            {showAllHands && (
+                <div className="md:hidden bg-slate-950/75 border-b border-slate-800 px-3 py-2 grid grid-cols-1 sm:grid-cols-2 gap-2">
+                    {([1, 2] as SeatIndex[]).map(seat => (
+                        <div
+                            key={seat}
+                            className="bg-black/50 border border-amber-500/30 rounded-xl p-2 flex items-center gap-2 overflow-x-auto"
+                        >
+                            <span className="text-xs font-bold text-amber-300 shrink-0">
+                                {SEAT_NAMES[seat]} ({currentStep.hands[seat].length}):
+                            </span>
+                            <div className="flex -space-x-5 pr-2">
+                                {sortCards(currentStep.hands[seat]).map(card => (
+                                    <PlayingCard
+                                        key={card.id}
+                                        card={card}
+                                        className="w-10 sm:w-11 md:w-11 rounded-lg"
+                                    />
+                                ))}
                             </div>
                         </div>
+                    ))}
+                </div>
+            )}
 
-                        <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-                            <ReplaySeatPanel
-                                seat={1}
-                                cards={sortCards(currentStep.hands[1])}
-                                isBidder={bidderSeat === 1}
-                                isActive={currentStep.activeSeat === 1}
-                                wonTricksCount={tricksBySeat[1].tricks.length}
-                                wonPoints={tricksBySeat[1].points}
-                                compact
-                            />
-                            <ReplaySeatPanel
-                                seat={2}
-                                cards={sortCards(currentStep.hands[2])}
-                                isBidder={bidderSeat === 2}
-                                isActive={currentStep.activeSeat === 2}
-                                wonTricksCount={tricksBySeat[2].tricks.length}
-                                wonPoints={tricksBySeat[2].points}
-                                compact
-                            />
-                        </div>
-                    </div>
-
-                    {/* Center Table: Active Trick / Bidding / Talon */}
-                    <div className="relative z-10 rounded-2xl bg-emerald-950/45 border border-emerald-700/40 p-4 min-h-[175px] flex flex-col items-center justify-center">
-                        {currentStep.phase === 'deal' && (
-                            <p className="text-sm text-emerald-200/80 text-center">
-                                Kezdő leosztás kész. Kattints az Előre gombra a licit megtekintéséhez.
-                            </p>
-                        )}
-
-                        {currentStep.phase === 'bidding' && (
-                            <div className="text-center space-y-1">
-                                <div className="text-xs uppercase tracking-wider text-emerald-300/70 font-bold">
-                                    Licitálás
-                                </div>
-                                <div className="text-base font-bold text-white">
-                                    Jelenlegi legmagasabb licit:{' '}
-                                    <span className="text-amber-300">
-                                        {currentStep.highestBidLabel || 'Még nincs'}
-                                    </span>
-                                </div>
+            {/* Main 3-Player 120° Table & Hands Area */}
+            <div className="bg-slate-900 flex flex-col items-center justify-between min-h-[540px] px-2 sm:px-4 py-3 gap-3">
+                <div className="w-full flex items-center justify-center gap-2 lg:gap-4">
+                    {/* Seat 2 (Left / Top-Left, +120° — acts before Seat 0 in 0 -> 1 -> 2 -> 0) */}
+                    {showAllHands && (
+                        <div className="hidden md:flex flex-col items-center justify-center w-44 lg:w-48 shrink-0 min-h-[240px]">
+                            <div className="flex -space-x-6 items-center justify-center rotate-[120deg]">
+                                {sortCards(currentStep.hands[2]).map((card, idx) => (
+                                    <div key={card.id} style={{ zIndex: idx }}>
+                                        <PlayingCard
+                                            card={card}
+                                            className="w-11 sm:w-11 md:w-11 rounded-lg"
+                                        />
+                                    </div>
+                                ))}
                             </div>
-                        )}
+                        </div>
+                    )}
 
-                        {currentStep.phase === 'talon' && (
-                            <div className="text-center space-y-2">
-                                <div className="text-xs uppercase tracking-wider text-emerald-300/70 font-bold">
-                                    Letett talon (2 lap)
-                                </div>
-                                <div className="flex items-center justify-center gap-3">
+                    {/* Center Table */}
+                    <div className="flex-1 min-w-0 max-w-4xl relative">
+                        {/* Talon Overlay during talon phase */}
+                        {currentStep.phase === 'talon' && currentStep.droppedTalon.length > 0 && (
+                            <div className="absolute top-4 right-5 z-30 bg-black/75 border border-amber-400/50 rounded-xl px-3 py-2 flex flex-col items-center gap-1.5 shadow-xl">
+                                <span className="text-[10px] uppercase tracking-wider text-amber-300 font-bold">
+                                    Letett talon
+                                </span>
+                                <div className="flex items-center gap-1.5">
                                     {currentStep.droppedTalon.map(card => (
                                         <PlayingCard
                                             key={card.id}
                                             card={card}
-                                            className="pointer-events-none"
+                                            className="w-10 sm:w-12 md:w-12 rounded-md pointer-events-none"
                                         />
                                     ))}
                                 </div>
                             </div>
                         )}
 
-                        {currentStep.phase === 'announcement' && (
-                            <div className="text-center space-y-1">
-                                <div className="text-xs uppercase tracking-wider text-amber-300/80 font-bold">
-                                    Bemondás
-                                </div>
-                                <div className="text-sm font-semibold text-white">
-                                    {currentStep.description}
-                                </div>
-                            </div>
-                        )}
-
-                        {currentStep.phase === 'play' && (
-                            <div className="w-full space-y-2">
-                                <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-emerald-200/80">
-                                    <span>
-                                        {currentStep.trickInfo?.trickNumber}. ütés (Hívó:{' '}
-                                        {currentStep.trickInfo
-                                            ? SEAT_NAMES[currentStep.trickInfo.leadSeat]
-                                            : '-'}
-                                        )
-                                    </span>
-                                    {currentStep.trickInfo?.winnerSeat !== undefined && (
-                                        <span className="px-2.5 py-0.5 rounded-full bg-amber-400 text-slate-950 font-black">
-                                            Ütés: {SEAT_NAMES[currentStep.trickInfo.winnerSeat]} (+
-                                            {currentStep.trickInfo.points} pont)
-                                        </span>
-                                    )}
-                                </div>
-                                <div className="relative w-full max-w-md mx-auto min-h-[190px] flex flex-col justify-between py-2">
-                                    {/* Top row: Seat 1 (left) & Seat 2 (right) */}
-                                    <div className="flex items-start justify-between px-4">
-                                        {([1, 2] as SeatIndex[]).map(seat => {
-                                            const tc = currentStep.tableCards.find(c => c.seat === seat)
-                                            if (!tc) return <div key={seat} className="w-20 h-28" />
-                                            const isTcBidder = tc.seat === bidderSeat
-                                            return (
-                                                <div key={tc.card.id} className="flex flex-col items-center gap-1">
-                                                    <PlayingCard
-                                                        card={tc.card}
-                                                        className="pointer-events-none"
-                                                    />
-                                                    <div className="whitespace-nowrap text-center text-[10px] font-bold text-white bg-black/75 rounded-full py-0.5 px-2 shadow">
-                                                        {SEAT_NAMES[tc.seat]}{' '}
-                                                        <span className={isTcBidder ? 'text-amber-300' : 'text-sky-300'}>
-                                                            ({isTcBidder ? 'Felvevő' : 'Védő'})
-                                                        </span>
-                                                    </div>
-                                                </div>
-                                            )
-                                        })}
-                                    </div>
-                                    {/* Bottom row: Seat 0 (center) */}
-                                    <div className="flex justify-center mt-2">
-                                        {(() => {
-                                            const tc = currentStep.tableCards.find(c => c.seat === 0)
-                                            if (!tc) return <div className="w-20 h-28" />
-                                            const isTcBidder = tc.seat === bidderSeat
-                                            return (
-                                                <div key={tc.card.id} className="flex flex-col items-center gap-1">
-                                                    <PlayingCard
-                                                        card={tc.card}
-                                                        className="pointer-events-none"
-                                                    />
-                                                    <div className="whitespace-nowrap text-center text-[10px] font-bold text-white bg-black/75 rounded-full py-0.5 px-2 shadow">
-                                                        {SEAT_NAMES[tc.seat]}{' '}
-                                                        <span className={isTcBidder ? 'text-amber-300' : 'text-sky-300'}>
-                                                            ({isTcBidder ? 'Felvevő' : 'Védő'})
-                                                        </span>
-                                                    </div>
-                                                </div>
-                                            )
-                                        })()}
-                                    </div>
-                                </div>
-                            </div>
-                        )}
-
+                        {/* Final Results Overlay */}
                         {currentStep.phase === 'final' && (
-                            <div className="w-full max-w-xl space-y-3 text-center">
+                            <div className="absolute inset-x-4 top-1/2 -translate-y-1/2 z-30 max-w-lg mx-auto bg-black/85 backdrop-blur-md border border-amber-400/50 rounded-2xl p-4 shadow-2xl text-center space-y-3">
                                 <div className="text-sm font-black text-amber-300">
                                     Végső eredmények ({replay.bidderWon ? 'Felvevő nyert' : 'Felvevő bukott'})
                                 </div>
@@ -547,9 +550,9 @@ export function ReplayViewer({ replay, onClose }: ReplayViewerProps) {
                                         return (
                                             <div
                                                 key={seat}
-                                                className="p-2.5 rounded-xl bg-black/60 border border-white/15"
+                                                className="p-2.5 rounded-xl bg-slate-900/90 border border-white/15"
                                             >
-                                                <div className="text-[11px] text-slate-300">
+                                                <div className="text-[11px] text-slate-300 truncate">
                                                     {SEAT_NAMES[seat]}
                                                 </div>
                                                 <div
@@ -569,18 +572,139 @@ export function ReplayViewer({ replay, onClose }: ReplayViewerProps) {
                                 </div>
                             </div>
                         )}
+
+                        <Table
+                            currentTrick={currentTrickForTable}
+                            trumpSuit={
+                                currentStep.phase === 'deal' || currentStep.phase === 'bidding'
+                                    ? null
+                                    : replay.finalContract.trumpSuit
+                            }
+                            talonCount={currentStep.phase === 'deal' ? 0 : replay.talon.length}
+                            announcements={currentStep.announcements}
+                            doubles={currentStep.doubles}
+                            leftPlayer={{
+                                id: 'seat-2',
+                                name: 'Bot Klári (2. hely)',
+                                cardCount: currentStep.hands[2].length,
+                            }}
+                            rightPlayer={{
+                                id: 'seat-1',
+                                name: 'Bot Béla (1. hely)',
+                                cardCount: currentStep.hands[1].length,
+                            }}
+                            bidWinnerId={replay.finalContract.bidderId}
+                            activePlayerId={
+                                currentStep.activeSeat !== undefined
+                                    ? `seat-${currentStep.activeSeat}`
+                                    : null
+                            }
+                            isBidding={isBidding}
+                            biddingHistory={currentStep.biddingHistory}
+                            playerNames={PLAYER_NAMES}
+                            myId="seat-0"
+                            trickWinnerId={trickWinnerId}
+                        />
                     </div>
 
-                    {/* Bottom Seat: Bot 0 (Seat 0) */}
-                    <div className="relative z-10">
-                        <ReplaySeatPanel
-                            seat={0}
-                            cards={sortCards(currentStep.hands[0])}
-                            isBidder={bidderSeat === 0}
-                            isActive={currentStep.activeSeat === 0}
-                            wonTricksCount={tricksBySeat[0].tricks.length}
-                            wonPoints={tricksBySeat[0].points}
-                        />
+                    {/* Seat 1 (Right / Top-Right, -120° — acts after Seat 0 in 0 -> 1 -> 2 -> 0) */}
+                    {showAllHands && (
+                        <div className="hidden md:flex flex-col items-center justify-center w-44 lg:w-48 shrink-0 min-h-[240px]">
+                            <div className="flex -space-x-6 items-center justify-center -rotate-[120deg]">
+                                {sortCards(currentStep.hands[1]).map((card, idx) => (
+                                    <div key={card.id} style={{ zIndex: idx }}>
+                                        <PlayingCard
+                                            card={card}
+                                            className="w-11 sm:w-11 md:w-11 rounded-lg"
+                                        />
+                                    </div>
+                                ))}
+                            </div>
+                        </div>
+                    )}
+                </div>
+
+                {/* Seat 0 (Bottom, 0°): Clean Bot-Style Seat Card + Compact Hand */}
+                <div className="w-full z-20 flex flex-col items-center gap-2 pb-1">
+                    <div
+                        className={`bg-black/65 backdrop-blur-md text-white rounded-2xl px-4 py-2 border shadow-xl transition-all flex flex-col items-center gap-1 min-w-[210px] ${
+                            currentStep.activeSeat === 0
+                                ? 'border-amber-400 ring-2 ring-amber-400 animate-pulse'
+                                : isSeat0Active
+                                  ? 'border-amber-400/80 ring-2 ring-amber-400/50'
+                                  : 'border-white/20'
+                        }`}
+                    >
+                        <div className="flex items-center gap-2">
+                            <span className="font-bold text-xs sm:text-sm">
+                                🤖 {SEAT_NAMES[0]}
+                            </span>
+                            <span className="text-[11px] text-slate-300 font-medium">
+                                {currentStep.hands[0].length} lap
+                            </span>
+                        </div>
+
+                        {isBidding && seat0LatestBidLabel && (
+                            <span
+                                className={`text-[10px] sm:text-[11px] font-bold px-2 py-0.5 rounded-full ${
+                                    seat0LatestBidLabel === 'Passz'
+                                        ? 'bg-slate-600/80 text-slate-200 border border-slate-400/40'
+                                        : 'bg-amber-500/30 text-amber-200 border border-amber-400/60'
+                                }`}
+                            >
+                                {seat0LatestBidLabel === 'Passz'
+                                    ? 'Passz'
+                                    : `Licit: ${seat0LatestBidLabel}`}
+                            </span>
+                        )}
+
+                        {seat0Role && (
+                            <div
+                                className={`text-[10px] sm:text-xs font-extrabold px-3 py-0.5 rounded-full text-center ${
+                                    seat0Role === 'bidder'
+                                        ? 'bg-amber-400 text-slate-950'
+                                        : 'bg-sky-600/90 text-white'
+                                }`}
+                            >
+                                {seat0Role === 'bidder'
+                                    ? isBidding
+                                        ? '👑 Jelenlegi Játékos'
+                                        : '👑 JÁTÉKOS (Felvevő)'
+                                    : '🛡️ VÉDŐ'}
+                            </div>
+                        )}
+
+                        {(seat0Announcements.length > 0 || seat0Doubles.length > 0) && (
+                            <div className="flex flex-wrap gap-1 justify-center mt-0.5">
+                                {seat0Announcements.map((a, i) => (
+                                    <span
+                                        key={`ha-${i}`}
+                                        className="bg-blue-500/25 border border-blue-400/50 text-blue-200 text-[10px] font-bold px-1.5 py-0.5 rounded-md"
+                                    >
+                                        {a.type} ({a.suit})
+                                    </span>
+                                ))}
+                                {seat0Doubles.map((d, i) => (
+                                    <span
+                                        key={`hd-${i}`}
+                                        className="bg-red-500/30 border border-red-400/60 text-red-200 text-[10px] font-extrabold uppercase px-1.5 py-0.5 rounded-md"
+                                    >
+                                        {d.type}!
+                                    </span>
+                                ))}
+                            </div>
+                        )}
+                    </div>
+
+                    <div className="flex justify-center -space-x-4 sm:-space-x-5 px-4 pt-3 pb-1 overflow-x-auto max-w-full">
+                        {sortCards(currentStep.hands[0]).map((card, idx) => (
+                            <div key={card.id} style={{ zIndex: idx }}>
+                                <PlayingCard
+                                    card={card}
+                                    className="w-14 sm:w-16 md:w-[68px] rounded-lg"
+                                />
+                            </div>
+                        ))}
                     </div>
                 </div>
             </div>
@@ -606,7 +730,7 @@ export function ReplayViewer({ replay, onClose }: ReplayViewerProps) {
                                 >
                                     <div className="flex items-center justify-between gap-2 border-b border-slate-800 pb-2">
                                         <span className="text-xs font-bold text-slate-100 truncate">
-                                            {seat === 0 ? '👤' : '🤖'} {SEAT_NAMES[seat]}
+                                            🤖 {SEAT_NAMES[seat]}
                                         </span>
                                         <span className="px-2 py-0.5 rounded-full bg-emerald-900/80 border border-emerald-500/40 text-emerald-200 text-[11px] font-bold shrink-0">
                                             {seatData.tricks.length} ütés · {seatData.points} p
@@ -658,39 +782,83 @@ export function ReplayViewer({ replay, onClose }: ReplayViewerProps) {
                     min={0}
                     max={totalSteps - 1}
                     value={stepIndex}
-                    onChange={e => setStepIndex(Number(e.target.value))}
+                    onChange={e => {
+                        setIsPlaying(false)
+                        setStepIndex(Number(e.target.value))
+                    }}
                     className="w-full accent-amber-400 cursor-pointer"
                     aria-label="Visszajátszás lépése"
                 />
                 <div className="flex flex-wrap items-center justify-center gap-2">
                     <button
-                        onClick={() => setStepIndex(0)}
+                        type="button"
+                        onClick={() => {
+                            setIsPlaying(false)
+                            setStepIndex(0)
+                        }}
                         disabled={stepIndex === 0}
                         className="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 disabled:opacity-40 disabled:cursor-not-allowed text-xs font-bold transition"
                     >
-                        ⏮ Elejére
+                        ⏮ Első
                     </button>
                     <button
-                        onClick={() => setStepIndex(prev => Math.max(0, prev - 1))}
+                        type="button"
+                        onClick={() => {
+                            setIsPlaying(false)
+                            setStepIndex(prev => Math.max(0, prev - 1))
+                        }}
                         disabled={stepIndex === 0}
                         className="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 disabled:opacity-40 disabled:cursor-not-allowed text-xs font-bold transition"
                     >
-                        ◀ Vissza
+                        ◀ Előző
                     </button>
                     <button
-                        onClick={() => setStepIndex(prev => Math.min(totalSteps - 1, prev + 1))}
+                        type="button"
+                        onClick={() => {
+                            if (stepIndex >= totalSteps - 1) {
+                                setStepIndex(0)
+                                setIsPlaying(true)
+                            } else {
+                                setIsPlaying(prev => !prev)
+                            }
+                        }}
+                        className="px-3.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-black transition"
+                    >
+                        {effectiveIsPlaying ? '⏸ Szünet' : '▶ Lejátszás'}
+                    </button>
+                    <button
+                        type="button"
+                        onClick={() => {
+                            setIsPlaying(false)
+                            setStepIndex(prev => Math.min(totalSteps - 1, prev + 1))
+                        }}
                         disabled={stepIndex >= totalSteps - 1}
                         className="px-3 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-400 disabled:opacity-40 disabled:cursor-not-allowed text-slate-950 text-xs font-black transition"
                     >
-                        ▶ Előre
+                        Következő ▶
                     </button>
                     <button
-                        onClick={() => setStepIndex(totalSteps - 1)}
+                        type="button"
+                        onClick={() => {
+                            setIsPlaying(false)
+                            setStepIndex(totalSteps - 1)
+                        }}
                         disabled={stepIndex >= totalSteps - 1}
                         className="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 disabled:opacity-40 disabled:cursor-not-allowed text-xs font-bold transition"
                     >
-                        ⏭ Végére
+                        Végső ⏭
                     </button>
+                    <select
+                        value={playbackSpeedMs}
+                        onChange={e => setPlaybackSpeedMs(Number(e.target.value))}
+                        aria-label="Lejátszási sebesség"
+                        className="px-2.5 py-1.5 rounded-lg bg-slate-800 border border-slate-700 text-slate-200 text-xs font-semibold"
+                    >
+                        <option value={1800}>0.5x</option>
+                        <option value={1000}>1x</option>
+                        <option value={600}>1.5x</option>
+                        <option value={300}>3x</option>
+                    </select>
                 </div>
             </div>
         </div>

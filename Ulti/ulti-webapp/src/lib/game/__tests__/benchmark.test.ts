@@ -78,4 +78,19 @@ describe('benchmark suite', () => {
             expect(typeof replay.bidderWon).toBe('boolean')
         }
     })
+
+    it('runs benchmark suite cleanly for L2 on both v01 and v02', () => {
+        for (const version of ['v01', 'v02'] as const) {
+            const replays = runBenchmarkSuite('L2', version)
+            expect(replays).toHaveLength(5)
+            for (const replay of replays) {
+                expect(replay.tricks).toHaveLength(10)
+                expect(replay.talon).toHaveLength(2)
+                expect(
+                    replay.finalScores[0] + replay.finalScores[1] + replay.finalScores[2]
+                ).toBe(0)
+                expect(typeof replay.bidderWon).toBe('boolean')
+            }
+        }
+    })
 })

@@ -2,9 +2,12 @@ import { describe, it, expect } from 'vitest'
 import { Card, Suit, generateDeck, getCardPower } from '../deck'
 import { createBid, isValidNextBid, resolveTrickWinner, validatePlay } from '../rules'
 import {
+    analyzePlayedHistory,
     chooseBotAnnounce,
     chooseBotBid,
+    chooseBotBidByLevel,
     chooseBotCard,
+    chooseBotCardByLevel,
     chooseBotDropCards,
     chooseBotTrump,
 } from '../bot'
@@ -399,6 +402,105 @@ describe('AI Bot Engine', () => {
             expect(
                 validatePlay(chosen, hand, leadCard, trickCards.map(t => t.card), null, true).isValid
             ).toBe(true)
+        })
+    })
+
+    describe('v02 bot models (L1, L2, L3)', () => {
+        it('chooseBotBidByLevel returns valid bids and 2 dropped cards for L1, L2, and L3', () => {
+            const strongPirosHand = cards([
+                'piros_asz', 'piros_x', 'piros_kiraly', 'piros_felso', 'piros_vii',
+                'tok_asz', 'tok_kiraly', 'tok_felso',
+                'zold_asz', 'zold_viii',
+                'makk_ix', 'makk_vii',
+            ])
+
+            for (const level of ['L1', 'L2', 'L3'] as const) {
+                const res = chooseBotBidByLevel(level, {
+                    playerId: 'bot1',
+                    hand: strongPirosHand,
+                    currentHighestBid: null,
+                    isFirstBidder: true,
+                })
+                expect(res.action).toBe('place_bid')
+                expect(res.bid).toBeDefined()
+                expect(res.bid?.baseContract).not.toBe('pass')
+                expect(res.droppedCards).toHaveLength(2)
+                expect(res.droppedCards![0]).not.toBe(res.droppedCards![1])
+            }
+
+            // L3 recognizes Piros / 20-100 / 40-100+Ulti on strong piros hand
+            const l3Res = chooseBotBidByLevel('L3', {
+                playerId: 'bot1',
+                hand: strongPirosHand,
+                currentHighestBid: null,
+                isFirstBidder: true,
+            })
+            expect(l3Res.bid?.isPiros).toBe(true)
+        })
+
+        it('analyzePlayedHistory tracks played cards, boss cards, and suit/trump voids', () => {
+            const tricksWon = [
+                {
+                    winner: 'p1',
+                    cards: [
+                        { player_id: 'p1', card: card('piros_asz') },
+                        { player_id: 'p2', card: card('zold_viii') }, // p2 failed to follow piros AND didn't ruff with makk -> void in piros and makk
+                        { player_id: 'p3', card: card('piros_vii') },
+                    ],
+                },
+            ]
+            const myHand = cards(['piros_x', 'tok_asz', 'tok_kiraly'])
+            const history = analyzePlayedHistory(tricksWon, [], myHand, [], 'makk', false)
+
+            expect(history.playedCardIds.has('piros_asz')).toBe(true)
+            // piros_asz was played, so piros_x is now boss
+            expect(history.isBossCard(card('piros_x'), 'makk', false)).toBe(true)
+            // tok_asz is in myHand, tok_x is unplayed -> tok_kiraly is NOT boss
+            expect(history.isBossCard(card('tok_kiraly'), 'makk', false)).toBe(false)
+            // p2 is void in piros and trump (makk)
+            expect(history.voidPlayersBySuit.get('piros')?.has('p2')).toBe(true)
+            expect(history.voidPlayersBySuit.get('makk')?.has('p2')).toBe(true)
+        })
+
+        it('defender smears ("kenés") x or asz in L2 when partner defender is winning trick', () => {
+            const hand = cards(['tok_x', 'tok_ix', 'zold_viii', 'zold_vii', 'makk_ix', 'makk_viii', 'makk_vii'])
+            const partiBid = createBid({ baseContract: 'parti', player_id: 'p1' })
+            const trickCards: TrickCard[] = [
+                { player_id: 'p2', card: card('tok_asz') }, // partner defender leads tok_asz
+                { player_id: 'p1', card: card('tok_vii') }, // declarer plays tok_vii
+            ]
+
+            const chosen = chooseBotCardByLevel('L2', {
+                hand,
+                leadCard: card('tok_asz'),
+                trickCards,
+                trumpSuit: 'piros',
+                currentBid: partiBid,
+                isBidder: false,
+            })
+
+            // Since tok_ix < tok_asz, bot is not forced to overtrick and should smear tok_x (10 pts) to partner
+            expect(chosen.id).toBe('tok_x')
+        })
+
+        it('does not waste Ace when Ten is already boss in L2', () => {
+            const hand = cards(['tok_asz', 'tok_x', 'zold_vii', 'makk_viii', 'makk_vii', 'piros_ix', 'piros_viii'])
+            const partiBid = createBid({ baseContract: 'parti', player_id: 'p1' })
+            const trickCards: TrickCard[] = [
+                { player_id: 'p2', card: card('tok_kiraly') },
+            ]
+
+            const chosen = chooseBotCardByLevel('L2', {
+                hand,
+                leadCard: card('tok_kiraly'),
+                trickCards,
+                trumpSuit: 'piros',
+                currentBid: partiBid,
+                isBidder: true,
+            })
+
+            // Both tok_x and tok_asz beat tok_kiraly; tok_x is boss because bot holds tok_asz
+            expect(chosen.id).toBe('tok_x')
         })
     })
 })

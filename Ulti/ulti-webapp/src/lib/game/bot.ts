@@ -11,8 +11,16 @@ import {
 import { TrickCard } from '@/store/gameStore'
 
 export type BotLevel = 'L1' | 'L2' | 'L3'
+export type BotVersion = 'v01' | 'v02'
 
 const SUITS: Suit[] = ['piros', 'tok', 'zold', 'makk']
+const FULL_DECK: Card[] = generateDeck()
+const SUIT_CARDS: Record<Suit, Card[]> = {
+    piros: FULL_DECK.filter(c => c.suit === 'piros'),
+    tok: FULL_DECK.filter(c => c.suit === 'tok'),
+    zold: FULL_DECK.filter(c => c.suit === 'zold'),
+    makk: FULL_DECK.filter(c => c.suit === 'makk'),
+}
 
 const DROP_RANK_KEEP_SCORE: Record<Rank, number> = {
     vii: 2,
@@ -204,30 +212,329 @@ function findLowestValidOverbid(currentHighestBid: Bid, playerId: string): Bid |
     return candidates.find(b => isValidNextBid(currentHighestBid, b)) ?? null
 }
 
-/**
- * Chooses the bot's bidding action.
- * First bidder (12 cards) never passes and always drops 2 cards + places a valid bid.
- * Subsequent bidders evaluate taking the talon to outbid currentHighestBid.
- */
-export function chooseBotBid(params: {
+export interface ChooseBotBidParams {
     playerId: string
     hand: Card[]
     talon?: Card[]
     currentHighestBid: Bid | null
     isFirstBidder: boolean
-}): {
+}
+
+export interface ChooseBotBidResult {
     action: 'place_bid' | 'take_talon' | 'pass'
     bid?: Bid
     droppedCards?: [string, string]
-} {
+}
+
+function isBetliViableL2(tenCardHand: Card[]): boolean {
+    const aces = tenCardHand.filter(c => c.rank === 'asz').length
+    if (aces > 0) return false
+
+    const highHonors = tenCardHand.filter(c => getCardPower(c, true) >= 6).length
+    if (highHonors > 1) return false
+
+    for (const suit of SUITS) {
+        const suitCards = tenCardHand.filter(c => c.suit === suit)
+        if (suitCards.length === 0) continue
+        const hasDangerousHigh = suitCards.some(c => getCardPower(c, true) >= 5)
+        const lowCovers = suitCards.filter(c => getCardPower(c, true) <= 2).length
+        const hasAnyLowCover = suitCards.some(c => getCardPower(c, true) <= 3)
+        if (hasDangerousHigh && !hasAnyLowCover) return false
+        if (suitCards.some(c => getCardPower(c, true) >= 6) && lowCovers === 0) return false
+    }
+
+    return true
+}
+
+function countSureTricks(tenCardHand: Card[], trumpSuit: Suit): number {
+    let tricks = 0
+    for (const suit of SUITS) {
+        const sc = tenCardHand.filter(c => c.suit === suit)
+        if (sc.length === 0) continue
+        const hasAsz = sc.some(c => c.rank === 'asz')
+        const hasX = sc.some(c => c.rank === 'x')
+        const hasKiraly = sc.some(c => c.rank === 'kiraly')
+        if (suit === trumpSuit) {
+            if (hasAsz) tricks += 1
+            if (hasX && (hasAsz || sc.length >= 3)) tricks += 1
+            if (hasKiraly && ((hasAsz && hasX) || sc.length >= 4)) tricks += 0.8
+            if (sc.length > 3) tricks += (sc.length - 3) * 0.7
+        } else {
+            if (hasAsz) tricks += 1
+            if (hasX && (hasAsz || sc.length >= 2)) tricks += 0.7
+        }
+    }
+    return tricks
+}
+
+function chooseBotDropCardsL2(hand: Card[], plannedTrumpSuit?: Suit): [string, string] {
+    if (hand.length < 2) {
+        throw new Error('Hand must contain at least 2 cards to drop.')
+    }
+
+    // Check if dropping the 2 highest cards yields a clean Betli hand
+    const byPowerDesc = sortCardsByPowerDesc(hand, true)
+    const betliKeep = hand.filter(c => c.id !== byPowerDesc[0].id && c.id !== byPowerDesc[1].id)
+    if (isBetliViableL2(betliKeep)) {
+        return [byPowerDesc[0].id, byPowerDesc[1].id]
+    }
+
+    const suitCounts = getSuitCounts(hand)
+    const pairSuits = new Set<Suit>(SUITS.filter(s => hasKiralyFelsoPair(hand, s)))
+
+    // Void-creation: prefer emptying a clean 2-card non-trump suit (no asz, no x, no pair)
+    const voidableDoubletons = SUITS.filter(suit => {
+        if (plannedTrumpSuit && suit === plannedTrumpSuit) return false
+        if (suitCounts[suit] !== 2 || pairSuits.has(suit)) return false
+        const sc = hand.filter(c => c.suit === suit)
+        return sc.every(c => c.rank !== 'asz' && c.rank !== 'x')
+    })
+
+    if (voidableDoubletons.length > 0) {
+        voidableDoubletons.sort((a, b) => {
+            const sumA = hand.filter(c => c.suit === a).reduce((s, c) => s + DROP_RANK_KEEP_SCORE[c.rank], 0)
+            const sumB = hand.filter(c => c.suit === b).reduce((s, c) => s + DROP_RANK_KEEP_SCORE[c.rank], 0)
+            return sumA - sumB
+        })
+        const chosenCards = hand.filter(c => c.suit === voidableDoubletons[0])
+        return [chosenCards[0].id, chosenCards[1].id]
+    }
+
+    // Otherwise prefer singletons (non-trump, non-asz) to create voids, then standard drop
+    const pickVoidAware = (pool: Card[]): Card => {
+        const counts = getSuitCounts(pool)
+        const pairs = new Set<Suit>(SUITS.filter(s => hasKiralyFelsoPair(pool, s)))
+        const scored = pool.map(card => {
+            let keepScore = DROP_RANK_KEEP_SCORE[card.rank]
+            if (pairs.has(card.suit) && (card.rank === 'kiraly' || card.rank === 'felso')) {
+                keepScore += 90
+            }
+            if (plannedTrumpSuit && card.suit === plannedTrumpSuit) {
+                keepScore += 120
+                if (card.rank === 'vii') keepScore += 150
+            }
+            if ((!plannedTrumpSuit || card.suit !== plannedTrumpSuit) && counts[card.suit] === 1 && card.rank !== 'asz') {
+                keepScore -= 45
+            }
+            keepScore += counts[card.suit] * 8
+            return { card, keepScore }
+        })
+        scored.sort((a, b) => a.keepScore - b.keepScore || a.card.id.localeCompare(b.card.id))
+        return scored[0].card
+    }
+
+    const first = pickVoidAware(hand)
+    const second = pickVoidAware(hand.filter(c => c.id !== first.id))
+    return [first.id, second.id]
+}
+
+function evaluateBestBidL2(tenCardHand: Card[], playerId: string): Bid {
+    if (isBetliViableL2(tenCardHand)) {
+        return createBid({ baseContract: 'betli', player_id: playerId })
+    }
+
+    const placeholderParti = createBid({ baseContract: 'parti', player_id: playerId })
+    const bestSuit = chooseBotTrump(tenCardHand, placeholderParti)
+    const trumpCards = tenCardHand.filter(c => c.suit === bestSuit)
+    const trumpCount = trumpCards.length
+    const hasTrumpAce = trumpCards.some(c => c.rank === 'asz')
+    const hasTrumpTen = trumpCards.some(c => c.rank === 'x')
+    const hasTrump7 = trumpCards.some(c => c.rank === 'vii')
+    const has40 = hasKiralyFelsoPair(tenCardHand, bestSuit)
+
+    const aces = tenCardHand.filter(c => c.rank === 'asz').length
+    const sideAces = aces - (hasTrumpAce ? 1 : 0)
+    const hasStrongTrumpControlFor100 = hasTrumpAce || (sideAces >= 2 && (hasTrumpTen || trumpCount >= 5))
+    const tens = tenCardHand.filter(c => c.rank === 'x').length
+    const otherPairs = SUITS.filter(s => s !== bestSuit && hasKiralyFelsoPair(tenCardHand, s)).length
+    const pointsPotential = aces * 10 + tens * 10 + (has40 ? 40 : 0) + otherPairs * 20
+    const sureTricks = countSureTricks(tenCardHand, bestSuit)
+
+    if (trumpCount >= 6 && aces >= 3 && tens >= 2) {
+        return createBid({ baseContract: 'durchmars', player_id: playerId })
+    }
+
+    if (has40 && hasTrump7 && trumpCount >= 5 && pointsPotential >= 70 && hasStrongTrumpControlFor100 && sureTricks >= 5.5) {
+        return createBid({ baseContract: '40-100', hasUlti: true, player_id: playerId })
+    }
+
+    if (aces === 4 && trumpCount >= 3) {
+        return createBid({ baseContract: 'parti', hasNegyAsz: true, player_id: playerId })
+    }
+
+    if (hasTrump7 && trumpCount >= 4 && (hasTrumpAce || hasTrumpTen) && sureTricks >= 4.5) {
+        return createBid({ baseContract: 'parti', hasUlti: true, player_id: playerId })
+    }
+
+    if (has40 && pointsPotential >= 60 && trumpCount >= 4 && hasStrongTrumpControlFor100 && sureTricks >= 5) {
+        return createBid({ baseContract: '40-100', player_id: playerId })
+    }
+
+    return placeholderParti
+}
+
+function evaluateBestBidL3(tenCardHand: Card[], playerId: string): Bid {
+    if (isBetliViableL2(tenCardHand)) {
+        return createBid({ baseContract: 'betli', player_id: playerId })
+    }
+
+    const placeholderParti = createBid({ baseContract: 'parti', player_id: playerId })
+    const bestSuit = chooseBotTrump(tenCardHand, placeholderParti)
+    const trumpCards = tenCardHand.filter(c => c.suit === bestSuit)
+    const trumpCount = trumpCards.length
+    const hasTrumpAce = trumpCards.some(c => c.rank === 'asz')
+    const hasTrumpTen = trumpCards.some(c => c.rank === 'x')
+    const hasTrump7 = trumpCards.some(c => c.rank === 'vii')
+    const has40 = hasKiralyFelsoPair(tenCardHand, bestSuit)
+
+    const aces = tenCardHand.filter(c => c.rank === 'asz').length
+    const sideAces = aces - (hasTrumpAce ? 1 : 0)
+    const hasStrongTrumpControlFor100 = hasTrumpAce || (sideAces >= 2 && (hasTrumpTen || trumpCount >= 5))
+    const tens = tenCardHand.filter(c => c.rank === 'x').length
+    const otherPairs = SUITS.filter(s => s !== bestSuit && hasKiralyFelsoPair(tenCardHand, s)).length
+    const pointsPotential = aces * 10 + tens * 10 + (has40 ? 40 : 0) + otherPairs * 20
+    const sureTricks = countSureTricks(tenCardHand, bestSuit)
+    const canBePiros = bestSuit === 'piros' && trumpCount >= 5 && hasTrumpAce && (has40 || hasTrump7 || sideAces >= 2)
+
+    if (sureTricks >= 8.5 || (trumpCount >= 5 && aces >= 3 && tens >= 2 && hasTrumpAce)) {
+        return createBid({ baseContract: 'durchmars', isPiros: canBePiros, player_id: playerId })
+    }
+
+    if (otherPairs >= 1 && trumpCount >= 4 && hasStrongTrumpControlFor100 && pointsPotential >= 70 && sureTricks >= 6) {
+        return createBid({ baseContract: '20-100', isPiros: canBePiros, player_id: playerId })
+    }
+
+    if (has40 && hasTrump7 && trumpCount >= 4 && hasStrongTrumpControlFor100 && pointsPotential >= 70 && sureTricks >= 5.5) {
+        return createBid({ baseContract: '40-100', hasUlti: true, isPiros: canBePiros, player_id: playerId })
+    }
+
+    if (aces === 4 && trumpCount >= 3) {
+        return createBid({ baseContract: 'parti', hasNegyAsz: true, isPiros: canBePiros, player_id: playerId })
+    }
+
+    if (hasTrump7 && trumpCount >= 4 && (hasTrumpAce || hasTrumpTen) && sureTricks >= 4.5) {
+        return createBid({ baseContract: 'parti', hasUlti: true, isPiros: canBePiros, player_id: playerId })
+    }
+
+    if (has40 && pointsPotential >= 60 && trumpCount >= 4 && hasStrongTrumpControlFor100 && sureTricks >= 5) {
+        return createBid({ baseContract: '40-100', isPiros: canBePiros, player_id: playerId })
+    }
+
+    if (canBePiros) {
+        return createBid({ baseContract: 'parti', isPiros: true, player_id: playerId })
+    }
+
+    return placeholderParti
+}
+
+function scoreKeptHandL3(keptHand: Card[], dropped: Card[], bid: Bid): number {
+    const norm = normalizeBid(bid)
+    if (norm.baseContract === 'betli' || norm.baseContract === 'rebetli' || norm.baseContract === 'teritett_betli') {
+        const lowCards = keptHand.filter(c => getCardPower(c, true) <= 3).length
+        const counts = getSuitCounts(keptHand)
+        const voids = SUITS.filter(s => counts[s] === 0).length
+        return bid.baseValue * 20 + lowCards * 12 + voids * 10
+    }
+
+    const trumpSuit = chooseBotTrump(keptHand, bid)
+    const counts = getSuitCounts(keptHand)
+    const trumpCount = counts[trumpSuit]
+    const voids = SUITS.filter(s => s !== trumpSuit && counts[s] === 0).length
+    const singletons = SUITS.filter(s => s !== trumpSuit && counts[s] === 1).length
+    const sureTricks = countSureTricks(keptHand, trumpSuit)
+    const talonPenalty = dropped.reduce((sum, c) => sum + (c.rank === 'asz' ? 25 : c.rank === 'x' ? 16 : 0), 0)
+    const ultiBonus = norm.hasUlti ? trumpCount * 5 : 0
+
+    return (
+        bid.baseValue * 12 +
+        sureTricks * 14 +
+        trumpCount * 8 +
+        voids * 18 +
+        singletons * 6 +
+        ultiBonus -
+        talonPenalty
+    )
+}
+
+function chooseBestDropAndBidL3(
+    twelveCardHand: Card[],
+    playerId: string,
+    minBidToBeat: Bid | null
+): { droppedCards: [string, string]; bid: Bid | null } {
+    let bestDrop: [string, string] = [twelveCardHand[0].id, twelveCardHand[1].id]
+    let bestBid: Bid | null = null
+    let bestScore = -Infinity
+
+    for (let i = 0; i < twelveCardHand.length; i++) {
+        for (let j = i + 1; j < twelveCardHand.length; j++) {
+            const d1 = twelveCardHand[i]
+            const d2 = twelveCardHand[j]
+            const kept = twelveCardHand.filter((_, idx) => idx !== i && idx !== j)
+            const candidateBid = evaluateBestBidL3(kept, playerId)
+
+            if (minBidToBeat && (!isValidNextBid(minBidToBeat, candidateBid) || candidateBid.baseValue <= minBidToBeat.baseValue)) {
+                continue
+            }
+
+            const score = scoreKeptHandL3(kept, [d1, d2], candidateBid)
+            if (score > bestScore) {
+                bestScore = score
+                bestDrop = [d1.id, d2.id]
+                bestBid = candidateBid
+            }
+        }
+    }
+
+    return { droppedCards: bestDrop, bid: bestBid }
+}
+
+/**
+ * Chooses the bot's bidding action for a given BotLevel (L1, L2, L3).
+ */
+export function chooseBotBidByLevel(level: BotLevel, params: ChooseBotBidParams): ChooseBotBidResult {
     const { playerId, hand, talon, currentHighestBid, isFirstBidder } = params
 
+    if (level === 'L3') {
+        if (isFirstBidder) {
+            const { droppedCards, bid } = chooseBestDropAndBidL3(hand, playerId, null)
+            let finalBid = bid ?? evaluateBestBidL3(hand.slice(0, 10), playerId)
+            if (currentHighestBid && !isValidNextBid(currentHighestBid, finalBid)) {
+                const fallback = findLowestValidOverbid(currentHighestBid, playerId)
+                if (fallback) finalBid = fallback
+            }
+            return { action: 'place_bid', bid: finalBid, droppedCards }
+        }
+
+        if (!currentHighestBid) {
+            return { action: 'place_bid', bid: evaluateBestBidL3(hand, playerId) }
+        }
+
+        if (talon && talon.length === 2) {
+            const combined = [...hand, ...talon]
+            const { droppedCards, bid } = chooseBestDropAndBidL3(combined, playerId, currentHighestBid)
+            if (bid) {
+                return { action: 'take_talon', bid, droppedCards }
+            }
+            return { action: 'pass' }
+        }
+
+        const candidateBid = evaluateBestBidL3(hand, playerId)
+        if (candidateBid.baseValue > currentHighestBid.baseValue && isValidNextBid(currentHighestBid, candidateBid)) {
+            return { action: 'take_talon', bid: candidateBid }
+        }
+        return { action: 'pass' }
+    }
+
+    const dropFn = level === 'L2' ? chooseBotDropCardsL2 : chooseBotDropCards
+    const evalFn = level === 'L2' ? evaluateBestBidL2 : evaluateBestBidForHand
+
     if (isFirstBidder) {
-        const droppedCards = chooseBotDropCards(hand)
+        const plannedTrump = level === 'L2' ? chooseBotTrump(hand, createBid({ baseContract: 'parti', player_id: playerId })) : undefined
+        const droppedCards = dropFn(hand, plannedTrump)
         const droppedSet = new Set(droppedCards)
         const keptHand = hand.filter(c => !droppedSet.has(c.id))
 
-        let bid = evaluateBestBidForHand(keptHand, playerId)
+        let bid = evalFn(keptHand, playerId)
         if (currentHighestBid && !isValidNextBid(currentHighestBid, bid)) {
             const fallback = findLowestValidOverbid(currentHighestBid, playerId)
             if (fallback) bid = fallback
@@ -241,16 +548,17 @@ export function chooseBotBid(params: {
     }
 
     if (!currentHighestBid) {
-        const bid = evaluateBestBidForHand(hand, playerId)
+        const bid = evalFn(hand, playerId)
         return { action: 'place_bid', bid }
     }
 
     if (talon && talon.length === 2) {
         const combined = [...hand, ...talon]
-        const droppedCards = chooseBotDropCards(combined)
+        const plannedTrump = level === 'L2' ? chooseBotTrump(combined, createBid({ baseContract: 'parti', player_id: playerId })) : undefined
+        const droppedCards = dropFn(combined, plannedTrump)
         const droppedSet = new Set(droppedCards)
         const keptHand = combined.filter(c => !droppedSet.has(c.id))
-        const candidateBid = evaluateBestBidForHand(keptHand, playerId)
+        const candidateBid = evalFn(keptHand, playerId)
 
         if (
             candidateBid.baseValue > currentHighestBid.baseValue &&
@@ -265,7 +573,7 @@ export function chooseBotBid(params: {
         return { action: 'pass' }
     }
 
-    const candidateBid = evaluateBestBidForHand(hand, playerId)
+    const candidateBid = evalFn(hand, playerId)
     if (
         candidateBid.baseValue > currentHighestBid.baseValue &&
         isValidNextBid(currentHighestBid, candidateBid)
@@ -277,6 +585,31 @@ export function chooseBotBid(params: {
     }
 
     return { action: 'pass' }
+}
+
+/**
+ * Chooses the bot's bidding action (defaults to L1 for backward compatibility).
+ * First bidder (12 cards) never passes and always drops 2 cards + places a valid bid.
+ * Subsequent bidders evaluate taking the talon to outbid currentHighestBid.
+ */
+export function chooseBotBid(params: ChooseBotBidParams): ChooseBotBidResult {
+    return chooseBotBidByLevel('L1', params)
+}
+
+/**
+ * Chooses the bot's bidding action for a given BotVersion ('v01' | 'v02') and BotLevel.
+ * - v01: Uses original conservative L1-style bidding for all levels.
+ * - v02: Uses level-specific bidding (L1, L2, L3).
+ */
+export function chooseBotBidByVersion(
+    version: BotVersion,
+    level: BotLevel,
+    params: ChooseBotBidParams
+): ChooseBotBidResult {
+    if (version === 'v01') {
+        return chooseBotBid(params)
+    }
+    return chooseBotBidByLevel(level, params)
 }
 
 function isVeryStrongDefenderHand(hand: Card[], trumpSuit: Suit | null, isNoTrump: boolean): boolean {
@@ -382,6 +715,77 @@ function filterOutSavedTrumpSeven(
     return filtered.length > 0 ? filtered : cards
 }
 
+export interface PlayedHistoryAnalysis {
+    playedCardIds: Set<string>
+    voidPlayersBySuit: Map<Suit, Set<string>>
+    isBossCard: (card: Card, trumpSuit: Suit | null, isNoTrump: boolean) => boolean
+}
+
+/**
+ * Analyzes completed tricks, current trick cards, and the bot's hand to track:
+ * - all played card IDs
+ * - players known to be void in each suit (including trump voids when discarding non-trump)
+ * - whether a card is currently a boss card in its suit
+ */
+export function analyzePlayedHistory(
+    tricksWon: { winner: string; cards: TrickCard[] }[] = [],
+    trickCards: TrickCard[] = [],
+    myHand: Card[] = [],
+    playedCards: Card[] = [],
+    trumpSuit: Suit | null = null,
+    isNoTrump: boolean = trumpSuit === null
+): PlayedHistoryAnalysis {
+    const playedCardIds = new Set<string>()
+    for (const c of playedCards) playedCardIds.add(c.id)
+    for (const trick of tricksWon) {
+        for (const tc of trick.cards) playedCardIds.add(tc.card.id)
+    }
+    for (const tc of trickCards) playedCardIds.add(tc.card.id)
+
+    const myHandIds = new Set<string>(myHand.map(c => c.id))
+    const voidPlayersBySuit = new Map<Suit, Set<string>>()
+    for (const suit of SUITS) {
+        voidPlayersBySuit.set(suit, new Set<string>())
+    }
+
+    const effectiveNoTrump = isNoTrump || trumpSuit === null
+    const recordVoids = (cards: TrickCard[]) => {
+        if (cards.length < 2) return
+        const leadSuit = cards[0].card.suit
+        for (let i = 1; i < cards.length; i++) {
+            const tc = cards[i]
+            if (tc.card.suit !== leadSuit) {
+                voidPlayersBySuit.get(leadSuit)!.add(tc.player_id)
+                if (!effectiveNoTrump && trumpSuit && leadSuit !== trumpSuit && tc.card.suit !== trumpSuit) {
+                    voidPlayersBySuit.get(trumpSuit)!.add(tc.player_id)
+                }
+            }
+        }
+    }
+
+    for (const trick of tricksWon) {
+        recordVoids(trick.cards)
+    }
+    recordVoids(trickCards)
+
+    const isBossCard = (card: Card, tSuit: Suit | null, noTrump: boolean): boolean => {
+        const effNoTrump = noTrump || tSuit === null
+        const power = getCardPower(card, effNoTrump)
+        for (const other of SUIT_CARDS[card.suit]) {
+            if (
+                getCardPower(other, effNoTrump) > power &&
+                !playedCardIds.has(other.id) &&
+                !myHandIds.has(other.id)
+            ) {
+                return false
+            }
+        }
+        return true
+    }
+
+    return { playedCardIds, voidPlayersBySuit, isBossCard }
+}
+
 export interface ChooseBotCardParams {
     hand: Card[]
     leadCard: Card | null
@@ -390,6 +794,7 @@ export interface ChooseBotCardParams {
     currentBid: Bid
     isBidder: boolean
     playedCards?: Card[]
+    tricksWon?: { winner: string; cards: TrickCard[] }[]
 }
 
 /**
@@ -579,18 +984,224 @@ function hashStateSeed(hand: Card[], trickCards: TrickCard[], playedCards: Card[
     return h >>> 0
 }
 
+function chooseBotCardHeuristicV2(
+    params: ChooseBotCardParams,
+    analysis?: PlayedHistoryAnalysis
+): Card {
+    const {
+        hand,
+        leadCard,
+        trickCards,
+        trumpSuit,
+        currentBid,
+        isBidder,
+        playedCards = [],
+        tricksWon = [],
+    } = params
+    if (hand.length === 0) {
+        throw new Error('Bot hand is empty.')
+    }
+
+    const normalized = normalizeBid(currentBid)
+    const isNoTrump = isNoTrumpContract(normalized.baseContract) || trumpSuit === null
+    const rawTrickCards = trickCards.map(tc => tc.card)
+
+    const candidates = getLegalCardsForState(hand, leadCard, rawTrickCards, trumpSuit, isNoTrump)
+    if (candidates.length === 1) {
+        return candidates[0]
+    }
+
+    const isBetli =
+        normalized.baseContract === 'betli' ||
+        normalized.baseContract === 'rebetli' ||
+        normalized.baseContract === 'teritett_betli'
+
+    if (isBetli) {
+        return sortCardsByPowerAsc(candidates, true)[0]
+    }
+
+    const history =
+        analysis ?? analyzePlayedHistory(tricksWon, trickCards, hand, playedCards, trumpSuit, isNoTrump)
+
+    const isDurchmars =
+        normalized.baseContract === 'durchmars' ||
+        normalized.baseContract === 'teritett_durchmars' ||
+        normalized.baseContract === 'szinnelkuli_durchmars' ||
+        normalized.baseContract === 'redurchmars' ||
+        normalized.baseContract === 'szinnelkuli_teritett_durchmars'
+
+    const saveTrumpSeven = Boolean(isBidder && normalized.hasUlti && hand.length > 1)
+    const pool = filterOutSavedTrumpSeven(candidates, trumpSuit, saveTrumpSeven)
+
+    // Ulti defense: preserve a higher trump (> vii) for trick 10 if defender has <= 2 trumps
+    const preserveHighTrumpForUlti = (cards: Card[]): Card[] => {
+        if (isBidder || !normalized.hasUlti || !trumpSuit || hand.length <= 1 || cards.length <= 1) {
+            return cards
+        }
+        const highTrumpsInHand = hand.filter(c => c.suit === trumpSuit && getCardPower(c, isNoTrump) > 1)
+        if (highTrumpsInHand.length === 0) return cards
+        const highestTrump = sortCardsByPowerDesc(highTrumpsInHand, isNoTrump)[0]
+        const withoutHighest = cards.filter(c => c.id !== highestTrump.id)
+        return withoutHighest.length > 0 ? withoutHighest : cards
+    }
+
+    if (isDurchmars && isBidder) {
+        if (!leadCard) {
+            const trumpHigh = trumpSuit
+                ? sortCardsByPowerDesc(pool.filter(c => c.suit === trumpSuit), isNoTrump)
+                : []
+            if (trumpHigh.length > 0) return trumpHigh[0]
+        }
+        return sortCardsByPowerDesc(pool, isNoTrump)[0]
+    }
+
+    // Leading
+    if (!leadCard) {
+        const trumpVoids = trumpSuit ? history.voidPlayersBySuit.get(trumpSuit) : undefined
+        const opponentTrumpVoidCount = trumpVoids
+            ? Array.from(trumpVoids).filter(pid => !isBidder || pid !== currentBid.player_id).length
+            : 0
+        const allOpponentsTrumpVoid = !isNoTrump && trumpSuit !== null && opponentTrumpVoidCount >= 2
+
+        const leadPool = preserveHighTrumpForUlti(pool)
+
+        // Check if leading a non-trump boss card is safe (no opponent known void in that suit, or all void in trump)
+        const nonTrumpBosses = leadPool.filter(c => {
+            if (c.suit === trumpSuit) return false
+            if (!history.isBossCard(c, trumpSuit, isNoTrump)) return false
+            const suitVoids = history.voidPlayersBySuit.get(c.suit)
+            const hasSuitVoid = suitVoids ? suitVoids.size > 0 : false
+            return !hasSuitVoid || allOpponentsTrumpVoid
+        })
+
+        if (nonTrumpBosses.length > 0) {
+            // Prefer Ten if Ten is already boss (so we don't waste an Ace unnecessarily)
+            const bossTens = nonTrumpBosses.filter(c => c.rank === 'x')
+            if (bossTens.length > 0) return bossTens[0]
+            return sortCardsByPowerDesc(nonTrumpBosses, isNoTrump)[0]
+        }
+
+        // Defend against Parti + Ulti: attack short suits or draw trumps if holding multiple high trumps
+        if (!isBidder && normalized.hasUlti && trumpSuit) {
+            const highTrumps = leadPool.filter(
+                c => c.suit === trumpSuit && history.isBossCard(c, trumpSuit, isNoTrump)
+            )
+            if (highTrumps.length > 0) {
+                return highTrumps[0]
+            }
+            const suitCounts = getSuitCounts(leadPool)
+            const shortNonTrump = leadPool.filter(c => c.suit !== trumpSuit && suitCounts[c.suit] <= 2 && c.value === 0)
+            if (shortNonTrump.length > 0) {
+                return sortCardsByPowerAsc(shortNonTrump, isNoTrump)[0]
+            }
+        }
+
+        // Bidder draws trumps with boss trumps
+        if (isBidder && trumpSuit) {
+            const bossTrumps = leadPool.filter(
+                c => c.suit === trumpSuit && history.isBossCard(c, trumpSuit, isNoTrump)
+            )
+            if (bossTrumps.length > 0) {
+                return sortCardsByPowerAsc(bossTrumps, isNoTrump)[0]
+            }
+        }
+
+        // Avoid leading high non-trump (asz/x/kiraly) into a suit where someone is void (unless trump-void)
+        const safeNonTrumpLow = sortCardsByPowerAsc(
+            leadPool.filter(c => {
+                if (c.suit === trumpSuit) return false
+                const suitVoids = history.voidPlayersBySuit.get(c.suit)
+                if (suitVoids && suitVoids.size > 0 && !allOpponentsTrumpVoid && c.value >= 10) {
+                    return false
+                }
+                return true
+            }),
+            isNoTrump
+        )
+        if (safeNonTrumpLow.length > 0) {
+            return safeNonTrumpLow[0]
+        }
+
+        return sortCardsByPowerAsc(leadPool, isNoTrump)[0]
+    }
+
+    // Following
+    const currentWinner = resolveTrickWinner(trickCards, trumpSuit, isNoTrump)
+    const trickPoints = trickCards.reduce((sum, tc) => sum + tc.card.value, 0)
+
+    // Defender Cooperation ("Kenés"): smear asz or x when partner defender is winning and declarer cannot beat it
+    if (!isBidder && !isDurchmars && currentWinner && currentBid.player_id) {
+        const partnerWinning = currentWinner.player_id !== currentBid.player_id
+        const declarerCannotBeat =
+            trickCards.length === 2 ||
+            history.isBossCard(currentWinner.card, trumpSuit, isNoTrump)
+
+        if (partnerWinning && declarerCannotBeat) {
+            const smearCandidates = candidates.filter(
+                c => (c.rank === 'x' || c.rank === 'asz') && !(c.suit === trumpSuit && normalized.hasUlti && hand.length > 1)
+            )
+            if (smearCandidates.length > 0) {
+                // Prefer non-trump X, then non-trump Asz, then trump X/Asz
+                smearCandidates.sort((a, b) => {
+                    const aTrump = a.suit === trumpSuit ? 1 : 0
+                    const bTrump = b.suit === trumpSuit ? 1 : 0
+                    if (aTrump !== bTrump) return aTrump - bTrump
+                    const aRank = a.rank === 'x' ? 0 : 1
+                    const bRank = b.rank === 'x' ? 0 : 1
+                    return aRank - bRank || a.id.localeCompare(b.id)
+                })
+                return smearCandidates[0]
+            }
+        }
+    }
+
+    const winningCards = candidates.filter(card => {
+        const simulated: TrickCard[] = [...trickCards, { player_id: 'bot_eval', card }]
+        const winner = resolveTrickWinner(simulated, trumpSuit, isNoTrump)
+        return winner?.player_id === 'bot_eval'
+    })
+    const losingCards = candidates.filter(c => !winningCards.some(w => w.id === c.id))
+
+    if (winningCards.length > 0) {
+        const winPool = filterOutSavedTrumpSeven(winningCards, trumpSuit, saveTrumpSeven)
+        if (trickPoints >= 10 || trickCards.length === 2 || losingCards.length === 0) {
+            if (trickCards.length === 1 && trickPoints >= 10) {
+                // Don't waste an Ace if a lower card is already boss!
+                const bossWinners = winPool.filter(c => history.isBossCard(c, trumpSuit, isNoTrump))
+                if (bossWinners.length > 0) {
+                    return sortCardsByPowerAsc(bossWinners, isNoTrump)[0]
+                }
+                return sortCardsByPowerDesc(winPool, isNoTrump)[0]
+            }
+            return sortCardsByPowerAsc(winPool, isNoTrump)[0]
+        }
+    }
+
+    const dumpPool = preserveHighTrumpForUlti(
+        filterOutSavedTrumpSeven(
+            losingCards.length > 0 ? losingCards : candidates,
+            trumpSuit,
+            saveTrumpSeven
+        )
+    )
+    return sortCardsByPowerAsc(dumpPool, isNoTrump)[0]
+}
+
 function determinizeOtherHands(
     hand: Card[],
     trickCards: TrickCard[],
     playedCards: Card[],
-    rng: () => number
+    rng: () => number,
+    voidPlayersBySuit?: Map<Suit, Set<string>>,
+    seat1Id?: string,
+    seat2Id?: string
 ): [Card[], Card[]] {
     const knownIds = new Set<string>()
     for (const c of hand) knownIds.add(c.id)
     for (const c of playedCards) knownIds.add(c.id)
     for (const tc of trickCards) knownIds.add(tc.card.id)
 
-    const unknown = generateDeck().filter(c => !knownIds.has(c.id))
+    const unknown = FULL_DECK.filter(c => !knownIds.has(c.id))
     for (let i = unknown.length - 1; i > 0; i--) {
         const j = Math.floor(rng() * (i + 1))
         ;[unknown[i], unknown[j]] = [unknown[j], unknown[i]]
@@ -601,8 +1212,40 @@ function determinizeOtherHands(
     const seat1Count = t === 2 ? Math.max(0, h - 1) : h
     const seat2Count = t >= 1 ? Math.max(0, h - 1) : h
 
-    const seat1Hand = unknown.slice(0, seat1Count)
-    const seat2Hand = unknown.slice(seat1Count, seat1Count + seat2Count)
+    if (!voidPlayersBySuit || (!seat1Id && !seat2Id)) {
+        return [
+            unknown.slice(0, seat1Count),
+            unknown.slice(seat1Count, seat1Count + seat2Count),
+        ]
+    }
+
+    const seat1Hand: Card[] = []
+    const seat2Hand: Card[] = []
+    const leftover: Card[] = []
+
+    for (const card of unknown) {
+        const s1Void = seat1Id ? Boolean(voidPlayersBySuit.get(card.suit)?.has(seat1Id)) : false
+        const s2Void = seat2Id ? Boolean(voidPlayersBySuit.get(card.suit)?.has(seat2Id)) : false
+        const s1Needs = seat1Hand.length < seat1Count
+        const s2Needs = seat2Hand.length < seat2Count
+
+        if (s1Needs && !s1Void && (s2Void || !s2Needs || rng() < 0.5)) {
+            seat1Hand.push(card)
+        } else if (s2Needs && !s2Void) {
+            seat2Hand.push(card)
+        } else {
+            leftover.push(card)
+        }
+    }
+
+    for (const card of leftover) {
+        if (seat1Hand.length < seat1Count) {
+            seat1Hand.push(card)
+        } else if (seat2Hand.length < seat2Count) {
+            seat2Hand.push(card)
+        }
+    }
+
     return [seat1Hand, seat2Hand]
 }
 
@@ -610,7 +1253,7 @@ function getCardPoints(card: Card): number {
     return card.rank === 'asz' || card.rank === 'x' ? 10 : 0
 }
 
-function simulateRestOfHandL1(
+function simulateRestOfHand(
     candidate: Card,
     hands: [Card[], Card[], Card[]],
     trickCards: TrickCard[],
@@ -620,15 +1263,31 @@ function simulateRestOfHandL1(
     isBidder: boolean,
     isNoTrump: boolean
 ): number {
+    const normalized = normalizeBid(currentBid)
+    const isBetli =
+        normalized.baseContract === 'betli' ||
+        normalized.baseContract === 'rebetli' ||
+        normalized.baseContract === 'teritett_betli'
+    const isDurchmars =
+        normalized.baseContract === 'durchmars' ||
+        normalized.baseContract === 'teritett_durchmars' ||
+        normalized.baseContract === 'szinnelkuli_durchmars' ||
+        normalized.baseContract === 'redurchmars' ||
+        normalized.baseContract === 'szinnelkuli_teritett_durchmars'
+
     const simHands: [Card[], Card[], Card[]] = [
         hands[0].filter(c => c.id !== candidate.id),
         [...hands[1]],
         [...hands[2]],
     ]
     const simPlayed = [...playedCards, candidate]
-    let currentTrick: TrickCard[] = [...trickCards, { player_id: 's0', card: candidate }]
+    const currentTrick: TrickCard[] = [...trickCards, { player_id: 's0', card: candidate }]
     const bidderSeat = isBidder ? 0 : 1
     let botSidePoints = 0
+    let bidderTricksWon = 0
+    let defendersTricksWon = 0
+    let lastTrickWinnerSeat = 0
+    let lastTrickBidderPlayedTrump7 = false
 
     const isBotSide = (seat: number) => (isBidder ? seat === 0 : seat !== 1)
 
@@ -655,7 +1314,16 @@ function simulateRestOfHandL1(
 
     const firstWinner = resolveTrickWinner(currentTrick, trumpSuit, isNoTrump)
     let leadSeat = firstWinner ? Number(firstWinner.player_id.slice(1)) : 0
+    if (leadSeat === bidderSeat) bidderTricksWon++
+    else defendersTricksWon++
+
     const isLastTrickNow = simHands[0].length === 0
+    if (isLastTrickNow) {
+        lastTrickWinnerSeat = leadSeat
+        lastTrickBidderPlayedTrump7 = Boolean(
+            trumpSuit && currentTrick.some(tc => Number(tc.player_id.slice(1)) === bidderSeat && tc.card.suit === trumpSuit && tc.card.rank === 'vii')
+        )
+    }
     const firstTrickPts =
         currentTrick.reduce((sum, tc) => sum + getCardPoints(tc.card), 0) + (isLastTrickNow ? 10 : 0)
     if (isBotSide(leadSeat)) botSidePoints += firstTrickPts
@@ -684,12 +1352,36 @@ function simulateRestOfHandL1(
         }
         const winner = resolveTrickWinner(trick, trumpSuit, isNoTrump)
         leadSeat = winner ? Number(winner.player_id.slice(1)) : leadSeat
+        if (leadSeat === bidderSeat) bidderTricksWon++
+        else defendersTricksWon++
+
         const isLast = simHands[0].length === 0
+        if (isLast) {
+            lastTrickWinnerSeat = leadSeat
+            lastTrickBidderPlayedTrump7 = Boolean(
+                trumpSuit && trick.some(tc => Number(tc.player_id.slice(1)) === bidderSeat && tc.card.suit === trumpSuit && tc.card.rank === 'vii')
+            )
+        }
         const pts = trick.reduce((sum, tc) => sum + getCardPoints(tc.card), 0) + (isLast ? 10 : 0)
         if (isBotSide(leadSeat)) botSidePoints += pts
     }
 
-    return botSidePoints
+    if (isBetli) {
+        if (isBidder) return bidderTricksWon === 0 ? 100 : -100 * bidderTricksWon
+        return bidderTricksWon > 0 ? 100 : -100
+    }
+
+    if (isDurchmars) {
+        if (isBidder) return bidderTricksWon * 15 + (defendersTricksWon === 0 ? 80 : -80)
+        return defendersTricksWon > 0 ? 100 : -100
+    }
+
+    let score = botSidePoints
+    if (normalized.hasUlti && trumpSuit) {
+        const bidderWonUlti = lastTrickWinnerSeat === bidderSeat && lastTrickBidderPlayedTrump7
+        score += isBidder ? (bidderWonUlti ? 60 : -60) : (bidderWonUlti ? -60 : 60)
+    }
+    return score
 }
 
 function alphaBetaEndgame(
@@ -772,7 +1464,16 @@ function alphaBetaEndgame(
 }
 
 function chooseBotCardMonteCarlo(params: ChooseBotCardParams, useEndgameSolver: boolean): Card {
-    const { hand, leadCard, trickCards, trumpSuit, currentBid, isBidder, playedCards = [] } = params
+    const {
+        hand,
+        leadCard,
+        trickCards,
+        trumpSuit,
+        currentBid,
+        isBidder,
+        playedCards = [],
+        tricksWon = [],
+    } = params
     if (hand.length === 0) {
         throw new Error('Bot hand is empty.')
     }
@@ -791,19 +1492,48 @@ function chooseBotCardMonteCarlo(params: ChooseBotCardParams, useEndgameSolver: 
         return candidates[0]
     }
 
+    const history = analyzePlayedHistory(tricksWon, trickCards, hand, playedCards, trumpSuit, isNoTrump)
+
+    // For L2, use v02 heuristic when hand is large (>= 8) or combine with light MC
+    if (!useEndgameSolver && hand.length >= 7) {
+        return chooseBotCardHeuristicV2(params, history)
+    }
+
+    const seat1Id = trickCards.length === 2 ? trickCards[0].player_id : undefined
+    const seat2Id = trickCards.length >= 1 ? trickCards[trickCards.length - 1].player_id : undefined
+
     const rng = createBotRng(hashStateSeed(hand, trickCards, playedCards))
     const normalizedTrickCards: TrickCard[] = trickCards.map((tc, idx) => ({
         player_id: `s${(3 - trickCards.length + idx) % 3}`,
         card: tc.card,
     }))
-    const numDeterminizations = 14
+    const numDeterminizations = useEndgameSolver ? 16 : 12
     const totals = new Map<string, number>()
     for (const c of candidates) totals.set(c.id, 0)
 
-    const useAlphaBeta = useEndgameSolver && hand.length <= 4
+    const isStandardPointsContract =
+        !normalized.hasUlti &&
+        normalized.baseContract !== 'betli' &&
+        normalized.baseContract !== 'rebetli' &&
+        normalized.baseContract !== 'teritett_betli' &&
+        normalized.baseContract !== 'durchmars' &&
+        normalized.baseContract !== 'teritett_durchmars' &&
+        normalized.baseContract !== 'szinnelkuli_durchmars' &&
+        normalized.baseContract !== 'redurchmars' &&
+        normalized.baseContract !== 'szinnelkuli_teritett_durchmars'
+
+    const useAlphaBeta = useEndgameSolver && hand.length <= 4 && isStandardPointsContract
 
     for (let d = 0; d < numDeterminizations; d++) {
-        const [seat1Hand, seat2Hand] = determinizeOtherHands(hand, normalizedTrickCards, playedCards, rng)
+        const [seat1Hand, seat2Hand] = determinizeOtherHands(
+            hand,
+            normalizedTrickCards,
+            Array.from(history.playedCardIds).map(id => FULL_DECK.find(c => c.id === id)!).filter(Boolean),
+            rng,
+            history.voidPlayersBySuit,
+            seat1Id,
+            seat2Id
+        )
         const hands: [Card[], Card[], Card[]] = [hand, seat1Hand, seat2Hand]
 
         for (const candidate of candidates) {
@@ -826,7 +1556,7 @@ function chooseBotCardMonteCarlo(params: ChooseBotCardParams, useEndgameSolver: 
                     Infinity
                 )
             } else {
-                score = simulateRestOfHandL1(
+                score = simulateRestOfHand(
                     candidate,
                     hands,
                     normalizedTrickCards,
@@ -856,8 +1586,8 @@ function chooseBotCardMonteCarlo(params: ChooseBotCardParams, useEndgameSolver: 
 /**
  * Chooses a guaranteed-legal Card from hand using the specified bot level:
  * - L1: Rule-based heuristics
- * - L2: Monte Carlo determinized rollout
- * - L3: Endgame alpha-beta solver (hand.length <= 4) + L2
+ * - L2: v02 heuristics (boss/void/kenés/Ulti defense) + Monte Carlo rollout
+ * - L3: PIMC determinized rollout (16 rollouts, void-aware, objective-aware) + endgame alpha-beta solver
  */
 export function chooseBotCardByLevel(level: BotLevel, params: ChooseBotCardParams): Card {
     if (level === 'L1') {
@@ -867,4 +1597,20 @@ export function chooseBotCardByLevel(level: BotLevel, params: ChooseBotCardParam
         return chooseBotCardMonteCarlo(params, false)
     }
     return chooseBotCardMonteCarlo(params, true)
+}
+
+/**
+ * Chooses a guaranteed-legal Card from hand for a given BotVersion ('v01' | 'v02') and BotLevel.
+ * - v01: Omits tricksWon (no v02 card-counting/kenés) when calling chooseBotCardByLevel.
+ * - v02: Uses full v02 features via chooseBotCardByLevel.
+ */
+export function chooseBotCardByVersion(
+    version: BotVersion,
+    level: BotLevel,
+    params: ChooseBotCardParams
+): Card {
+    if (version === 'v01') {
+        return chooseBotCardByLevel(level, { ...params, tricksWon: undefined })
+    }
+    return chooseBotCardByLevel(level, params)
 }

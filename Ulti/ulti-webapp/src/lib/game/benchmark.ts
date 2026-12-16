@@ -7,9 +7,10 @@ import {
 } from './rules'
 import {
     BotLevel,
+    BotVersion,
     chooseBotAnnounce,
-    chooseBotBid,
-    chooseBotCardByLevel,
+    chooseBotBidByVersion,
+    chooseBotCardByVersion,
     chooseBotTrump,
 } from './bot'
 import { calculateGameScore } from './scoring'
@@ -36,6 +37,12 @@ export interface AnnouncementEntry {
     playerId: string
     suit: Suit
     type: '20' | '40'
+}
+
+export type DoubleEntryReplay = {
+    seat: SeatIndex
+    playerId: string
+    type: 'kontra' | 'rekontra'
 }
 
 export interface TrickCardReplay {
@@ -65,6 +72,7 @@ export interface HandReplay {
         trumpSuit: Suit | null
     }
     announcements: AnnouncementEntry[]
+    doubles: DoubleEntryReplay[]
     tricks: TrickReplay[]
     finalScores: Record<SeatIndex, number>
     bidderWon: boolean
@@ -134,7 +142,11 @@ export const BENCHMARK_DEALS: BenchmarkDeal[] = BENCHMARK_SEEDS.map(({ dealId, s
 /**
  * Simulates a complete Ulti hand with bots in all 3 seats from bidding through scoring.
  */
-export function simulateBotHand(deal: BenchmarkDeal, level: BotLevel = 'L1'): HandReplay {
+export function simulateBotHand(
+    deal: BenchmarkDeal,
+    level: BotLevel = 'L1',
+    version: BotVersion = 'v02'
+): HandReplay {
     const initialHands: Record<SeatIndex, Card[]> = {
         0: [...deal.hands[0]],
         1: [...deal.hands[1]],
@@ -151,7 +163,7 @@ export function simulateBotHand(deal: BenchmarkDeal, level: BotLevel = 'L1'): Ha
     let talon: Card[] = []
     let currentHighestBid: Bid | null = null
 
-    const firstDecision = chooseBotBid({
+    const firstDecision = chooseBotBidByVersion(version, level, {
         playerId: SEAT_IDS[0],
         hand: hands[0],
         currentHighestBid: null,
@@ -188,7 +200,7 @@ export function simulateBotHand(deal: BenchmarkDeal, level: BotLevel = 'L1'): Ha
             continue
         }
 
-        const decision = chooseBotBid({
+        const decision = chooseBotBidByVersion(version, level, {
             playerId,
             hand: hands[turnSeat],
             talon,
@@ -235,7 +247,7 @@ export function simulateBotHand(deal: BenchmarkDeal, level: BotLevel = 'L1'): Ha
 
     // 3. Announcements & doubles phase
     const announcements: AnnouncementEntry[] = []
-    const doubles: { player_id: string; type: string }[] = []
+    const doubles: DoubleEntryReplay[] = []
     let announcePasses = 0
     let announceSeat: SeatIndex = bidderSeat
     let announceSteps = 0
@@ -253,7 +265,10 @@ export function simulateBotHand(deal: BenchmarkDeal, level: BotLevel = 'L1'): Ha
                 suit: a.suit,
                 type: a.type,
             })),
-            doubles,
+            doubles: doubles.map(d => ({
+                player_id: d.playerId,
+                type: d.type,
+            })),
             isBidder: announceSeat === bidderSeat,
         })
 
@@ -267,9 +282,15 @@ export function simulateBotHand(deal: BenchmarkDeal, level: BotLevel = 'L1'): Ha
             announcePasses = 0
         } else if (
             decision.action === 'double' &&
-            !doubles.some(d => d.player_id === playerId)
+            !doubles.some(d => d.playerId === playerId)
         ) {
-            doubles.push({ player_id: playerId, type: 'kontra' })
+            const doubleType: 'kontra' | 'rekontra' =
+                doubles.length === 0 ? 'kontra' : 'rekontra'
+            doubles.push({
+                seat: announceSeat,
+                playerId,
+                type: doubleType,
+            })
             announcePasses = 0
         } else {
             announcePasses++
@@ -280,6 +301,7 @@ export function simulateBotHand(deal: BenchmarkDeal, level: BotLevel = 'L1'): Ha
 
     // 4. Trick-taking phase (10 tricks)
     const tricks: TrickReplay[] = []
+    const tricksWonSoFar: { winner: string; cards: TrickCard[] }[] = []
     const playedCards: Card[] = []
     let leadSeat: SeatIndex = bidderSeat
 
@@ -295,7 +317,7 @@ export function simulateBotHand(deal: BenchmarkDeal, level: BotLevel = 'L1'): Ha
                 card: tc.card,
             }))
 
-            const chosenCard = chooseBotCardByLevel(level, {
+            const chosenCard = chooseBotCardByVersion(version, level, {
                 hand: hands[seat],
                 leadCard,
                 trickCards: botTrickCards,
@@ -303,6 +325,7 @@ export function simulateBotHand(deal: BenchmarkDeal, level: BotLevel = 'L1'): Ha
                 currentBid: currentHighestBid,
                 isBidder: seat === bidderSeat,
                 playedCards,
+                tricksWon: tricksWonSoFar,
             })
 
             if (!leadCard) leadCard = chosenCard
@@ -329,6 +352,10 @@ export function simulateBotHand(deal: BenchmarkDeal, level: BotLevel = 'L1'): Ha
             winnerSeat: winnerEntry.seat,
             points,
         })
+        tricksWonSoFar.push({
+            winner: SEAT_IDS[winnerEntry.seat],
+            cards: trickCards.map(c => ({ player_id: c.playerId, card: c.card })),
+        })
 
         leadSeat = winnerEntry.seat
     }
@@ -351,7 +378,10 @@ export function simulateBotHand(deal: BenchmarkDeal, level: BotLevel = 'L1'): Ha
             suit: a.suit,
             type: a.type,
         })),
-        doubles: doubles as GameStateData['doubles'],
+        doubles: doubles.map(d => ({
+            player_id: d.playerId,
+            type: d.type,
+        })) as GameStateData['doubles'],
     }
 
     const result = calculateGameScore(
@@ -376,6 +406,7 @@ export function simulateBotHand(deal: BenchmarkDeal, level: BotLevel = 'L1'): Ha
             trumpSuit,
         },
         announcements,
+        doubles,
         tricks,
         finalScores: {
             0: result.scores[SEAT_IDS[0]].moneyDelta,
@@ -386,6 +417,9 @@ export function simulateBotHand(deal: BenchmarkDeal, level: BotLevel = 'L1'): Ha
     }
 }
 
-export function runBenchmarkSuite(level: BotLevel = 'L1'): HandReplay[] {
-    return BENCHMARK_DEALS.map(deal => simulateBotHand(deal, level))
+export function runBenchmarkSuite(
+    level: BotLevel = 'L1',
+    version: BotVersion = 'v02'
+): HandReplay[] {
+    return BENCHMARK_DEALS.map(deal => simulateBotHand(deal, level, version))
 }

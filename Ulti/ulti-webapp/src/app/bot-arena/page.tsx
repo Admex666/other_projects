@@ -4,7 +4,7 @@ import React, { useEffect, useMemo, useState } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { Suit } from '@/lib/game/deck'
-import { BotLevel } from '@/lib/game/bot'
+import { BotLevel, BotVersion } from '@/lib/game/bot'
 import { HandReplay, SeatIndex, runBenchmarkSuite } from '@/lib/game/benchmark'
 import { PlayingCard } from '@/components/game/Card'
 import { ReplayViewer } from '@/components/game/ReplayViewer'
@@ -50,10 +50,27 @@ function formatScore(score: number): string {
     return score > 0 ? `+${score}` : `${score}`
 }
 
+const BOT_LEVEL_OPTIONS: Record<BotVersion, { level: BotLevel; label: string }[]> = {
+    v02: [
+        { level: 'L1', label: 'L1 (v02): Konzervatív' },
+        { level: 'L2', label: 'L2 (v02): Taktikus' },
+        { level: 'L3', label: 'L3 (v02): Mester (PIMC)' },
+    ],
+    v01: [
+        { level: 'L1', label: 'L1 (v01): Alap' },
+        { level: 'L2', label: 'L2 (v01): Monte Carlo' },
+        { level: 'L3', label: 'L3 (v01): Végjáték' },
+    ],
+}
+
 export default function BotArenaPage() {
     const router = useRouter()
     const [botLevel, setBotLevel] = useState<BotLevel>('L1')
-    const replays = useMemo<HandReplay[]>(() => runBenchmarkSuite(botLevel), [botLevel])
+    const [botVersion, setBotVersion] = useState<BotVersion>('v02')
+    const replays = useMemo<HandReplay[]>(
+        () => runBenchmarkSuite(botLevel, botVersion),
+        [botLevel, botVersion]
+    )
     const [selectedDealId, setSelectedDealId] = useState<string>(replays[0]?.dealId || 'hand-1')
     const [replayViewerDealId, setReplayViewerDealId] = useState<string | null>(null)
     const [humanResults, setHumanResults] = useState<Record<string, HumanArenaResult>>({})
@@ -96,6 +113,7 @@ export default function BotArenaPage() {
     const handleExportJson = () => {
         const payload = {
             exportedAt: new Date().toISOString(),
+            botVersion,
             botLevel,
             botReplays: replays,
             humanResults,
@@ -152,35 +170,61 @@ export default function BotArenaPage() {
                     </div>
                 </header>
 
-                {/* Bot Level Selector Bar */}
-                <section className="flex flex-wrap items-center justify-between gap-3 bg-slate-900/80 border border-slate-800 rounded-2xl px-5 py-3.5 shadow-xl">
-                    <span className="text-sm font-semibold text-slate-300">
-                        Bot szint kiválasztása:
-                    </span>
-                    <div className="flex flex-wrap items-center gap-2">
-                        {(
-                            [
-                                { level: 'L1', label: 'L1: Heurisztikus (Lapszámlálás)' },
-                                { level: 'L2', label: 'L2: Monte Carlo' },
-                                { level: 'L3', label: 'L3: Végjáték-megoldó' },
-                            ] as { level: BotLevel; label: string }[]
-                        ).map(({ level, label }) => {
-                            const active = botLevel === level
-                            return (
-                                <button
-                                    key={level}
-                                    type="button"
-                                    onClick={() => setBotLevel(level)}
-                                    className={`px-3.5 py-2 rounded-lg text-sm font-semibold transition cursor-pointer border ${
-                                        active
-                                            ? 'bg-amber-500/20 text-amber-300 border-amber-500/50 shadow-sm'
-                                            : 'bg-slate-800/80 text-slate-300 border-slate-700 hover:bg-slate-800 hover:text-white'
-                                    }`}
-                                >
-                                    {label}
-                                </button>
-                            )
-                        })}
+                {/* Bot Level & Version Selector Bar */}
+                <section className="flex flex-wrap items-center justify-between gap-4 bg-slate-900/80 border border-slate-800 rounded-2xl px-5 py-3.5 shadow-xl">
+                    <div className="flex flex-wrap items-center gap-3">
+                        <span className="text-sm font-semibold text-slate-300">
+                            Verzió:
+                        </span>
+                        <div className="flex items-center gap-1.5">
+                            {(
+                                [
+                                    { version: 'v01', label: 'v01 (Alap)' },
+                                    { version: 'v02', label: 'v02 (Fejlesztett)' },
+                                ] as { version: BotVersion; label: string }[]
+                            ).map(({ version, label }) => {
+                                const active = botVersion === version
+                                return (
+                                    <button
+                                        key={version}
+                                        type="button"
+                                        onClick={() => setBotVersion(version)}
+                                        className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition cursor-pointer border ${
+                                            active
+                                                ? 'bg-sky-500/20 text-sky-300 border-sky-500/50 shadow-sm'
+                                                : 'bg-slate-800/80 text-slate-300 border-slate-700 hover:bg-slate-800 hover:text-white'
+                                        }`}
+                                    >
+                                        {label}
+                                    </button>
+                                )
+                            })}
+                        </div>
+                    </div>
+
+                    <div className="flex flex-wrap items-center gap-3">
+                        <span className="text-sm font-semibold text-slate-300">
+                            Bot szint kiválasztása:
+                        </span>
+                        <div className="flex flex-wrap items-center gap-2">
+                            {BOT_LEVEL_OPTIONS[botVersion].map(({ level, label }) => {
+                                const active = botLevel === level
+                                return (
+                                    <button
+                                        key={level}
+                                        type="button"
+                                        onClick={() => setBotLevel(level)}
+                                        className={`px-3.5 py-2 rounded-lg text-sm font-semibold transition cursor-pointer border ${
+                                            active
+                                                ? 'bg-amber-500/20 text-amber-300 border-amber-500/50 shadow-sm'
+                                                : 'bg-slate-800/80 text-slate-300 border-slate-700 hover:bg-slate-800 hover:text-white'
+                                        }`}
+                                    >
+                                        {label}
+                                    </button>
+                                )
+                            })}
+                        </div>
                     </div>
                 </section>
 
@@ -329,7 +373,7 @@ export default function BotArenaPage() {
                             <tfoot>
                                 <tr className="border-t-2 border-slate-700 bg-slate-950/50 font-bold">
                                     <td className="py-3 px-3 text-slate-300" colSpan={3}>
-                                        Összesítés ({playedCount > 0 ? `${playedCount} lejátszott kéz alapján` : 'összesen 5 kéz'})
+                                        Összesen (5/5 leosztás)
                                     </td>
                                     <td className={`py-3 px-3 text-right font-mono ${
                                         totalBotSeat0 >= 0 ? 'text-emerald-400' : 'text-rose-400'
@@ -337,7 +381,22 @@ export default function BotArenaPage() {
                                         {formatScore(totalBotSeat0)}
                                     </td>
                                     <td className="py-3 px-3 text-slate-400 text-xs">
-                                        {playedCount > 0 ? `Bot ugyanazon ${playedCount} kézen: ${formatScore(botPlayedSubsetSum)}` : ''}
+                                        {playedCount > 0 && playedCount < replays.length ? (
+                                            <span>
+                                                Lejátszott ({playedCount}/5): Bot{' '}
+                                                <span className={botPlayedSubsetSum >= 0 ? 'text-emerald-400 font-mono' : 'text-rose-400 font-mono'}>
+                                                    {formatScore(botPlayedSubsetSum)}
+                                                </span>{' '}
+                                                vs Te{' '}
+                                                <span className={totalHumanSeat0 >= 0 ? 'text-emerald-400 font-mono' : 'text-rose-400 font-mono'}>
+                                                    {formatScore(totalHumanSeat0)}
+                                                </span>
+                                            </span>
+                                        ) : playedCount === replays.length ? (
+                                            <span className="text-slate-400">Mind az 5 leosztás lejátszva</span>
+                                        ) : (
+                                            ''
+                                        )}
                                     </td>
                                     <td className={`py-3 px-3 text-right font-mono ${
                                         playedCount === 0
