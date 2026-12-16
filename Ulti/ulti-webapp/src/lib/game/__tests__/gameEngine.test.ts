@@ -420,4 +420,68 @@ describe('scoring.ts — canonical Ulti scoring', () => {
         expect(res.scores.p3.moneyDelta).toBe(4)
         expect(res.scores.p1.moneyDelta).toBe(-8)
     })
+
+    it('doubles Csendes Ulti (4 per defender) in Piros Parti when defender wins piros_vii in trick 10', () => {
+        const bidPirosParti = createBid({ baseContract: 'parti', isPiros: true, player_id: 'p1' })
+        // p1 wins Parti (tricks 0-8, including points so bidderTotal > defendersTotal),
+        // defender p2 wins trick 10 with piros_vii -> Csendes Ulti (+4 per defender)
+        const tricks = makeDummyTricks(10, 'p1', {
+            winner: 'p2',
+            cards: [
+                { player_id: 'p1', card: card('tok', 'vii') },
+                { player_id: 'p2', card: card('piros', 'vii') },
+                { player_id: 'p3', card: card('zold', 'vii') },
+            ],
+        })
+        tricks[0] = makeTrick(
+            'p1',
+            { player_id: 'p1', card: card('tok', 'asz') },
+            { player_id: 'p2', card: card('tok', 'x') },
+            { player_id: 'p3', card: card('zold', 'asz') }
+        ) // 30 pts for p1 vs 10 pts (last trick) for p2
+
+        const res = calculateGameScore({ tricksWon: tricks }, bidPirosParti, 'piros', 'p1', 'p2', 'p3')
+        expect(res.silentUltiWinner).toBe('p2')
+        // Piros Parti won by p1: +2 per defender; Defender Csendes Ulti in Piros: -4 per defender
+        // Net per defender: +2 - 4 = -2 -> p2 = +2, p3 = +2, p1 = -4
+        expect(res.scores.p2.moneyDelta).toBe(2)
+        expect(res.scores.p3.moneyDelta).toBe(2)
+        expect(res.scores.p1.moneyDelta).toBe(-4)
+        expect(res.breakdown).toEqual([
+            {
+                key: 'base_parti',
+                label: 'Nyert Piros Parti',
+                perDefenderDelta: 2,
+                formula: '+1 × 2 (Piros) = +2',
+            },
+            {
+                key: 'silent_ulti',
+                label: 'Csendes Ulti',
+                playerId: 'p2',
+                perDefenderDelta: -4,
+                formula: '-2 × 2 (Piros) = -4',
+            },
+        ])
+    })
+
+    it('populates itemized breakdown whose sum matches per-defender delta across contracts and penalties', () => {
+        // Failed Ulti + Kontra + Ultimóbuktatási különdíj
+        const bidUlti = createBid({ baseContract: 'parti', hasUlti: true, player_id: 'p1' })
+        const tricks = makeDummyTricks(10, 'p2') // p2 wins all tricks -> p1 loses Parti, Ulti, and suffers Csendes Durchmars
+        const res = calculateGameScore(
+            {
+                tricksWon: tricks,
+                doubles: [{ player_id: 'p2', type: 'kontra', component: 'all' }],
+            },
+            bidUlti,
+            'tok',
+            'p1', 'p2', 'p3'
+        )
+        expect(res.breakdown).toBeDefined()
+        const sum = res.breakdown!.reduce((acc, item) => acc + item.perDefenderDelta, 0)
+        expect(sum * 2).toBe(res.scores.p1.moneyDelta)
+        expect(-sum).toBe(res.scores.p2.moneyDelta)
+        expect(res.breakdown!.some(i => i.key === 'ulti_buktatas' && i.perDefenderDelta === -4 && i.formula === '-4 = -4')).toBe(true)
+        expect(res.breakdown!.some(i => i.key === 'silent_durchmars' && i.perDefenderDelta === -3)).toBe(true)
+    })
 })

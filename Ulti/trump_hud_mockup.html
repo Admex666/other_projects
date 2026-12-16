@@ -1,0 +1,585 @@
+<!DOCTYPE html>
+<html lang="hu">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Ulti – Magyar Kártya Ikonok, Adu & Bemondás Animáció Mockup</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: #0f172a;
+      color: #f8fafc;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-between;
+      padding: 12px;
+      overflow-x: hidden;
+    }
+
+    /* Demo Control Bar */
+    .demo-bar {
+      width: 100%;
+      max-width: 1060px;
+      background: rgba(15, 23, 42, 0.92);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      border-radius: 14px;
+      padding: 10px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+    .demo-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .demo-title {
+      font-size: 12px;
+      color: #94a3b8;
+      font-weight: 700;
+    }
+    .demo-title strong { color: #fbbf24; }
+    .demo-buttons {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+    .demo-btn {
+      border: 1px solid rgba(255,255,255,0.18);
+      background: #1e293b;
+      color: #f8fafc;
+      padding: 6px 11px;
+      border-radius: 10px;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: transform 0.15s, background 0.15s, border-color 0.15s;
+    }
+    .demo-btn img { width: 18px; height: 18px; object-fit: contain; }
+    .demo-btn:hover { transform: translateY(-1px); background: #334155; }
+    .demo-btn.active { border-color: #fbbf24; box-shadow: 0 0 0 2px rgba(251, 191, 36, 0.25); }
+
+    /* Table */
+    .table-wrap {
+      position: relative;
+      width: 100%;
+      max-width: 1060px;
+      height: 62vh;
+      min-height: 440px;
+      background: radial-gradient(circle at 50% 45%, #166534 0%, #14532d 70%, #052e16 100%);
+      border-radius: 28px;
+      border: 8px solid rgba(120, 53, 15, 0.65);
+      box-shadow: inset 0 0 60px rgba(0, 0, 0, 0.45), 0 20px 50px rgba(0, 0, 0, 0.5);
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .table-ring {
+      position: absolute;
+      inset: 18px;
+      border-radius: 999px;
+      border: 1px solid rgba(134, 239, 172, 0.16);
+      pointer-events: none;
+    }
+
+    /* Prominent Docked Trump + Contract HUD (Top-Center) */
+    .hud-dock {
+      position: absolute;
+      top: 16px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 25;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 10px 18px;
+      border-radius: 18px;
+      background: rgba(9, 13, 22, 0.9);
+      backdrop-filter: blur(12px);
+      border: 2px solid rgba(255, 255, 255, 0.18);
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
+    }
+    .hud-dock.just-landed { animation: dockPulse 0.55s ease-out; }
+    @keyframes dockPulse {
+      0% { transform: translateX(-50%) scale(1.14); box-shadow: 0 0 36px rgba(251, 191, 36, 0.7); }
+      100% { transform: translateX(-50%) scale(1); box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45); }
+    }
+
+    .hud-suit-badge {
+      width: 48px;
+      height: 48px;
+      border-radius: 13px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      background: rgba(255, 255, 255, 0.94);
+      padding: 6px;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.35);
+    }
+    .hud-suit-badge img { width: 100%; height: 100%; object-fit: contain; }
+    .hud-info { display: flex; flex-direction: column; gap: 2px; }
+    .hud-trump-row { display: flex; align-items: center; gap: 8px; }
+    .hud-label { font-size: 11px; text-transform: uppercase; letter-spacing: 0.08em; color: #94a3b8; font-weight: 700; }
+    .hud-trump-name { font-size: 18px; font-weight: 900; letter-spacing: 0.02em; }
+    .hud-contract-pill {
+      font-size: 13px;
+      font-weight: 800;
+      color: #fef3c7;
+      background: rgba(245, 158, 11, 0.18);
+      border: 1px solid rgba(251, 191, 36, 0.45);
+      padding: 2px 9px;
+      border-radius: 999px;
+      display: inline-block;
+    }
+    .hud-talon { font-size: 12px; color: #cbd5e1; font-weight: 600; padding-left: 10px; border-left: 1px solid rgba(255,255,255,0.16); }
+
+    /* Suit Themes */
+    .theme-piros { border-color: rgba(248, 113, 113, 0.7); }
+    .theme-piros .hud-trump-name { color: #fca5a5; }
+    .theme-tok { border-color: rgba(251, 191, 36, 0.75); }
+    .theme-tok .hud-trump-name { color: #fde68a; }
+    .theme-zold { border-color: rgba(74, 222, 128, 0.7); }
+    .theme-zold .hud-trump-name { color: #86efac; }
+    .theme-makk { border-color: rgba(217, 119, 6, 0.75); }
+    .theme-makk .hud-trump-name { color: #fdba74; }
+    .theme-none { border-color: rgba(148, 163, 184, 0.65); }
+    .theme-none .hud-suit-badge { background: #1e293b; color: #e2e8f0; font-size: 22px; font-weight: 900; }
+    .theme-none .hud-trump-name { color: #e2e8f0; }
+
+    /* Center Hero Reveal -> Glide to Dock (Trump) */
+    .hero-reveal {
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      transform: translate(-50%, -50%) scale(0.5);
+      opacity: 0;
+      pointer-events: none;
+      z-index: 60;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+      padding: 22px 34px;
+      border-radius: 26px;
+      background: rgba(9, 13, 22, 0.95);
+      backdrop-filter: blur(16px);
+      border: 2px solid rgba(251, 191, 36, 0.75);
+      box-shadow: 0 25px 70px rgba(0, 0, 0, 0.7), 0 0 50px rgba(251, 191, 36, 0.3);
+    }
+    .hero-reveal.phase-pop {
+      opacity: 1;
+      transform: translate(-50%, -50%) scale(1.06);
+      transition: transform 0.34s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.24s ease-out;
+    }
+    .hero-reveal.phase-glide {
+      opacity: 0;
+      transform: translate(-50%, calc(-31vh + 42px)) scale(0.42);
+      transition: transform 0.6s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.5s ease-in;
+    }
+    .hero-icon-ring {
+      width: 78px;
+      height: 78px;
+      border-radius: 22px;
+      background: rgba(255,255,255,0.95);
+      padding: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 10px 25px rgba(0,0,0,0.45);
+    }
+    .hero-icon-ring img { width: 100%; height: 100%; object-fit: contain; }
+    .hero-sub { font-size: 12px; text-transform: uppercase; letter-spacing: 0.14em; color: #94a3b8; font-weight: 800; }
+    .hero-title { font-size: 28px; font-weight: 900; }
+    .hero-contract {
+      font-size: 14px;
+      font-weight: 800;
+      color: #fef3c7;
+      background: rgba(245, 158, 11, 0.2);
+      border: 1px solid rgba(251, 191, 36, 0.5);
+      padding: 4px 14px;
+      border-radius: 999px;
+    }
+
+    /* Center Action Callout -> Glide to Player Seat (Passz / Bemondás / Kontra) */
+    .action-callout {
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      transform: translate(-50%, -50%) scale(0.55);
+      opacity: 0;
+      pointer-events: none;
+      z-index: 65;
+      padding: 14px 24px;
+      border-radius: 18px;
+      background: rgba(9, 13, 22, 0.94);
+      border: 2px solid rgba(255,255,255,0.3);
+      box-shadow: 0 20px 50px rgba(0,0,0,0.65);
+      text-align: center;
+    }
+    .action-callout.type-pass { border-color: rgba(148, 163, 184, 0.7); }
+    .action-callout.type-bid { border-color: rgba(251, 191, 36, 0.85); }
+    .action-callout.type-kontra { border-color: rgba(248, 113, 113, 0.9); }
+    .action-callout-player { font-size: 11px; text-transform: uppercase; letter-spacing: 0.1em; color: #94a3b8; font-weight: 800; }
+    .action-callout-text { font-size: 22px; font-weight: 900; margin-top: 2px; }
+    .action-callout.phase-pop {
+      opacity: 1;
+      transform: translate(-50%, -50%) scale(1.06);
+      transition: transform 0.3s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.2s ease-out;
+    }
+    .action-callout.glide-left {
+      opacity: 0;
+      transform: translate(calc(-50vw + 120px), -50%) scale(0.45);
+      transition: transform 0.55s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.45s ease-in;
+    }
+    .action-callout.glide-right {
+      opacity: 0;
+      transform: translate(calc(50vw - 260px), -50%) scale(0.45);
+      transition: transform 0.55s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.45s ease-in;
+    }
+    .action-callout.glide-bottom {
+      opacity: 0;
+      transform: translate(-50%, 26vh) scale(0.45);
+      transition: transform 0.55s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.45s ease-in;
+    }
+
+    /* Opponents */
+    .seat {
+      position: absolute;
+      top: 50%;
+      transform: translateY(-50%);
+      background: rgba(0, 0, 0, 0.68);
+      border: 1px solid rgba(255,255,255,0.2);
+      border-radius: 16px;
+      padding: 10px 14px;
+      width: 184px;
+      z-index: 15;
+      transition: transform 0.25s, box-shadow 0.25s;
+    }
+    .seat.left { left: 16px; }
+    .seat.right { right: 16px; }
+    .seat.seat-pulse { animation: seatPulse 0.5s ease-out; }
+    @keyframes seatPulse {
+      0% { transform: translateY(-50%) scale(1.08); box-shadow: 0 0 28px rgba(251, 191, 36, 0.65); }
+      100% { transform: translateY(-50%) scale(1); }
+    }
+    .seat-dir { font-size: 11px; color: #6ee7b7; font-weight: 700; margin-bottom: 4px; }
+    .seat-name { font-size: 14px; font-weight: 800; }
+    .seat-role {
+      margin-top: 6px;
+      font-size: 11px;
+      font-weight: 900;
+      text-align: center;
+      padding: 3px 8px;
+      border-radius: 999px;
+    }
+    .role-defender { background: #0284c7; color: #fff; }
+    .role-bidder { background: #fbbf24; color: #0f172a; }
+    .seat-action-pill {
+      margin-top: 6px;
+      font-size: 11px;
+      font-weight: 800;
+      text-align: center;
+      padding: 3px 8px;
+      border-radius: 8px;
+      background: rgba(255,255,255,0.1);
+      color: #e2e8f0;
+      border: 1px solid rgba(255,255,255,0.18);
+    }
+    .seat-action-pill.pill-bid { background: rgba(245, 158, 11, 0.25); border-color: rgba(251, 191, 36, 0.55); color: #fde68a; }
+    .seat-action-pill.pill-kontra { background: rgba(239, 68, 68, 0.28); border-color: rgba(248, 113, 113, 0.65); color: #fecaca; }
+
+    /* Bottom Player */
+    .bottom-area {
+      width: 100%;
+      max-width: 1060px;
+      text-align: center;
+      padding: 10px 0 4px;
+    }
+    .my-badge-wrap {
+      display: inline-flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+      margin-bottom: 8px;
+    }
+    .my-badge-wrap.seat-pulse { animation: bottomPulse 0.5s ease-out; }
+    @keyframes bottomPulse {
+      0% { transform: scale(1.1); }
+      100% { transform: scale(1); }
+    }
+    .my-role {
+      display: inline-block;
+      background: #fbbf24;
+      color: #0f172a;
+      font-size: 12px;
+      font-weight: 900;
+      padding: 4px 14px;
+      border-radius: 999px;
+    }
+    .hand-row { display: flex; justify-content: center; gap: 6px; }
+    .mini-card {
+      width: 68px;
+      border-radius: 8px;
+      box-shadow: 0 6px 16px rgba(0,0,0,0.45);
+    }
+
+    /* Phase & Trick Progress Bar inside #hudDock */
+    .hud-progress {
+      margin-top: 4px;
+      padding-top: 6px;
+      border-top: 1px solid rgba(255, 255, 255, 0.14);
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      min-width: 240px;
+    }
+    .hud-progress-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      font-size: 11px;
+      font-weight: 800;
+    }
+    .hud-status-text {
+      color: #6ee7b7;
+    }
+    .hud-steps-text {
+      color: #94a3b8;
+      font-weight: 700;
+    }
+    .progress-track {
+      width: 100%;
+      height: 6px;
+      background: rgba(255, 255, 255, 0.1);
+      border-radius: 999px;
+      overflow: hidden;
+    }
+    .progress-fill {
+      height: 100%;
+      width: 50%;
+      border-radius: 999px;
+      background: linear-gradient(90deg, #f59e0b, #10b981);
+      transition: width 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Interactive Mockup Trigger Bar -->
+  <div class="demo-bar">
+    <div class="demo-row">
+      <div class="demo-title"><strong>1. ADU KIVÁLASZTÁS:</strong> Középen felugrik → felúszik a felső HUD-ra (valódi GitHub ikonokkal)</div>
+      <div class="demo-buttons">
+        <button class="demo-btn" onclick="triggerTrump('piros', 'Piros Parti', 2, this)"><img src="ulti-webapp/public/cards/suits/heart.png" alt="Piros" /> Piros</button>
+        <button class="demo-btn active" onclick="triggerTrump('tok', 'Parti + Ulti', 5, this)"><img src="ulti-webapp/public/cards/suits/bell.png" alt="Tök" /> Tök</button>
+        <button class="demo-btn" onclick="triggerTrump('zold', '40-100 + Ulti', 8, this)"><img src="ulti-webapp/public/cards/suits/leaf.png" alt="Zöld" /> Zöld</button>
+        <button class="demo-btn" onclick="triggerTrump('makk', 'Durchmars', 6, this)"><img src="ulti-webapp/public/cards/suits/acorn.png" alt="Makk" /> Makk</button>
+        <button class="demo-btn" onclick="triggerTrump(null, 'Betli', 5, this)">🚫 Színnélküli</button>
+      </div>
+    </div>
+    <div class="demo-row">
+      <div class="demo-title"><strong>2. PASSZ / BEMONDÁS:</strong> Középen felugrik → ráúszik a játékoskártyára</div>
+      <div class="demo-buttons">
+        <button class="demo-btn" onclick="triggerAction('left', 'Bot Béla', 'Passz', 'pass')">Bot Béla: Passz</button>
+        <button class="demo-btn" onclick="triggerAction('right', 'Bot Klári', 'Parti + Ulti (5p)', 'bid')">Bot Klári: Parti + Ulti</button>
+        <button class="demo-btn" onclick="triggerAction('left', 'Bot Béla', 'KONTRA!', 'kontra')">Bot Béla: KONTRA!</button>
+        <button class="demo-btn" onclick="triggerAction('bottom', 'Te', 'REKONTRA!', 'kontra')">Te: REKONTRA!</button>
+      </div>
+    </div>
+    <div class="demo-row">
+      <div class="demo-title"><strong>3. PROGRESS BAR & STÁTUSZ:</strong> Fázis és ütésszámláló</div>
+      <div class="demo-buttons">
+        <button class="demo-btn" onclick="setProgress('Licit', 12)">Licit</button>
+        <button class="demo-btn" onclick="setProgress('Aduválasztás', 20)">Aduválasztás</button>
+        <button class="demo-btn" onclick="setProgress('Jelentések / Kontra', 28)">Jelentések</button>
+        <button class="demo-btn" onclick="setProgress('4/10. ütés', 58)">4/10. ütés</button>
+        <button class="demo-btn" onclick="setProgress('10/10. ütés (Utolsó!)', 95)">10/10. ütés</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Table -->
+  <div class="table-wrap">
+    <div class="table-ring"></div>
+
+    <!-- Permanent Prominent HUD -->
+    <div id="hudDock" class="hud-dock theme-tok">
+      <div id="hudBadge" class="hud-suit-badge"></div>
+      <div class="hud-info">
+        <div class="hud-trump-row">
+          <span class="hud-label">Adu:</span>
+          <span id="hudTrumpName" class="hud-trump-name">Tök</span>
+          <span class="hud-talon">Talon: Felvéve</span>
+        </div>
+        <div>
+          <span id="hudContract" class="hud-contract-pill">Parti + Ulti • 5 pont</span>
+        </div>
+        <div class="hud-progress">
+          <div class="hud-progress-row">
+            <span id="progressStatusPill" class="hud-status-text">3/10. ütés</span>
+          </div>
+          <div class="progress-track">
+            <div id="progressFill" class="progress-fill" style="width: 50%"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Center Hero Reveal -> Glide to Dock -->
+    <div id="heroReveal" class="hero-reveal">
+      <div id="heroIconRing" class="hero-icon-ring"></div>
+      <div class="hero-sub">Kiválasztott Adu</div>
+      <div id="heroTitle" class="hero-title">Tök</div>
+      <div id="heroContract" class="hero-contract">Parti + Ulti • 5 pont</div>
+    </div>
+
+    <!-- Center Action Callout -> Glide to Player Seat -->
+    <div id="actionCallout" class="action-callout">
+      <div id="calloutPlayer" class="action-callout-player">Bot Béla</div>
+      <div id="calloutText" class="action-callout-text">Passz</div>
+    </div>
+
+    <!-- Left Opponent -->
+    <div id="seatLeft" class="seat left">
+      <div class="seat-dir">← Balra (előtted lép)</div>
+      <div class="seat-name">🤖 Bot Béla (9 lap)</div>
+      <div class="seat-role role-defender">🛡️ VÉDŐ</div>
+      <div id="seatLeftAction" class="seat-action-pill">Passz</div>
+    </div>
+
+    <!-- Right Opponent -->
+    <div id="seatRight" class="seat right">
+      <div class="seat-dir">Jobbra (utánad lép) →</div>
+      <div class="seat-name">🤖 Bot Klári (9 lap)</div>
+      <div class="seat-role role-defender">🛡️ VÉDŐ</div>
+      <div id="seatRightAction" class="seat-action-pill pill-bid">Parti + Ulti (5p)</div>
+    </div>
+  </div>
+
+  <!-- Bottom Player Hand -->
+  <div class="bottom-area">
+    <div id="seatBottom" class="my-badge-wrap">
+      <div class="my-role">👑 TE — JÁTÉKOS (Felvevő)</div>
+      <div id="seatBottomAction" class="seat-action-pill pill-bid">20 (Piros)</div>
+    </div>
+    <div class="hand-row">
+      <img class="mini-card" src="ulti-webapp/public/cards/heart-ace.png" alt="Piros Ász" />
+      <img class="mini-card" src="ulti-webapp/public/cards/bell-seven.png" alt="Tök VII" />
+      <img class="mini-card" src="ulti-webapp/public/cards/leaf-ober.png" alt="Zöld Felső" />
+      <img class="mini-card" src="ulti-webapp/public/cards/acorn-king.png" alt="Makk Király" />
+      <img class="mini-card" src="ulti-webapp/public/cards/heart-ten.png" alt="Piros X" />
+    </div>
+  </div>
+
+  <script>
+    const SUIT_META = {
+      piros: { label: 'Piros', theme: 'theme-piros', color: '#fca5a5', img: 'ulti-webapp/public/cards/suits/heart.png' },
+      tok:   { label: 'Tök',   theme: 'theme-tok',   color: '#fde68a', img: 'ulti-webapp/public/cards/suits/bell.png' },
+      zold:  { label: 'Zöld',  theme: 'theme-zold',  color: '#86efac', img: 'ulti-webapp/public/cards/suits/leaf.png' },
+      makk:  { label: 'Makk',  theme: 'theme-makk',  color: '#fdba74', img: 'ulti-webapp/public/cards/suits/acorn.png' },
+      none:  { label: 'Színnélküli', theme: 'theme-none', color: '#e2e8f0', img: null }
+    };
+
+    let trumpTimers = [];
+    let actionTimers = [];
+
+    function renderSuitBadge(el, meta) {
+      el.innerHTML = meta.img ? `<img src="${meta.img}" alt="${meta.label}" />` : '<span>🚫</span>';
+    }
+
+    function renderStaticSuit(suitKey, contractName, points) {
+      const meta = SUIT_META[suitKey || 'none'];
+      const dock = document.getElementById('hudDock');
+      dock.className = 'hud-dock ' + meta.theme;
+      renderSuitBadge(document.getElementById('hudBadge'), meta);
+      document.getElementById('hudTrumpName').textContent = meta.label;
+      document.getElementById('hudContract').textContent = `${contractName} • ${points} pont`;
+    }
+
+    function triggerTrump(suitKey, contractName, points, btn) {
+      trumpTimers.forEach(clearTimeout);
+      trumpTimers = [];
+      if (btn) {
+        btn.parentElement.querySelectorAll('.demo-btn').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+      }
+
+      const meta = SUIT_META[suitKey || 'none'];
+      const hero = document.getElementById('heroReveal');
+      const dock = document.getElementById('hudDock');
+
+      hero.className = 'hero-reveal';
+      dock.classList.remove('just-landed');
+
+      renderSuitBadge(document.getElementById('heroIconRing'), meta);
+      const heroTitle = document.getElementById('heroTitle');
+      heroTitle.textContent = meta.label;
+      heroTitle.style.color = meta.color;
+      document.getElementById('heroContract').textContent = `${contractName} • ${points} pont`;
+
+      void hero.offsetWidth;
+      hero.classList.add('phase-pop');
+
+      trumpTimers.push(setTimeout(() => {
+        hero.classList.remove('phase-pop');
+        hero.classList.add('phase-glide');
+      }, 900));
+
+      trumpTimers.push(setTimeout(() => {
+        renderStaticSuit(suitKey, contractName, points);
+        dock.classList.add('just-landed');
+      }, 1450));
+    }
+
+    function triggerAction(target, playerName, text, kind) {
+      actionTimers.forEach(clearTimeout);
+      actionTimers = [];
+
+      const callout = document.getElementById('actionCallout');
+      const seatEl = document.getElementById(target === 'left' ? 'seatLeft' : target === 'right' ? 'seatRight' : 'seatBottom');
+      const pillEl = document.getElementById(target === 'left' ? 'seatLeftAction' : target === 'right' ? 'seatRightAction' : 'seatBottomAction');
+
+      callout.className = `action-callout type-${kind}`;
+      seatEl.classList.remove('seat-pulse');
+
+      document.getElementById('calloutPlayer').textContent = playerName;
+      const calloutText = document.getElementById('calloutText');
+      calloutText.textContent = text;
+      calloutText.style.color = kind === 'kontra' ? '#fca5a5' : kind === 'bid' ? '#fde68a' : '#e2e8f0';
+
+      void callout.offsetWidth;
+      callout.classList.add('phase-pop');
+
+      actionTimers.push(setTimeout(() => {
+        callout.classList.remove('phase-pop');
+        callout.classList.add(`glide-${target}`);
+      }, 750));
+
+      actionTimers.push(setTimeout(() => {
+        pillEl.textContent = text;
+        pillEl.className = 'seat-action-pill' + (kind === 'bid' ? ' pill-bid' : kind === 'kontra' ? ' pill-kontra' : '');
+        seatEl.classList.add('seat-pulse');
+      }, 1250));
+    }
+
+    function setProgress(statusText, percent) {
+      document.getElementById('progressStatusPill').textContent = statusText;
+      document.getElementById('progressFill').style.width = `${percent}%`;
+    }
+
+    renderStaticSuit('tok', 'Parti + Ulti', 5);
+  </script>
+</body>
+</html>

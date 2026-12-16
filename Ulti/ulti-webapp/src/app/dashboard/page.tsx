@@ -1,6 +1,7 @@
 'use client'
 
 import React, { useState, useEffect } from 'react'
+import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { createClient } from '@/utils/supabase/client'
 import { useAuthStore } from '@/store/authStore'
@@ -15,6 +16,7 @@ export default function DashboardPage() {
     const [inQueue, setInQueue] = useState(false)
     const [waitingCount, setWaitingCount] = useState(0)
     const [queueLoading, setQueueLoading] = useState(false)
+    const [isAdmin, setIsAdmin] = useState(false)
 
     const handleJoinRoom = () => {
         if (joinCode.length === 4) {
@@ -31,6 +33,26 @@ export default function DashboardPage() {
             }
         })
     }, [supabase.auth, router, setUser])
+
+    useEffect(() => {
+        if (!user) return
+        let cancelled = false
+        fetch('/api/auth/is-admin')
+            .then((res) => (res.ok ? res.json() : { isAdmin: false }))
+            .then((data) => {
+                if (!cancelled) {
+                    setIsAdmin(Boolean(data?.isAdmin))
+                }
+            })
+            .catch(() => {
+                if (!cancelled) {
+                    setIsAdmin(false)
+                }
+            })
+        return () => {
+            cancelled = true
+        }
+    }, [user])
 
     const handleCreateRoom = async (e: React.FormEvent) => {
         e.preventDefault()
@@ -95,6 +117,7 @@ export default function DashboardPage() {
 
     const handleLogout = async () => {
         await supabase.auth.signOut()
+        setIsAdmin(false)
         setUser(null)
         router.push('/')
     }
@@ -228,6 +251,35 @@ export default function DashboardPage() {
                         </button>
                     </div>
                 </div>
+
+                {/* Admin-only Bot Arena & Founder Dashboard */}
+                {isAdmin && (
+                    <div className="bg-slate-900 rounded-2xl p-8 shadow-lg text-white flex flex-col sm:flex-row items-start sm:items-center justify-between gap-6 border border-slate-800">
+                        <div>
+                            <div className="inline-flex items-center gap-2 bg-amber-500/20 text-amber-300 px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wider mb-3">
+                                Admin
+                            </div>
+                            <h2 className="text-2xl font-black mb-1">🤖 Bot Aréna &amp; Benchmark</h2>
+                            <p className="text-slate-300 text-sm">
+                                Bot verziók összehasonlítása, determinisztikus benchmark leosztások és emberi összemérés.
+                            </p>
+                            <div className="mt-3">
+                                <Link
+                                    href="/admin"
+                                    className="text-xs font-semibold text-slate-400 hover:text-white underline underline-offset-4 transition-colors"
+                                >
+                                    Founder Dashboard megnyitása →
+                                </Link>
+                            </div>
+                        </div>
+                        <Link
+                            href="/bot-arena"
+                            className="shrink-0 bg-amber-400 text-slate-950 font-black px-6 py-3.5 rounded-xl hover:bg-amber-300 transition-colors shadow-md"
+                        >
+                            Bot Aréna Megnyitása →
+                        </Link>
+                    </div>
+                )}
 
             </div>
         </div>

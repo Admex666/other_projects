@@ -165,7 +165,7 @@ const BASE_CONTRACT_VALUES: Record<BaseContract, number> = {
     'szinnelkuli_teritett_durchmars': 24,
 }
 
-const BASE_CONTRACT_NAMES: Record<BaseContract, string> = {
+export const BASE_CONTRACT_NAMES: Record<BaseContract, string> = {
     'pass': 'Passz',
     'parti': 'Parti',
     '40-100': '40-100',

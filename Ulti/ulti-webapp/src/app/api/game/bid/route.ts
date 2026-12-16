@@ -10,6 +10,7 @@ import {
     isNoTrumpContract,
     getNextCounterClockwisePlayer,
 } from '@/lib/game/rules'
+import { appendGameEvent } from '@/lib/game/persistence'
 
 export async function POST(request: Request) {
     try {
@@ -59,6 +60,14 @@ export async function POST(request: Request) {
                 .eq('id', gameId)
 
             if (updateError) throw updateError
+
+            await appendGameEvent(supabase, gameId, 'bid_placed', {
+                player_id: user.id,
+                action: 'take_talon',
+                bid: null,
+                next_status: nextStatus,
+            })
+
             return NextResponse.json({ success: true, status: nextStatus, active_player_id: nextActivePlayerId, tookTalon: true }, { status: 200 })
         }
 
@@ -138,8 +147,12 @@ export async function POST(request: Request) {
         if (newBidObj.baseContract === 'pass' || newBidObj.id === 'pass') {
             nextState.biddingHistory.push({ player_id: user.id, bid: 'pass' })
 
-            const passes = nextState.biddingHistory.slice(-2).filter((h: { bid: Bid | 'pass' }) => h.bid === 'pass').length
-            if (passes >= 2 && currentHighestBid) {
+            const consecutivePasses = nextState.biddingHistory
+                .slice(-3)
+                .filter((h: { bid: Bid | 'pass' }) => h.bid === 'pass')
+                .length
+
+            if (currentHighestBid && (user.id === currentHighestBid.player_id || consecutivePasses >= 3)) {
                 nextActivePlayerId = currentHighestBid.player_id
                 const normalizedHighest = normalizeBid(currentHighestBid)
 
@@ -171,6 +184,13 @@ export async function POST(request: Request) {
             console.error("Game update error during bid:", updateError)
             throw updateError
         }
+
+        await appendGameEvent(supabase, gameId, 'bid_placed', {
+            player_id: user.id,
+            action: isPass ? 'pass' : 'bid',
+            bid: newBidObj,
+            next_status: nextStatus,
+        })
 
         return NextResponse.json({ success: true, status: nextStatus, active_player_id: nextActivePlayerId }, { status: 200 })
 

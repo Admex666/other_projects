@@ -604,6 +604,22 @@ function ReplayViewerContent({ replay, onClose }: ReplayViewerProps) {
                             playerNames={PLAYER_NAMES}
                             myId="seat-0"
                             trickWinnerId={trickWinnerId}
+                            gameStatus={
+                                currentStep.phase === 'announcement'
+                                    ? 'announce'
+                                    : currentStep.phase === 'play'
+                                      ? 'playing'
+                                      : currentStep.phase === 'final'
+                                        ? 'finished'
+                                        : 'bidding'
+                            }
+                            tricksCompleted={
+                                currentStep.trickInfo
+                                    ? currentStep.trickInfo.trickNumber - 1
+                                    : currentStep.phase === 'final'
+                                      ? 10
+                                      : 0
+                            }
                         />
                     </div>
 

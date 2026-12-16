@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server'
 import { createClient } from '@/utils/supabase/server'
 import { Suit } from '@/lib/game/deck'
 import { Bid, createBid, isNoTrumpContract, normalizeBid } from '@/lib/game/rules'
+import { appendGameEvent } from '@/lib/game/persistence'
 
 export async function POST(request: Request) {
     try {
@@ -70,6 +71,11 @@ export async function POST(request: Request) {
             console.error("Game update error during trump selection:", updateError)
             throw updateError
         }
+
+        await appendGameEvent(supabase, gameId, 'trump_selected', {
+            player_id: user.id,
+            trump_suit: trumpSuit,
+        })
 
         return NextResponse.json({ success: true, status: nextStatus, active_player_id: nextActivePlayerId, current_bid: updatedBid }, { status: 200 })
 

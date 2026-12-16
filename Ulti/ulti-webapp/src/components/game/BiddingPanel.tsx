@@ -15,6 +15,7 @@ interface BiddingPanelProps {
     onBid: (bidId: string, bid?: Bid) => void
     disabled?: boolean
     isTenCards?: boolean
+    isOwnBid?: boolean
 }
 
 type SelectableBaseContract = Exclude<BaseContract, 'pass'>
@@ -33,7 +34,7 @@ const BASE_CONTRACT_OPTIONS: { value: SelectableBaseContract; label: string; poi
     { value: 'szinnelkuli_teritett_durchmars', label: 'Színnélküli Terített Durchmars', points: 24 },
 ]
 
-export function BiddingPanel({ currentHighestBid, onBid, disabled, isTenCards }: BiddingPanelProps) {
+export function BiddingPanel({ currentHighestBid, onBid, disabled, isTenCards, isOwnBid }: BiddingPanelProps) {
     const [baseContract, setBaseContract] = useState<SelectableBaseContract>('parti')
     const [hasUlti, setHasUlti] = useState(false)
     const [hasNegyAsz, setHasNegyAsz] = useState(false)
@@ -131,31 +132,38 @@ export function BiddingPanel({ currentHighestBid, onBid, disabled, isTenCards }:
             )}
 
             {isTenCards ? (
-                <div className="grid grid-cols-2 gap-2.5">
-                    <button
-                        type="button"
-                        onClick={() => onBid('take_talon')}
-                        disabled={disabled}
-                        className={`px-4 py-3 rounded-xl font-bold transition-all text-sm sm:text-base ${
-                            disabled
-                                ? 'opacity-50 cursor-not-allowed bg-slate-100 text-slate-400'
-                                : 'bg-red-50 hover:bg-red-100 text-red-700 border border-red-200'
-                        }`}
-                    >
-                        Felveszem
-                    </button>
-                    <button
-                        type="button"
-                        onClick={() => onBid('pass')}
-                        disabled={disabled}
-                        className={`px-4 py-3 rounded-xl font-bold transition-all text-sm sm:text-base ${
-                            disabled
-                                ? 'opacity-50 cursor-not-allowed bg-slate-100 text-slate-400'
-                                : 'bg-slate-200 hover:bg-slate-300 text-slate-700'
-                        }`}
-                    >
-                        Passz
-                    </button>
+                <div className="space-y-3">
+                    {isOwnBid && (
+                        <div className="p-2.5 rounded-xl bg-amber-50 border border-amber-300 text-amber-900 text-xs sm:text-sm font-bold text-center">
+                            Mindenki passzolt a licitedre!
+                        </div>
+                    )}
+                    <div className="grid grid-cols-2 gap-2.5">
+                        <button
+                            type="button"
+                            onClick={() => onBid('take_talon')}
+                            disabled={disabled}
+                            className={`px-4 py-3 rounded-xl font-bold transition-all text-sm sm:text-base ${
+                                disabled
+                                    ? 'opacity-50 cursor-not-allowed bg-slate-100 text-slate-400'
+                                    : 'bg-red-50 hover:bg-red-100 text-red-700 border border-red-200'
+                            }`}
+                        >
+                            {isOwnBid ? 'Visszaveszem a talont (Önrablás)' : 'Felveszem'}
+                        </button>
+                        <button
+                            type="button"
+                            onClick={() => onBid('pass')}
+                            disabled={disabled}
+                            className={`px-4 py-3 rounded-xl font-bold transition-all text-sm sm:text-base ${
+                                disabled
+                                    ? 'opacity-50 cursor-not-allowed bg-slate-100 text-slate-400'
+                                    : 'bg-slate-200 hover:bg-slate-300 text-slate-700'
+                            }`}
+                        >
+                            {isOwnBid ? 'Lejátszom az eredetit' : 'Passz'}
+                        </button>
+                    </div>
                 </div>
             ) : (
                 <div className="space-y-3">

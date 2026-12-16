@@ -3,6 +3,7 @@ import { createClient } from '@/utils/supabase/server'
 import { Card, Suit } from '@/lib/game/deck'
 import { Bid, normalizeBid, getNextCounterClockwisePlayer } from '@/lib/game/rules'
 import { calculateGameScore } from '@/lib/game/scoring'
+import { appendGameEvent, recordFinishedGameStats } from '@/lib/game/persistence'
 
 const VALID_SUITS: Suit[] = ['piros', 'tok', 'zold', 'makk']
 
@@ -144,6 +145,17 @@ export async function POST(request: Request) {
             .eq('id', gameId)
 
         if (updateError) throw updateError
+
+        await appendGameEvent(supabase, game.id, 'announce_action', {
+            player_id: user.id,
+            action,
+            payload: payload ?? null,
+            next_status: nextStatus,
+        })
+
+        if (action === 'throw_in' && nextState.finalResult) {
+            await recordFinishedGameStats(supabase, game.id, nextState.finalResult)
+        }
 
         return NextResponse.json({ success: true, status: nextStatus, active_player_id: nextActivePlayerId }, { status: 200 })
 

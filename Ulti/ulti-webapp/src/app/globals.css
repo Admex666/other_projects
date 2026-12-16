@@ -69,3 +69,90 @@ body {
 .animate-card-enter-right {
   animation: cardEnterRight 260ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
+
+@keyframes dockPulse {
+  0% {
+    transform: translateX(-50%) scale(1.14);
+    box-shadow: 0 0 36px rgba(251, 191, 36, 0.7);
+  }
+  100% {
+    transform: translateX(-50%) scale(1);
+    box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
+  }
+}
+
+@keyframes seatPulse {
+  0% {
+    transform: scale(1.08);
+    box-shadow: 0 0 28px rgba(251, 191, 36, 0.65);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+.animate-dock-pulse {
+  animation: dockPulse 0.55s ease-out;
+}
+
+.animate-seat-pulse {
+  animation: seatPulse 0.5s ease-out;
+}
+
+/* Center Hero Reveal -> Glide to Top-Center Dock */
+.hero-reveal {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%) scale(0.5);
+  opacity: 0;
+  pointer-events: none;
+  z-index: 60;
+}
+
+.hero-reveal.phase-pop {
+  opacity: 1;
+  transform: translate(-50%, -50%) scale(1.06);
+  transition: transform 0.34s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.24s ease-out;
+}
+
+.hero-reveal.phase-glide {
+  opacity: 0;
+  transform: translate(-50%, calc(-25vh + 32px)) scale(0.42);
+  transition: transform 0.55s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.45s ease-in;
+}
+
+/* Center Action Callout -> Glide to Player Seat */
+.action-callout {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%) scale(0.55);
+  opacity: 0;
+  pointer-events: none;
+  z-index: 65;
+}
+
+.action-callout.phase-pop {
+  opacity: 1;
+  transform: translate(-50%, -50%) scale(1.06);
+  transition: transform 0.3s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.2s ease-out;
+}
+
+.action-callout.glide-left {
+  opacity: 0;
+  transform: translate(clamp(-340px, -30vw, -110px), -50%) scale(0.45);
+  transition: transform 0.55s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.45s ease-in;
+}
+
+.action-callout.glide-right {
+  opacity: 0;
+  transform: translate(clamp(110px, 30vw, 340px), -50%) scale(0.45);
+  transition: transform 0.55s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.45s ease-in;
+}
+
+.action-callout.glide-bottom {
+  opacity: 0;
+  transform: translate(-50%, 24vh) scale(0.45);
+  transition: transform 0.55s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.45s ease-in;
+}

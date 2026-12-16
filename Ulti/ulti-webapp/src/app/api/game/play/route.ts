@@ -12,6 +12,7 @@ import {
     getNextCounterClockwisePlayer,
 } from '@/lib/game/rules'
 import { calculateGameScore } from '@/lib/game/scoring'
+import { appendGameEvent, recordFinishedGameStats } from '@/lib/game/persistence'
 
 const BETLI_CONTRACTS = new Set(['betli', 'rebetli', 'teritett_betli'])
 const DURCHMARS_CONTRACTS = new Set([
@@ -77,11 +78,13 @@ export async function POST(request: Request) {
 
         let nextActivePlayerId = getNextCounterClockwisePlayer(user.id, p1, p2, p3)
         let nextStatus = game.status
+        let trickWinner: string | null = null
 
         // Check if the trick is complete (3 cards played)
         if (updatedTrick.length === 3) {
             const trickWinnerEntry = resolveTrickWinner(updatedTrick, trumpSuit, isNoTrump)
             const winnerPlayerId = trickWinnerEntry!.player_id
+            trickWinner = winnerPlayerId
 
             // Save the trick to the trick log
             await supabase.from('tricks').insert({
@@ -139,6 +142,17 @@ export async function POST(request: Request) {
             .eq('id', gameId)
 
         if (updateError) throw updateError
+
+        await appendGameEvent(supabase, gameId, 'card_played', {
+            player_id: user.id,
+            card_id: cardInHand.id,
+            trick_winner: trickWinner,
+            next_status: nextStatus,
+        })
+
+        if (nextStatus === 'finished' && nextState.finalResult) {
+            await recordFinishedGameStats(supabase, gameId, nextState.finalResult)
+        }
 
         const isTeritett = Boolean(
             (currentBid as (Bid & { isTeritett?: boolean }) | null)?.isTeritett ||

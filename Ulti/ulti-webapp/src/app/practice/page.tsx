@@ -1,7 +1,10 @@
 'use client'
 
-import React, { useEffect, useState, useCallback } from 'react'
+import React, { useEffect, useState, useCallback, useRef } from 'react'
 import { useRouter } from 'next/navigation'
+import { createClient } from '@/utils/supabase/client'
+import { recordPracticeMatch } from '@/lib/game/persistence'
+import { trackEvent } from '@/lib/analytics/events'
 import { Card, Suit, generateDeck, shuffleDeck, dealCards } from '@/lib/game/deck'
 import { BENCHMARK_DEALS, BenchmarkDeal } from '@/lib/game/benchmark'
 import {
@@ -18,9 +21,11 @@ import {
 } from '@/lib/game/rules'
 import { calculateGameScore } from '@/lib/game/scoring'
 import {
+    BotLevel,
+    BotVersion,
     chooseBotAnnounce,
-    chooseBotBid,
-    chooseBotCard,
+    chooseBotBidByVersion,
+    chooseBotCardByVersion,
     chooseBotDropCards,
     chooseBotTrump,
 } from '@/lib/game/bot'
@@ -284,31 +289,55 @@ function prepareCardPlay(
     }
 }
 
-function executeBotTurn(prev: PracticeState): { nextState: PracticeState; resolvingTrick: ResolvingTrick | null } {
+type BotConfig = { level: BotLevel; version: BotVersion }
+type BotConfigs = { 'bot-1': BotConfig; 'bot-2': BotConfig }
+
+const DEFAULT_BOT_CONFIGS: BotConfigs = {
+    'bot-1': { level: 'L2', version: 'v02' },
+    'bot-2': { level: 'L2', version: 'v02' },
+}
+
+const BOT_LEVEL_OPTIONS: { level: BotLevel; subtitle: string; title: string }[] = [
+    { level: 'L1', subtitle: 'Alap', title: 'L1 (Alap)' },
+    { level: 'L2', subtitle: 'Taktikus', title: 'L2 (Taktikus)' },
+    { level: 'L3', subtitle: 'Mester', title: 'L3 (Mester)' },
+]
+
+function formatBotLabel(botId: 'bot-1' | 'bot-2', botConfigs: BotConfigs): string {
+    const cfg = botConfigs[botId]
+    return `${PLAYER_NAMES[botId]} [${cfg.level} ${cfg.version}]`
+}
+
+function advanceBotTurn(
+    prev: PracticeState,
+    botConfigs: BotConfigs
+): { nextState: PracticeState; resolvingTrick: ResolvingTrick | null } {
     const { game } = prev
     const botId = game.active_player_id
     if (botId !== BOT1_ID && botId !== BOT2_ID) return { nextState: prev, resolvingTrick: null }
+
+    const { level: botLevel, version: botVersion } = botConfigs[botId]
 
     const hands = game.state.hands || {}
     const botHand = hands[botId] || []
     const botName = PLAYER_NAMES[botId]
 
     if (game.status === 'bidding') {
-        const decision = chooseBotBid({
+        const decision = chooseBotBidByVersion(botVersion, botLevel, {
             playerId: botId,
             hand: botHand,
-            talon: game.state.talon,
+            talon: game.state.talon || [],
             currentHighestBid: game.current_bid,
             isFirstBidder: botHand.length === 12,
         })
 
         if (decision.action === 'pass') {
             const nextHistory = [...(game.state.biddingHistory || []), { player_id: botId, bid: 'pass' as const }]
-            const passes = nextHistory.slice(-2).filter(h => h.bid === 'pass').length
+            const consecutivePasses = nextHistory.slice(-3).filter(h => h.bid === 'pass').length
             let nextStatus: GameStatus = game.status
             let nextActive = getNextPlayer(botId)
 
-            if (passes >= 2 && game.current_bid) {
+            if (game.current_bid && (botId === game.current_bid.player_id || consecutivePasses >= 3)) {
                 nextActive = game.current_bid.player_id
                 const normalized = normalizeBid(game.current_bid)
                 nextStatus = normalized.baseContract !== 'pass' && !isNoTrumpContract(normalized.baseContract)
@@ -504,13 +533,14 @@ function executeBotTurn(prev: PracticeState): { nextState: PracticeState; resolv
         const currentTrick = game.state.currentTrick || []
         const leadCard = currentTrick.length > 0 ? currentTrick[0].card : null
         const trumpSuit = (game.trump_suit as Suit | null) ?? null
-        const chosenCard = chooseBotCard({
+        const chosenCard = chooseBotCardByVersion(botVersion, botLevel, {
             hand: botHand,
             leadCard,
             trickCards: currentTrick,
             trumpSuit,
             currentBid: game.current_bid,
             isBidder: game.current_bid.player_id === botId,
+            tricksWon: game.state.tricksWon || [],
         })
         const { immediateState, resolvingTrick } = prepareCardPlay(prev, botId, chosenCard)
         return { nextState: immediateState, resolvingTrick }
@@ -519,8 +549,40 @@ function executeBotTurn(prev: PracticeState): { nextState: PracticeState; resolv
     return { nextState: prev, resolvingTrick: null }
 }
 
+const PRACTICE_SESSION_STORAGE_PREFIX = 'ulti_practice_session_'
+
+interface PersistedPracticeSession {
+    practiceId: string
+    hasStarted: boolean
+    roundNumber: number
+    arenaDealId: string | null
+    botConfigs: BotConfigs
+    practice: PracticeState
+}
+
+function generatePracticeId(): string {
+    if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
+        return `p-${crypto.randomUUID().slice(0, 8)}`
+    }
+    return `p-${Date.now().toString(36)}`
+}
+
+function updatePracticeUrl(nextPracticeId: string | null) {
+    if (typeof window === 'undefined') return
+    const params = new URLSearchParams(window.location.search)
+    if (nextPracticeId) {
+        params.set('practiceId', nextPracticeId)
+    } else {
+        params.delete('practiceId')
+    }
+    const query = params.toString()
+    const nextUrl = query ? `${window.location.pathname}?${query}` : window.location.pathname
+    window.history.replaceState(null, '', nextUrl)
+}
+
 export default function PracticePage() {
     const router = useRouter()
+    const [practiceId, setPracticeId] = useState<string | null>(null)
     const [arenaDealId, setArenaDealId] = useState<string | null>(null)
     const [roundNumber, setRoundNumber] = useState(1)
     const [practice, setPractice] = useState<PracticeState>(() => createPracticeState(HUMAN_ID, 1))
@@ -528,6 +590,9 @@ export default function PracticePage() {
     const [selectedCardId, setSelectedCardId] = useState<string | undefined>()
     const [talonCardIds, setTalonCardIds] = useState<string[]>([])
     const [errorBanner, setErrorBanner] = useState<string | null>(null)
+    const [botConfigs, setBotConfigs] = useState<BotConfigs>(DEFAULT_BOT_CONFIGS)
+    const [hasStarted, setHasStarted] = useState(false)
+    const savedRoundRef = useRef<string | null>(null)
 
     const { game, actionLog } = practice
     const myHand = game.state.hands?.[HUMAN_ID] || []
@@ -541,18 +606,151 @@ export default function PracticePage() {
     const isPlayingPhase = game.status === 'playing'
     const isFinishedPhase = game.status === 'finished'
 
-    // Load Bot Arena deal if ?arenaDealId=... is present
+    // Restore saved session from ?practiceId=... or load Bot Arena deal if ?arenaDealId=... / ?dealId=... is present
     useEffect(() => {
         if (typeof window === 'undefined') return
         const params = new URLSearchParams(window.location.search)
-        const dealId = params.get('arenaDealId')
+        const urlPracticeId = params.get('practiceId')
+
+        if (urlPracticeId) {
+            try {
+                const raw = window.localStorage.getItem(`${PRACTICE_SESSION_STORAGE_PREFIX}${urlPracticeId}`)
+                if (raw) {
+                    const parsed = JSON.parse(raw) as Partial<PersistedPracticeSession>
+                    if (
+                        parsed &&
+                        parsed.practiceId === urlPracticeId &&
+                        parsed.practice &&
+                        parsed.practice.game &&
+                        parsed.botConfigs
+                    ) {
+                        const restoredRound = typeof parsed.roundNumber === 'number' ? parsed.roundNumber : 1
+                        const restoredPracticeId = parsed.practiceId
+                        const restoredArenaDealId = parsed.arenaDealId ?? null
+                        const restoredBotConfigs = parsed.botConfigs
+                        const restoredPractice = parsed.practice
+                        const restoredHasStarted = Boolean(parsed.hasStarted)
+                        if (restoredPractice.game.status === 'finished') {
+                            savedRoundRef.current = `${restoredPractice.game.id}:${restoredRound}`
+                        }
+                        queueMicrotask(() => {
+                            setPracticeId(restoredPracticeId)
+                            setRoundNumber(restoredRound)
+                            setArenaDealId(restoredArenaDealId)
+                            setBotConfigs(restoredBotConfigs)
+                            setPractice(restoredPractice)
+                            setHasStarted(restoredHasStarted)
+                        })
+                        return
+                    }
+                }
+            } catch {
+                // Ignore malformed saved session and fall back to normal initialization
+            }
+        }
+
+        const dealId = params.get('arenaDealId') ?? params.get('dealId')
         if (!dealId) return
         const deal = BENCHMARK_DEALS.find(d => d.dealId === dealId)
         if (deal) {
-            setArenaDealId(deal.dealId)
-            setPractice(createArenaState(deal))
+            const nextId = generatePracticeId()
+            updatePracticeUrl(nextId)
+            queueMicrotask(() => {
+                setPracticeId(nextId)
+                setArenaDealId(deal.dealId)
+                setPractice(createArenaState(deal))
+                setHasStarted(true)
+            })
         }
     }, [])
+
+    // Persist active or finished practice session to localStorage
+    useEffect(() => {
+        if (typeof window === 'undefined' || !practiceId || !hasStarted) return
+        const cleanPractice = resolvingTrick ? resolvingTrick.nextStateAfterTrick : practice
+        const payload: PersistedPracticeSession = {
+            practiceId,
+            hasStarted,
+            roundNumber,
+            arenaDealId,
+            botConfigs,
+            practice: cleanPractice,
+        }
+        try {
+            window.localStorage.setItem(`${PRACTICE_SESSION_STORAGE_PREFIX}${practiceId}`, JSON.stringify(payload))
+        } catch {
+            // Ignore localStorage quota or privacy mode errors
+        }
+    }, [practiceId, hasStarted, roundNumber, arenaDealId, botConfigs, practice, resolvingTrick])
+
+    // Save finished practice match to Supabase and track analytics once per round
+    useEffect(() => {
+        if (game.status !== 'finished' || !game.state.finalResult) return
+
+        const roundKey = `${game.id}:${roundNumber}`
+        if (savedRoundRef.current === roundKey) return
+        savedRoundRef.current = roundKey
+
+        const finalResult = game.state.finalResult
+        const humanScore = finalResult.scores[HUMAN_ID]?.moneyDelta ?? 0
+        const bot1Score = finalResult.scores[BOT1_ID]?.moneyDelta ?? 0
+        const bot2Score = finalResult.scores[BOT2_ID]?.moneyDelta ?? 0
+
+        void trackEvent('game_finished', {
+            mode: 'practice',
+            round_number: roundNumber,
+            arena_deal_id: arenaDealId,
+            bid_name: game.current_bid?.name ?? null,
+            bid_successful: finalResult.bidSuccessful,
+            human_score: humanScore,
+            bot1_level: botConfigs[BOT1_ID].level,
+            bot1_version: botConfigs[BOT1_ID].version,
+            bot2_level: botConfigs[BOT2_ID].level,
+            bot2_version: botConfigs[BOT2_ID].version,
+        })
+
+        const persistMatch = async () => {
+            try {
+                const supabase = createClient()
+                const { data: { user } } = await supabase.auth.getUser()
+                if (!user?.id) return
+
+                await recordPracticeMatch(supabase, {
+                    user_id: user.id,
+                    round_number: roundNumber,
+                    arena_deal_id: arenaDealId,
+                    bot1_name: PLAYER_NAMES[BOT1_ID],
+                    bot1_level: botConfigs[BOT1_ID].level,
+                    bot1_version: botConfigs[BOT1_ID].version,
+                    bot2_name: PLAYER_NAMES[BOT2_ID],
+                    bot2_level: botConfigs[BOT2_ID].level,
+                    bot2_version: botConfigs[BOT2_ID].version,
+                    bid_name: game.current_bid?.name ?? null,
+                    bid_base_value: game.current_bid?.baseValue ?? null,
+                    bidder_seat: game.current_bid?.player_id ?? null,
+                    trump_suit: game.trump_suit ?? null,
+                    bid_successful: finalResult.bidSuccessful,
+                    human_score: humanScore,
+                    bot1_score: bot1Score,
+                    bot2_score: bot2Score,
+                    final_result: finalResult,
+                })
+            } catch (err: unknown) {
+                console.warn('[practice] Failed to persist match:', err)
+            }
+        }
+
+        void persistMatch()
+    }, [
+        game.id,
+        game.status,
+        game.state.finalResult,
+        game.current_bid,
+        game.trump_suit,
+        roundNumber,
+        arenaDealId,
+        botConfigs,
+    ])
 
     // Save Bot Arena result to localStorage when finished
     useEffect(() => {
@@ -614,12 +812,13 @@ export default function PracticePage() {
 
     // Automatic bot turn execution
     useEffect(() => {
+        if (!hasStarted) return
         if (resolvingTrick !== null) return
         if (game.status === 'finished') return
         if (game.active_player_id === HUMAN_ID) return
 
         const timer = setTimeout(() => {
-            const outcome = executeBotTurn(practice)
+            const outcome = advanceBotTurn(practice, botConfigs)
             setPractice(outcome.nextState)
             if (outcome.resolvingTrick) {
                 setResolvingTrick(outcome.resolvingTrick)
@@ -627,7 +826,7 @@ export default function PracticePage() {
         }, 650)
 
         return () => clearTimeout(timer)
-    }, [resolvingTrick, practice, game.status, game.active_player_id])
+    }, [hasStarted, resolvingTrick, practice, game.status, game.active_player_id, botConfigs])
 
     const handleNextGame = useCallback(() => {
         if (arenaDealId) {
@@ -636,6 +835,9 @@ export default function PracticePage() {
         }
         const nextRound = roundNumber + 1
         const nextDealer = getNextPlayer(game.dealer_id)
+        const nextId = generatePracticeId()
+        setPracticeId(nextId)
+        updatePracticeUrl(nextId)
         setRoundNumber(nextRound)
         setResolvingTrick(null)
         setSelectedCardId(undefined)
@@ -678,11 +880,11 @@ export default function PracticePage() {
             }
             setPractice(prev => {
                 const nextHistory = [...(prev.game.state.biddingHistory || []), { player_id: HUMAN_ID, bid: 'pass' as const }]
-                const passes = nextHistory.slice(-2).filter(h => h.bid === 'pass').length
+                const consecutivePasses = nextHistory.slice(-3).filter(h => h.bid === 'pass').length
                 let nextStatus = prev.game.status
                 let nextActive = getNextPlayer(HUMAN_ID)
 
-                if (passes >= 2 && prev.game.current_bid) {
+                if (prev.game.current_bid && (HUMAN_ID === prev.game.current_bid.player_id || consecutivePasses >= 3)) {
                     nextActive = prev.game.current_bid.player_id
                     const normalized = normalizeBid(prev.game.current_bid)
                     nextStatus = normalized.baseContract !== 'pass' && !isNoTrumpContract(normalized.baseContract)
@@ -978,8 +1180,141 @@ export default function PracticePage() {
         (game.state.tricksWon?.length || 0) >= 1
     )
 
+    const updateBotConfig = (botId: 'bot-1' | 'bot-2', patch: Partial<BotConfig>) => {
+        setBotConfigs(prev => ({
+            ...prev,
+            [botId]: { ...prev[botId], ...patch },
+        }))
+    }
+
+    const handleStartPractice = () => {
+        const nextId = generatePracticeId()
+        setPracticeId(nextId)
+        setHasStarted(true)
+        updatePracticeUrl(nextId)
+        void trackEvent('practice_started', {
+            bot1_level: botConfigs[BOT1_ID].level,
+            bot1_version: botConfigs[BOT1_ID].version,
+            bot2_level: botConfigs[BOT2_ID].level,
+            bot2_version: botConfigs[BOT2_ID].version,
+        })
+    }
+
+    if (!hasStarted) {
+        const botCards: { id: 'bot-1' | 'bot-2'; title: string; roleHint: string }[] = [
+            { id: BOT1_ID, title: 'Bot Béla', roleHint: 'Balra / 1. hely' },
+            { id: BOT2_ID, title: 'Bot Klári', roleHint: 'Jobbra / 2. hely' },
+        ]
+
+        return (
+            <div className="min-h-screen bg-slate-900 text-white flex flex-col items-center justify-center p-4">
+                <div className="w-full max-w-2xl bg-slate-950/90 border border-white/10 rounded-3xl shadow-2xl p-6 sm:p-8 flex flex-col gap-6">
+                    <div className="flex items-center justify-between gap-3">
+                        <button
+                            type="button"
+                            onClick={() => router.push('/dashboard')}
+                            className="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs sm:text-sm font-bold transition"
+                        >
+                            ← Főoldal
+                        </button>
+                        <span className="text-xs font-semibold text-emerald-400 bg-emerald-500/10 border border-emerald-500/30 px-3 py-1 rounded-full">
+                            {roundNumber}. kör
+                        </span>
+                    </div>
+
+                    <div className="text-center space-y-1">
+                        <h1 className="text-2xl sm:text-3xl font-black text-white">Gyakorlás beállítása</h1>
+                        <p className="text-xs sm:text-sm text-slate-400">
+                            Állítsd be külön-külön a két bot ellenfél erősségét és verzióját!
+                        </p>
+                    </div>
+
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                        {botCards.map(({ id, title, roleHint }) => {
+                            const cfg = botConfigs[id]
+                            return (
+                                <div
+                                    key={id}
+                                    className="bg-slate-900/90 border border-white/10 rounded-2xl p-4 flex flex-col gap-4"
+                                >
+                                    <div className="flex items-center justify-between gap-2">
+                                        <div>
+                                            <h2 className="text-base font-bold text-white">{title}</h2>
+                                            <p className="text-xs text-slate-400">{roleHint}</p>
+                                        </div>
+                                        <span className="text-xs font-bold px-2.5 py-1 rounded-lg bg-slate-800 text-emerald-300 border border-white/10">
+                                            {cfg.level} {cfg.version}
+                                        </span>
+                                    </div>
+
+                                    <div className="space-y-1.5">
+                                        <span className="text-xs font-semibold text-slate-400 block">Verzió</span>
+                                        <div
+                                            className="grid grid-cols-2 gap-1.5 bg-slate-800/80 rounded-xl p-1 border border-white/10"
+                                            role="group"
+                                            aria-label={`${title} verzió`}
+                                        >
+                                            {(['v01', 'v02'] as BotVersion[]).map(v => (
+                                                <button
+                                                    key={v}
+                                                    type="button"
+                                                    onClick={() => updateBotConfig(id, { version: v })}
+                                                    aria-pressed={cfg.version === v}
+                                                    className={`py-1.5 rounded-lg text-xs font-bold transition ${
+                                                        cfg.version === v
+                                                            ? 'bg-sky-500 text-slate-950 shadow-sm'
+                                                            : 'text-slate-300 hover:text-white'
+                                                    }`}
+                                                >
+                                                    {v}
+                                                </button>
+                                            ))}
+                                        </div>
+                                    </div>
+
+                                    <div className="space-y-1.5">
+                                        <span className="text-xs font-semibold text-slate-400 block">Erősség</span>
+                                        <div
+                                            className="flex flex-col gap-1.5"
+                                            role="group"
+                                            aria-label={`${title} erősség`}
+                                        >
+                                            {BOT_LEVEL_OPTIONS.map(({ level, title: levelTitle }) => (
+                                                <button
+                                                    key={level}
+                                                    type="button"
+                                                    onClick={() => updateBotConfig(id, { level })}
+                                                    aria-pressed={cfg.level === level}
+                                                    className={`w-full px-3 py-2 rounded-xl text-xs font-bold text-left transition border ${
+                                                        cfg.level === level
+                                                            ? 'bg-emerald-500 text-slate-950 border-emerald-400 shadow-sm'
+                                                            : 'bg-slate-800/70 text-slate-300 border-white/10 hover:text-white hover:bg-slate-800'
+                                                    }`}
+                                                >
+                                                    {levelTitle}
+                                                </button>
+                                            ))}
+                                        </div>
+                                    </div>
+                                </div>
+                            )
+                        })}
+                    </div>
+
+                    <button
+                        type="button"
+                        onClick={handleStartPractice}
+                        className="w-full py-3.5 rounded-2xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black text-base transition shadow-lg shadow-emerald-950/50 cursor-pointer"
+                    >
+                        Játék Indítása →
+                    </button>
+                </div>
+            </div>
+        )
+    }
+
     return (
-        <div className="min-h-screen bg-slate-900 flex flex-col items-center justify-between overflow-hidden fixed inset-0">
+        <div className="min-h-dvh w-full bg-slate-900 flex flex-col items-center justify-between overflow-x-hidden">
 
             {/* Top Bar */}
             <div className="w-full px-4 py-3 flex flex-wrap items-center justify-between gap-2 text-white text-xs sm:text-sm bg-black/60 backdrop-blur-md z-30">
@@ -994,6 +1329,30 @@ export default function PracticePage() {
                     <span className="hidden sm:inline text-slate-400">
                         Licit: <strong className="text-white">{game.current_bid ? `${game.current_bid.name} (${game.current_bid.baseValue} pont)` : 'Folyamatban'}</strong>
                     </span>
+                </div>
+
+                {/* Active bots summary & modify button */}
+                <div className="flex flex-wrap items-center gap-2 bg-slate-900/80 border border-white/10 rounded-xl px-2.5 py-1">
+                    <span className="text-xs font-semibold text-slate-200">
+                        {formatBotLabel(BOT1_ID, botConfigs)}
+                    </span>
+                    <span className="text-slate-500">·</span>
+                    <span className="text-xs font-semibold text-slate-200">
+                        {formatBotLabel(BOT2_ID, botConfigs)}
+                    </span>
+                    <button
+                        type="button"
+                        onClick={() => {
+                            setPracticeId(null)
+                            setHasStarted(false)
+                            if (typeof window !== 'undefined') {
+                                window.history.replaceState(null, '', '/practice')
+                            }
+                        }}
+                        className="ml-1 px-2.5 py-0.5 rounded-md bg-slate-800 hover:bg-slate-700 border border-white/10 text-emerald-300 text-xs font-bold transition cursor-pointer"
+                    >
+                        Botok módosítása
+                    </button>
                 </div>
 
                 {/* Active turn indicator */}
@@ -1050,7 +1409,7 @@ export default function PracticePage() {
             )}
 
             {/* Main Table Area */}
-            <div className="w-full max-w-5xl flex-1 flex flex-col justify-center px-2 z-30 relative">
+            <div className="w-full max-w-6xl mx-auto flex-1 flex flex-col justify-center px-2 z-30 relative">
 
                 {isBiddingPhase && isMyTurn && (
                     <div className="absolute top-1/2 left-1/2 transform -translate-x-1/2 -translate-y-1/2 z-50 w-[92%] sm:w-[540px]">
@@ -1059,6 +1418,7 @@ export default function PracticePage() {
                             onBid={handleBid}
                             disabled={myHand.length === 12 && talonCardIds.length !== 2}
                             isTenCards={myHand.length === 10}
+                            isOwnBid={game.current_bid?.player_id === HUMAN_ID}
                         />
                     </div>
                 )}
@@ -1085,7 +1445,10 @@ export default function PracticePage() {
                         <ScorePanel
                             game={game}
                             myId={HUMAN_ID}
+                            playerNames={PLAYER_NAMES}
                             onNextGame={handleNextGame}
+                            onBack={() => router.push('/dashboard')}
+                            backLabel="Vissza a Főoldalra"
                         />
                     </div>
                 )}
@@ -1094,10 +1457,11 @@ export default function PracticePage() {
                     currentTrick={game.state.currentTrick || []}
                     trumpSuit={game.trump_suit}
                     talonCount={game.state.talon?.length || 0}
+                    currentBid={game.current_bid}
                     announcements={game.state.announcements}
                     doubles={game.state.doubles}
-                    leftPlayer={{ id: BOT1_ID, name: PLAYER_NAMES[BOT1_ID], cardCount: bot1Hand.length }}
-                    rightPlayer={{ id: BOT2_ID, name: PLAYER_NAMES[BOT2_ID], cardCount: bot2Hand.length }}
+                    leftPlayer={{ id: BOT1_ID, name: formatBotLabel(BOT1_ID, botConfigs), cardCount: bot1Hand.length }}
+                    rightPlayer={{ id: BOT2_ID, name: formatBotLabel(BOT2_ID, botConfigs), cardCount: bot2Hand.length }}
                     bidWinnerId={game.current_bid?.player_id || null}
                     activePlayerId={game.active_player_id}
                     isBidding={isBiddingPhase}
@@ -1106,6 +1470,8 @@ export default function PracticePage() {
                     myId={HUMAN_ID}
                     trickWinnerId={resolvingTrick?.winnerId || null}
                     isCollectingTrick={resolvingTrick?.phase === 'collect'}
+                    gameStatus={game.status}
+                    tricksCompleted={game.state.tricksWon?.length || 0}
                 />
             </div>
 
@@ -1146,6 +1512,7 @@ export default function PracticePage() {
                 <Hand
                     cards={myHand}
                     disabled={!isMyTurn || resolvingTrick !== null || (!isPlayingPhase && !(isBiddingPhase && myHand.length === 12))}
+                    dimWhenDisabled={isPlayingPhase}
                     playableCardIds={playableCardIds}
                     onPlayCard={handlePlayCard}
                     selectedCardId={selectedCardId}

@@ -6,6 +6,7 @@ interface CardProps {
     card: CardType
     onClick?: () => void
     disabled?: boolean
+    dimWhenDisabled?: boolean
     className?: string
     selected?: boolean
 }
@@ -46,7 +47,7 @@ const RANK_LABELS: Record<Rank, string> = {
     asz: 'Ász',
 }
 
-export function PlayingCard({ card, onClick, disabled, className, selected }: CardProps) {
+export function PlayingCard({ card, onClick, disabled, dimWhenDisabled = true, className, selected }: CardProps) {
     const suitFile = SUIT_TO_FILE[card.suit]
     const rankFile = RANK_TO_FILE[card.rank]
     const cardLabel = `${SUIT_LABELS[card.suit]} ${RANK_LABELS[card.rank]}`
@@ -57,8 +58,10 @@ export function PlayingCard({ card, onClick, disabled, className, selected }: Ca
             title={cardLabel}
             onClick={!disabled ? onClick : undefined}
             className={cn(
-                "group relative flex items-center justify-center w-20 sm:w-24 md:w-[104px] aspect-[181/293] rounded-xl border-2 bg-amber-50 shadow-md transition-all duration-200 select-none",
-                disabled ? "opacity-35 grayscale-[40%] cursor-not-allowed" : "hover:-translate-y-4 hover:shadow-xl cursor-pointer",
+                "group relative flex items-center justify-center w-[62px] sm:w-24 md:w-[104px] aspect-[181/293] rounded-xl border-2 bg-amber-50 shadow-md transition-all duration-200 select-none",
+                disabled
+                    ? (dimWhenDisabled ? "opacity-35 grayscale-[40%] cursor-not-allowed" : "opacity-100 cursor-default")
+                    : "hover:-translate-y-4 hover:shadow-xl cursor-pointer",
                 selected ? "border-blue-500 ring-2 ring-blue-400 -translate-y-4" : "border-slate-300",
                 className
             )}

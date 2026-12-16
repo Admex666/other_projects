@@ -2,6 +2,7 @@ import React from 'react'
 import Link from 'next/link'
 import { redirect } from 'next/navigation'
 import { createClient } from '@/utils/supabase/server'
+import { isAdminEmail } from '@/lib/auth/admin'
 
 interface AnalyticsEventRow {
     id: string
@@ -17,6 +18,10 @@ export default async function AdminPage() {
 
     if (!user) {
         redirect('/')
+    }
+
+    if (!isAdminEmail(user.email)) {
+        redirect('/dashboard')
     }
 
     const [

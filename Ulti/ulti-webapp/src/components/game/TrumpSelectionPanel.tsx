@@ -13,11 +13,11 @@ const suitColors: Record<string, string> = {
     'makk': 'text-amber-900 bg-amber-50 hover:bg-amber-100 border-amber-200 ring-amber-800'
 }
 
-const suitSymbols: Record<string, string> = {
-    'piros': '♥ Piros',
-    'tok': '🔔 Tök',
-    'zold': '🍃 Zöld',
-    'makk': '🌰 Makk'
+const suitMeta: Record<string, { label: string; img: string }> = {
+    'piros': { label: 'Piros', img: '/cards/suits/heart.png' },
+    'tok': { label: 'Tök', img: '/cards/suits/bell.png' },
+    'zold': { label: 'Zöld', img: '/cards/suits/leaf.png' },
+    'makk': { label: 'Makk', img: '/cards/suits/acorn.png' }
 }
 
 export function TrumpSelectionPanel({ onSelectTrump, disabled }: TrumpSelectionPanelProps) {
@@ -51,8 +51,13 @@ export function TrumpSelectionPanel({ onSelectTrump, disabled }: TrumpSelectionP
                             disabled && "opacity-50 cursor-not-allowed"
                         )}
                     >
-                        <span className="text-3xl">{suitSymbols[suit].split(' ')[0]}</span>
-                        <span>{suitSymbols[suit].split(' ')[1]}</span>
+                        <img
+                            src={suitMeta[suit].img}
+                            alt={suitMeta[suit].label}
+                            draggable={false}
+                            className="w-10 h-10 sm:w-12 sm:h-12 object-contain"
+                        />
+                        <span>{suitMeta[suit].label}</span>
                     </button>
                 ))}
             </div>

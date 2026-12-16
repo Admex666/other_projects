@@ -322,7 +322,7 @@ export default function GamePage({ params }: { params: Promise<{ id: string }> }
     })()
 
     return (
-        <div className="min-h-screen bg-slate-900 flex flex-col items-center justify-between overflow-hidden fixed inset-0">
+        <div className="min-h-dvh w-full bg-slate-900 flex flex-col items-center justify-between overflow-x-hidden">
 
             {/* Top Bar / Opponent info placeholder */}
             <div className="w-full p-4 flex justify-between text-white text-sm bg-black/50 backdrop-blur-md">
@@ -340,7 +340,7 @@ export default function GamePage({ params }: { params: Promise<{ id: string }> }
             </div>
 
             {/* Main Table Area */}
-            <div className="w-full max-w-5xl flex-1 flex flex-col justify-center px-2 z-10">
+            <div className="w-full max-w-6xl mx-auto flex-1 flex flex-col justify-center px-2 z-10 relative">
 
                 {isBiddingPhase && isMyTurn && (
                     <div className="absolute top-1/2 left-1/2 transform -translate-x-1/2 -translate-y-1/2 z-50 w-[92%] sm:w-[540px]">
@@ -349,6 +349,7 @@ export default function GamePage({ params }: { params: Promise<{ id: string }> }
                             onBid={handleBid}
                             disabled={isBidding || (myHand.length === 12 && talonCardIds.length !== 2)}
                             isTenCards={myHand.length === 10}
+                            isOwnBid={currentGame.current_bid?.player_id === user.id}
                         />
                     </div>
                 )}
@@ -379,6 +380,7 @@ export default function GamePage({ params }: { params: Promise<{ id: string }> }
                         <ScorePanel
                             game={currentGame}
                             myId={user.id}
+                            playerNames={playerNames}
                             onNextGame={handleNextGame}
                         />
                     </div>
@@ -388,6 +390,7 @@ export default function GamePage({ params }: { params: Promise<{ id: string }> }
                     currentTrick={currentGame.state.currentTrick || []}
                     trumpSuit={currentGame.trump_suit}
                     talonCount={currentGame.state.talon?.length || 0}
+                    currentBid={currentGame.current_bid}
                     announcements={currentGame.state.announcements}
                     doubles={currentGame.state.doubles}
                     myId={user.id}
@@ -396,7 +399,10 @@ export default function GamePage({ params }: { params: Promise<{ id: string }> }
                     bidWinnerId={currentGame.current_bid?.player_id || null}
                     activePlayerId={currentGame.active_player_id}
                     isBidding={isBiddingPhase}
+                    biddingHistory={currentGame.state.biddingHistory}
                     playerNames={playerNames}
+                    gameStatus={currentGame.status}
+                    tricksCompleted={currentGame.state.tricksWon?.length || 0}
                 />
             </div>
 
@@ -405,6 +411,7 @@ export default function GamePage({ params }: { params: Promise<{ id: string }> }
                 <Hand
                     cards={myHand}
                     disabled={!isMyTurn || (!isPlayingPhase && !(isBiddingPhase && myHand.length === 12))}
+                    dimWhenDisabled={isPlayingPhase}
                     playableCardIds={playableCardIds}
                     onPlayCard={handlePlayCard}
                     selectedCardId={selectedCardId}

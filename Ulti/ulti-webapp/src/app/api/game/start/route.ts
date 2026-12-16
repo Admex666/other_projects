@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server'
 import { createClient } from '@/utils/supabase/server'
 import { Card, generateDeck, shuffleDeck, dealCards } from '@/lib/game/deck'
 import { getNextCounterClockwisePlayer } from '@/lib/game/rules'
+import { appendGameEvent } from '@/lib/game/persistence'
 
 export async function POST(request: Request) {
     try {
@@ -91,6 +92,12 @@ export async function POST(request: Request) {
             .single()
 
         if (gameError) throw gameError
+
+        await appendGameEvent(supabase, game.id, 'game_started', {
+            dealer_id: dealerId,
+            active_player_id: activePlayerId,
+            players: [p1, p2, p3],
+        })
 
         // Important: DO NOT SEND THE FULL STATE (with everyone's cards) TO THE CLIENT!
         // We only send back success, the client will subscribe to the game and fetch myHand via a secure endpoint later,
