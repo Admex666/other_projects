@@ -110,6 +110,13 @@ function sortCards(cards: Card[]): Card[] {
     })
 }
 
+function getSideFanTransform(idx: number, total: number): string {
+    const t = idx - (total - 1) / 2
+    const angle = t * 3.8
+    const yOffset = Math.round(t * t * 1.1)
+    return `rotate(${angle}deg) translateY(${yOffset}px)`
+}
+
 function cloneHands(hands: Record<SeatIndex, Card[]>): Record<SeatIndex, Card[]> {
     return {
         0: [...hands[0]],
@@ -474,9 +481,9 @@ function ReplayViewerContent({ replay, onClose }: ReplayViewerProps) {
                 )}
             </div>
 
-            {/* Mobile Revealed Opponent Hands (Seat 1 & Seat 2) */}
+            {/* Compact Revealed Opponent Hands (< xl) */}
             {showAllHands && (
-                <div className="md:hidden bg-slate-950/75 border-b border-slate-800 px-3 py-2 grid grid-cols-1 sm:grid-cols-2 gap-2">
+                <div className="xl:hidden bg-slate-950/75 border-b border-slate-800 px-3 py-2 grid grid-cols-1 sm:grid-cols-2 gap-2">
                     {([1, 2] as SeatIndex[]).map(seat => (
                         <div
                             key={seat}
@@ -504,13 +511,20 @@ function ReplayViewerContent({ replay, onClose }: ReplayViewerProps) {
                 <div className="w-full flex items-center justify-center gap-2 lg:gap-4">
                     {/* Seat 2 (Left / Top-Left, +120° — acts before Seat 0 in 0 -> 1 -> 2 -> 0) */}
                     {showAllHands && (
-                        <div className="hidden md:flex flex-col items-center justify-center w-44 lg:w-48 shrink-0 min-h-[240px]">
-                            <div className="flex -space-x-6 items-center justify-center rotate-[120deg]">
+                        <div className="hidden xl:flex flex-col items-center justify-center w-36 2xl:w-44 shrink-0 min-h-[220px]">
+                            <div className="flex -space-x-7 2xl:-space-x-6 items-center justify-center rotate-[120deg]">
                                 {sortCards(currentStep.hands[2]).map((card, idx) => (
-                                    <div key={card.id} style={{ zIndex: idx }}>
+                                    <div
+                                        key={card.id}
+                                        className="transition-transform duration-300"
+                                        style={{
+                                            transform: getSideFanTransform(idx, currentStep.hands[2].length),
+                                            zIndex: idx,
+                                        }}
+                                    >
                                         <PlayingCard
                                             card={card}
-                                            className="w-11 sm:w-11 md:w-11 rounded-lg"
+                                            className="w-9 2xl:w-11 rounded-lg"
                                         />
                                     </div>
                                 ))}
@@ -625,13 +639,20 @@ function ReplayViewerContent({ replay, onClose }: ReplayViewerProps) {
 
                     {/* Seat 1 (Right / Top-Right, -120° — acts after Seat 0 in 0 -> 1 -> 2 -> 0) */}
                     {showAllHands && (
-                        <div className="hidden md:flex flex-col items-center justify-center w-44 lg:w-48 shrink-0 min-h-[240px]">
-                            <div className="flex -space-x-6 items-center justify-center -rotate-[120deg]">
+                        <div className="hidden xl:flex flex-col items-center justify-center w-36 2xl:w-44 shrink-0 min-h-[220px]">
+                            <div className="flex -space-x-7 2xl:-space-x-6 items-center justify-center -rotate-[120deg]">
                                 {sortCards(currentStep.hands[1]).map((card, idx) => (
-                                    <div key={card.id} style={{ zIndex: idx }}>
+                                    <div
+                                        key={card.id}
+                                        className="transition-transform duration-300"
+                                        style={{
+                                            transform: getSideFanTransform(idx, currentStep.hands[1].length),
+                                            zIndex: idx,
+                                        }}
+                                    >
                                         <PlayingCard
                                             card={card}
-                                            className="w-11 sm:w-11 md:w-11 rounded-lg"
+                                            className="w-9 2xl:w-11 rounded-lg"
                                         />
                                     </div>
                                 ))}
@@ -712,9 +733,16 @@ function ReplayViewerContent({ replay, onClose }: ReplayViewerProps) {
                         )}
                     </div>
 
-                    <div className="flex justify-center -space-x-4 sm:-space-x-5 px-4 pt-3 pb-1 overflow-x-auto max-w-full">
+                    <div className="flex justify-center -space-x-5 sm:-space-x-6 px-4 pt-3 pb-5 overflow-x-auto max-w-full">
                         {sortCards(currentStep.hands[0]).map((card, idx) => (
-                            <div key={card.id} style={{ zIndex: idx }}>
+                            <div
+                                key={card.id}
+                                className="transition-transform duration-300"
+                                style={{
+                                    transform: getSideFanTransform(idx, currentStep.hands[0].length),
+                                    zIndex: idx,
+                                }}
+                            >
                                 <PlayingCard
                                     card={card}
                                     className="w-14 sm:w-16 md:w-[68px] rounded-lg"

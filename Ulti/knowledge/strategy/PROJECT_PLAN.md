@@ -82,9 +82,9 @@ flowchart LR
 
 | Fázis | Időtáv | Fő fókusz | Kimenet / Definition of Done | Felelős AI Ops szerep |
 | :--- | :--- | :--- | :--- | :--- |
-| **P0.1** | 1–3. hét | Játékmotor & AI Bot | Teljes [[ULTI_szabalyzat]] (kombinált licitek, csendesek, kontrák), 100% tesztelt motor, offline/gyakorló bot | `lead-developer`, `qa-validator` |
-| **P0.2** | 4–6. hét | Academy & Analitika | `analytics_events` + `game_events`, Ulti Academy első 8 lecke, matchmaking, `/admin` Founder Dashboard | `fullstack-engineer`, `data-analyst` |
-| **P1** | 7–10. hét | Retention & Mastery | Daily Hand, parti utáni elemzés (bot + LLM), Skill Profile, heti célok, kezdő liga, meghívók | `ai-optimization`, `fullstack-engineer`, `data-analyst` |
+| **P0.1** | 1–3. hét | ✅ **Kész** | Teljes [[ULTI_szabalyzat]] (kombinált licitek, önrablás, csendesek, kontrák, `breakdown`), Vitest tesztek, `L1–L3` (`v01/v02`) botok, `/practice` & online asztal | `lead-developer`, `qa-validator` |
+| **P0.2** | 4–6. hét | ✅ **Kész** | `analytics_events`, `game_events`, `practice_matches`, `record_game_stats` RPC, Ulti Academy (8 lecke), matchmaking, `/admin` Founder Dashboard | `fullstack-engineer`, `data-analyst` |
+| **P1** | 7–10. hét | 🚧 **Folyamatban** | **Kész:** `/bot-arena` (v01/v02 + ReplayViewer), `/ev-review` (Chess.com-stílusú EV értékelő + Spot gyakorló). **Hátra:** Daily Hand, Skill Profile, heti célok, kezdő liga | `ai-optimization`, `fullstack-engineer`, `data-analyst` |
 | **P2** | 11–14. hét | Growth & Közösség | Privát klubok, Rivalries, egyetemi/klubversenyek, automatikus social tartalom és heti riport | `b2b-growth`, `workflow-architect` |
 | **P3** | 15+ hét | Monetizáció & Bővítés | Stripe Freemium + Klub-előfizetés, fizikai/offline esemény támogatás, új játékok (Snapszer, 66) | `decision-architect`, `fullstack-engineer` |
 

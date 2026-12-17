@@ -246,7 +246,7 @@ function isBetliViableL2(tenCardHand: Card[]): boolean {
     return true
 }
 
-function countSureTricks(tenCardHand: Card[], trumpSuit: Suit): number {
+export function countSureTricks(tenCardHand: Card[], trumpSuit: Suit): number {
     let tricks = 0
     for (const suit of SUITS) {
         const sc = tenCardHand.filter(c => c.suit === suit)

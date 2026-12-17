@@ -21,7 +21,7 @@ Canonical truth, runtime configuration, data sources, endpoints, ports, schemas.
 
 ### 3. Architectural Decisions (`knowledge/decisions/`)
 Numbered Architectural Decision Records (ADRs).
-- Record why specific libraries, designs, or trade-offs were selected.
+- [[ADR-001-deterministic-engine-and-pimc-ev]] (`knowledge/decisions/ADR-001-deterministic-engine-and-pimc-ev.md`) — Deterministic Ulti engine, L1–L3 v01/v02 bots, EV/GTO review, RLS-safe stats, and admin guard.
 
 ### 4. Inviolable Rules (`knowledge/rules/`)
 Non-negotiable engineering principles, safety constraints, and QA quality gates.

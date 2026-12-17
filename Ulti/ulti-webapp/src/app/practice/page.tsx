@@ -1,12 +1,21 @@
 'use client'
 
 import React, { useEffect, useState, useCallback, useRef } from 'react'
+import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { createClient } from '@/utils/supabase/client'
 import { recordPracticeMatch } from '@/lib/game/persistence'
 import { trackEvent } from '@/lib/analytics/events'
 import { Card, Suit, generateDeck, shuffleDeck, dealCards } from '@/lib/game/deck'
-import { BENCHMARK_DEALS, BenchmarkDeal } from '@/lib/game/benchmark'
+import {
+    BENCHMARK_DEALS,
+    BenchmarkDeal,
+    BidHistoryEntry,
+    DoubleEntryReplay,
+    HandReplay,
+    SeatIndex,
+    TrickReplay,
+} from '@/lib/game/benchmark'
 import {
     AVAILABLE_BIDS,
     Bid,
@@ -69,10 +78,26 @@ interface AnnounceHistoryEntry {
     action: 'announced' | 'doubled' | 'throw_in' | 'pass'
 }
 
+const PRACTICE_REPLAYS_STORAGE_KEY = 'ulti_practice_replays'
+const MAX_PRACTICE_REPLAYS = 20
+
+function toSeatIndex(playerId: string): SeatIndex {
+    if (playerId === HUMAN_ID) return 0
+    if (playerId === BOT1_ID) return 1
+    return 2
+}
+
+function toSeatPlayerId(playerId: string): string {
+    return `seat-${toSeatIndex(playerId)}`
+}
+
 interface PracticeState {
     game: Game
     announceHistory: AnnounceHistoryEntry[]
     actionLog: string[]
+    initialHands?: Record<SeatIndex, Card[]>
+    replayBidHistory?: BidHistoryEntry[]
+    humanTookTalonPending?: boolean
 }
 
 interface ResolvingTrick {
@@ -92,6 +117,12 @@ function createPracticeState(dealerId: string, roundNumber: number): PracticeSta
     const firstBidderId = getNextPlayer(dealerId)
     const thirdPlayerId = getNextPlayer(firstBidderId)
 
+    const initialHandsMap: Record<string, Card[]> = {
+        [dealerId]: dealt.player3,
+        [firstBidderId]: dealt.player1,
+        [thirdPlayerId]: dealt.player2,
+    }
+
     const game: Game = {
         id: `practice-${roundNumber}`,
         room_id: 'practice',
@@ -101,11 +132,7 @@ function createPracticeState(dealerId: string, roundNumber: number): PracticeSta
         current_bid: null,
         trump_suit: null,
         state: {
-            hands: {
-                [dealerId]: dealt.player3,
-                [firstBidderId]: dealt.player1,
-                [thirdPlayerId]: dealt.player2,
-            },
+            hands: initialHandsMap,
             talon: [],
             biddingHistory: [],
             announcements: [],
@@ -119,6 +146,13 @@ function createPracticeState(dealerId: string, roundNumber: number): PracticeSta
         game,
         announceHistory: [],
         actionLog: [`${roundNumber}. leosztás: ${PLAYER_NAMES[dealerId]} osztott, ${PLAYER_NAMES[firstBidderId]} kezd (12 lap).`],
+        initialHands: {
+            0: [...(initialHandsMap[HUMAN_ID] || [])],
+            1: [...(initialHandsMap[BOT1_ID] || [])],
+            2: [...(initialHandsMap[BOT2_ID] || [])],
+        },
+        replayBidHistory: [],
+        humanTookTalonPending: false,
     }
 }
 
@@ -150,6 +184,13 @@ function createArenaState(deal: BenchmarkDeal): PracticeState {
         game,
         announceHistory: [],
         actionLog: [`Bot Aréna (${deal.dealId}): ${PLAYER_NAMES[BOT2_ID]} osztott, Te kezdesz (12 lap).`],
+        initialHands: {
+            0: [...deal.hands[0]],
+            1: [...deal.hands[1]],
+            2: [...deal.hands[2]],
+        },
+        replayBidHistory: [],
+        humanTookTalonPending: false,
     }
 }
 
@@ -345,10 +386,17 @@ function advanceBotTurn(
                     : 'announce'
             }
 
+            const botSeat = toSeatIndex(botId)
+            const botSeatPlayerId = `seat-${botSeat}`
+
             return {
                 nextState: {
                     ...prev,
                     actionLog: appendLog(prev.actionLog, `${botName} passzolt.`),
+                    replayBidHistory: [
+                        ...(prev.replayBidHistory || []),
+                        { seat: botSeat, playerId: botSeatPlayerId, action: 'pass' },
+                    ],
                     game: {
                         ...game,
                         status: nextStatus,
@@ -371,11 +419,23 @@ function advanceBotTurn(
             const droppedObjects = combined.filter(c => dropSet.has(c.id))
             const keptHand = combined.filter(c => !dropSet.has(c.id))
             const bid = decision.bid ?? createBid({ baseContract: 'parti', player_id: botId })
+            const botSeat = toSeatIndex(botId)
+            const botSeatPlayerId = `seat-${botSeat}`
 
             return {
                 nextState: {
                     ...prev,
                     actionLog: appendLog(prev.actionLog, `${botName} felvette a talont és bemondta: ${bid.name}`),
+                    replayBidHistory: [
+                        ...(prev.replayBidHistory || []),
+                        {
+                            seat: botSeat,
+                            playerId: botSeatPlayerId,
+                            action: 'take_talon',
+                            bid: { ...bid, player_id: botSeatPlayerId },
+                            droppedCards: [dropIds[0], dropIds[1]],
+                        },
+                    ],
                     game: {
                         ...game,
                         current_bid: bid,
@@ -396,18 +456,33 @@ function advanceBotTurn(
         const bid = decision.bid ?? createBid({ baseContract: 'parti', player_id: botId })
         let nextBotHand = botHand
         let nextTalon = game.state.talon || []
+        let droppedPair: [string, string] | undefined
 
         if (botHand.length === 12) {
             const dropIds = decision.droppedCards ?? chooseBotDropCards(botHand)
             const dropSet = new Set(dropIds)
             nextTalon = botHand.filter(c => dropSet.has(c.id))
             nextBotHand = botHand.filter(c => !dropSet.has(c.id))
+            droppedPair = [dropIds[0], dropIds[1]]
         }
+
+        const botSeat = toSeatIndex(botId)
+        const botSeatPlayerId = `seat-${botSeat}`
 
         return {
             nextState: {
                 ...prev,
                 actionLog: appendLog(prev.actionLog, `${botName} bemondta: ${bid.name}`),
+                replayBidHistory: [
+                    ...(prev.replayBidHistory || []),
+                    {
+                        seat: botSeat,
+                        playerId: botSeatPlayerId,
+                        action: 'place_bid',
+                        bid: { ...bid, player_id: botSeatPlayerId },
+                        droppedCards: droppedPair,
+                    },
+                ],
                 game: {
                     ...game,
                     current_bid: bid,
@@ -696,6 +771,75 @@ export default function PracticePage() {
         const bot1Score = finalResult.scores[BOT1_ID]?.moneyDelta ?? 0
         const bot2Score = finalResult.scores[BOT2_ID]?.moneyDelta ?? 0
 
+        try {
+            const rawTricks = game.state.tricksWon || []
+            const tricks: TrickReplay[] = rawTricks.map((t, idx) => {
+                const cards = t.cards.map(c => ({
+                    seat: toSeatIndex(c.player_id),
+                    playerId: toSeatPlayerId(c.player_id),
+                    card: c.card,
+                }))
+                const cardPoints = cards.reduce(
+                    (sum, tc) => sum + (tc.card.rank === 'asz' || tc.card.rank === 'x' ? 10 : 0),
+                    0
+                )
+                return {
+                    trickIndex: idx,
+                    leadSeat: cards[0]?.seat ?? 0,
+                    cards,
+                    winnerSeat: toSeatIndex(t.winner),
+                    points: cardPoints + (idx === rawTricks.length - 1 ? 10 : 0),
+                }
+            })
+
+            const rawBid = game.current_bid ?? createBid({ baseContract: 'parti', player_id: HUMAN_ID })
+            const bidderSeat = toSeatIndex(rawBid.player_id)
+            const bidderId = `seat-${bidderSeat}`
+            const replayEntry: HandReplay = {
+                dealId: arenaDealId
+                    ? `${arenaDealId}-r${roundNumber}-${Date.now().toString(36)}`
+                    : `practice-r${roundNumber}-${Date.now().toString(36)}`,
+                seed: 0,
+                initialHands: practice.initialHands ?? { 0: [], 1: [], 2: [] },
+                talon: game.state.talon || [],
+                bidHistory: practice.replayBidHistory ?? [],
+                finalContract: {
+                    bidderSeat,
+                    bidderId,
+                    bid: { ...rawBid, player_id: bidderId },
+                    trumpSuit: (game.trump_suit as Suit | null) ?? null,
+                },
+                announcements: (game.state.announcements || []).map(a => ({
+                    seat: toSeatIndex(a.player_id),
+                    playerId: toSeatPlayerId(a.player_id),
+                    suit: a.suit as Suit,
+                    type: a.type,
+                })),
+                doubles: (game.state.doubles || [])
+                    .filter(d => d.type === 'kontra' || d.type === 'rekontra')
+                    .map(d => ({
+                        seat: toSeatIndex(d.player_id),
+                        playerId: toSeatPlayerId(d.player_id),
+                        type: d.type as DoubleEntryReplay['type'],
+                    })),
+                tricks,
+                finalScores: {
+                    0: humanScore,
+                    1: bot1Score,
+                    2: bot2Score,
+                },
+                bidderWon: finalResult.bidSuccessful,
+            }
+
+            const existingRaw = window.localStorage.getItem(PRACTICE_REPLAYS_STORAGE_KEY)
+            const existingParsed = existingRaw ? JSON.parse(existingRaw) : []
+            const existingList: HandReplay[] = Array.isArray(existingParsed) ? existingParsed : []
+            const nextReplays = [replayEntry, ...existingList].slice(0, MAX_PRACTICE_REPLAYS)
+            window.localStorage.setItem(PRACTICE_REPLAYS_STORAGE_KEY, JSON.stringify(nextReplays))
+        } catch {
+            // Ignore localStorage quota or privacy mode errors
+        }
+
         void trackEvent('game_finished', {
             mode: 'practice',
             round_number: roundNumber,
@@ -745,11 +889,17 @@ export default function PracticePage() {
         game.id,
         game.status,
         game.state.finalResult,
+        game.state.tricksWon,
+        game.state.talon,
+        game.state.announcements,
+        game.state.doubles,
         game.current_bid,
         game.trump_suit,
         roundNumber,
         arenaDealId,
         botConfigs,
+        practice.initialHands,
+        practice.replayBidHistory,
     ])
 
     // Save Bot Arena result to localStorage when finished
@@ -858,6 +1008,7 @@ export default function PracticePage() {
             setPractice(prev => ({
                 ...prev,
                 actionLog: appendLog(prev.actionLog, 'Te felvetted a talont.'),
+                humanTookTalonPending: true,
                 game: {
                     ...prev.game,
                     state: {
@@ -895,6 +1046,10 @@ export default function PracticePage() {
                 return {
                     ...prev,
                     actionLog: appendLog(prev.actionLog, 'Te passzoltál.'),
+                    replayBidHistory: [
+                        ...(prev.replayBidHistory || []),
+                        { seat: 0, playerId: 'seat-0', action: 'pass' },
+                    ],
                     game: {
                         ...prev.game,
                         status: nextStatus,
@@ -957,10 +1112,24 @@ export default function PracticePage() {
             nextHand = myHand.filter(c => !dropSet.has(c.id))
         }
 
+        const droppedPair: [string, string] | undefined =
+            myHand.length === 12 ? [talonCardIds[0], talonCardIds[1]] : undefined
+
         setTalonCardIds([])
         setPractice(prev => ({
             ...prev,
             actionLog: appendLog(prev.actionLog, `Te bemondtad: ${bidObj.name}`),
+            humanTookTalonPending: false,
+            replayBidHistory: [
+                ...(prev.replayBidHistory || []),
+                {
+                    seat: 0,
+                    playerId: 'seat-0',
+                    action: prev.humanTookTalonPending ? 'take_talon' : 'place_bid',
+                    bid: { ...bidObj, player_id: 'seat-0' },
+                    droppedCards: droppedPair,
+                },
+            ],
             game: {
                 ...prev.game,
                 current_bid: bidObj,
@@ -1355,8 +1524,14 @@ export default function PracticePage() {
                     </button>
                 </div>
 
-                {/* Active turn indicator */}
+                {/* Active turn indicator & EV Review link */}
                 <div className="flex items-center gap-2">
+                    <Link
+                        href="/ev-review"
+                        className="px-3 py-1 rounded-lg bg-indigo-600/90 hover:bg-indigo-500 text-white font-bold transition shadow-sm"
+                    >
+                        🧠 EV Értékelés
+                    </Link>
                     {isMyTurn ? (
                         <span className="bg-green-600 px-3 py-1 rounded-full text-white font-bold animate-pulse">
                             Te jössz!

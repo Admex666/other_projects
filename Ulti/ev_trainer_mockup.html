@@ -1,0 +1,767 @@
+<!DOCTYPE html>
+<html lang="hu">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Ulti GTO / EV Gyakorló & Chess.com-stílusú Meccs Értékelő Mockup</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: #090d16;
+      color: #f8fafc;
+      min-height: 100vh;
+      padding: 16px;
+    }
+    .page {
+      max-width: 1360px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    /* Top Header & Mode Switcher */
+    .topbar {
+      background: rgba(15, 23, 42, 0.94);
+      border: 1px solid rgba(255,255,255,0.12);
+      border-radius: 16px;
+      padding: 12px 16px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .brand { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+    .brand h1 { font-size: 18px; font-weight: 900; color: #fbbf24; }
+    .brand span {
+      font-size: 11px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.08em;
+      padding: 3px 9px; border-radius: 999px;
+      background: rgba(16, 185, 129, 0.16); color: #6ee7b7; border: 1px solid rgba(52, 211, 153, 0.4);
+    }
+    .mode-tabs { display: flex; gap: 8px; flex-wrap: wrap; }
+    .tab-btn {
+      border: 1px solid rgba(255,255,255,0.18);
+      background: #1e293b;
+      color: #e2e8f0;
+      padding: 8px 14px;
+      border-radius: 10px;
+      font-size: 13px;
+      font-weight: 800;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+    .tab-btn:hover { background: #334155; }
+    .tab-btn.active {
+      background: rgba(245, 158, 11, 0.22);
+      border-color: #fbbf24;
+      color: #fde68a;
+    }
+
+    .hidden { display: none !important; }
+
+    /* Shared Panel Styles */
+    .panel {
+      background: rgba(15, 23, 42, 0.94);
+      border: 1px solid rgba(255,255,255,0.12);
+      border-radius: 18px;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .panel h2 {
+      font-size: 15px;
+      font-weight: 900;
+      color: #f8fafc;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    /* Match Selector Bar */
+    .match-bar {
+      background: rgba(15, 23, 42, 0.92);
+      border: 1px solid rgba(255,255,255,0.12);
+      border-radius: 14px;
+      padding: 10px 14px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .match-select-group { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+    .match-select {
+      background: #1e293b;
+      color: #f8fafc;
+      border: 1px solid rgba(255,255,255,0.2);
+      border-radius: 10px;
+      padding: 7px 12px;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    /* Review Layout */
+    .review-grid {
+      display: grid;
+      grid-template-columns: 1.35fr 1fr;
+      gap: 16px;
+      align-items: start;
+    }
+    @media (max-width: 1060px) { .review-grid { grid-template-columns: 1fr; } }
+
+    /* Table Card */
+    .table-card {
+      background: radial-gradient(circle at 50% 45%, #166534 0%, #14532d 70%, #052e16 100%);
+      border-radius: 24px;
+      border: 6px solid rgba(120, 53, 15, 0.65);
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 12px;
+      min-height: 410px;
+      box-shadow: inset 0 0 50px rgba(0,0,0,0.45);
+    }
+    .hud {
+      margin: 0 auto;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 8px 16px;
+      border-radius: 16px;
+      background: rgba(9, 13, 22, 0.9);
+      border: 2px solid rgba(248, 113, 113, 0.65);
+    }
+    .hud-icon {
+      width: 38px; height: 38px; border-radius: 10px;
+      background: rgba(255,255,255,0.95); padding: 5px;
+      display: flex; align-items: center; justify-content: center;
+    }
+    .hud-icon img { width: 100%; height: 100%; object-fit: contain; }
+    .hud-meta { font-size: 12px; }
+    .hud-meta strong { font-size: 15px; color: #fca5a5; }
+    .hud-pill {
+      display: inline-block; margin-top: 2px;
+      font-size: 11px; font-weight: 800; color: #fef3c7;
+      background: rgba(245, 158, 11, 0.2); border: 1px solid rgba(251, 191, 36, 0.45);
+      padding: 1px 8px; border-radius: 999px;
+    }
+
+    .arena-middle {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 6px 2px;
+    }
+    .seat {
+      background: rgba(0,0,0,0.68);
+      border: 1px solid rgba(255,255,255,0.18);
+      border-radius: 14px;
+      padding: 9px 11px;
+      width: 152px;
+      flex-shrink: 0;
+    }
+    .seat.active-seat { border-color: #fbbf24; box-shadow: 0 0 0 2px rgba(251,191,36,0.28); }
+    .seat-dir { font-size: 10px; color: #6ee7b7; font-weight: 700; }
+    .seat-name { font-size: 13px; font-weight: 800; margin-top: 2px; }
+    .seat-role {
+      margin-top: 5px; font-size: 10px; font-weight: 900; text-align: center;
+      padding: 2px 8px; border-radius: 999px;
+    }
+    .role-def { background: #0284c7; color: #fff; }
+    .role-bid { background: #fbbf24; color: #0f172a; }
+
+    .trick-center {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      flex: 1;
+      min-height: 120px;
+    }
+    .played-slot { display: flex; flex-direction: column; align-items: center; gap: 4px; }
+    .played-slot img { width: 68px; border-radius: 8px; box-shadow: 0 10px 24px rgba(0,0,0,0.5); }
+    .played-label {
+      font-size: 10px; font-weight: 800; background: rgba(0,0,0,0.75);
+      padding: 2px 7px; border-radius: 999px; color: #cbd5e1;
+    }
+
+    /* Chess.com EV Graph */
+    .ev-graph-wrap {
+      background: rgba(9, 13, 22, 0.72);
+      border: 1px solid rgba(255,255,255,0.1);
+      border-radius: 14px;
+      padding: 10px 12px;
+    }
+    .ev-graph-header {
+      display: flex; justify-content: space-between; align-items: center;
+      font-size: 11px; font-weight: 800; color: #94a3b8; margin-bottom: 6px;
+    }
+    svg.ev-svg { width: 100%; height: 110px; display: block; overflow: visible; }
+    .graph-dot { cursor: pointer; transition: r 0.15s; }
+    .graph-dot:hover { r: 7; }
+
+    /* Playback Controls */
+    .controls-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .ctrl-btn {
+      background: #1e293b;
+      border: 1px solid rgba(255,255,255,0.16);
+      color: #f8fafc;
+      padding: 6px 12px;
+      border-radius: 9px;
+      font-size: 12px;
+      font-weight: 800;
+      cursor: pointer;
+    }
+    .ctrl-btn:hover { background: #334155; }
+    .ctrl-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+
+    /* Move List (Chess.com style) */
+    .move-list {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      max-height: 290px;
+      overflow-y: auto;
+      padding-right: 4px;
+    }
+    .move-row {
+      display: grid;
+      grid-template-columns: 36px 1fr auto auto;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 10px;
+      border-radius: 11px;
+      background: rgba(30, 41, 59, 0.55);
+      border: 1px solid rgba(255,255,255,0.07);
+      cursor: pointer;
+      font-size: 12px;
+      transition: all 0.12s;
+    }
+    .move-row:hover { background: rgba(51, 65, 85, 0.7); }
+    .move-row.active { border-color: #fbbf24; background: rgba(245, 158, 11, 0.14); }
+    .move-num { color: #94a3b8; font-weight: 800; font-size: 11px; }
+    .move-who { font-weight: 800; color: #f8fafc; }
+    .move-card { color: #cbd5e1; font-weight: 600; font-size: 11px; }
+
+    .badge {
+      font-size: 10px; font-weight: 900; padding: 2px 8px; border-radius: 999px; white-space: nowrap;
+    }
+    .b-best { background: rgba(16, 185, 129, 0.22); color: #6ee7b7; border: 1px solid rgba(52,211,153,0.5); }
+    .b-good { background: rgba(56, 189, 248, 0.2); color: #7dd3fc; border: 1px solid rgba(56,189,248,0.45); }
+    .b-inacc { background: rgba(245, 158, 11, 0.22); color: #fde68a; border: 1px solid rgba(251,191,36,0.5); }
+    .b-blunder { background: rgba(239, 68, 68, 0.25); color: #fca5a5; border: 1px solid rgba(248,113,113,0.6); }
+
+    .ev-delta-pos { color: #6ee7b7; font-weight: 900; font-size: 12px; }
+    .ev-delta-neg { color: #fca5a5; font-weight: 900; font-size: 12px; }
+    .ev-delta-zero { color: #94a3b8; font-weight: 800; font-size: 12px; }
+
+    /* Move Inspector Box */
+    .inspector-box {
+      padding: 12px;
+      border-radius: 12px;
+      background: rgba(30, 41, 59, 0.72);
+      border: 1px solid rgba(255,255,255,0.12);
+      font-size: 13px;
+      line-height: 1.5;
+    }
+
+    /* Player Accuracy Cards */
+    .acc-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+    }
+    .acc-card {
+      background: rgba(30, 41, 59, 0.65);
+      border: 1px solid rgba(255,255,255,0.08);
+      border-radius: 12px;
+      padding: 9px;
+      text-align: center;
+    }
+    .acc-name { font-size: 11px; color: #94a3b8; font-weight: 800; }
+    .acc-pct { font-size: 20px; font-weight: 900; margin: 2px 0; }
+    .acc-sub { font-size: 10px; color: #cbd5e1; }
+
+    /* Spot Trainer Tab */
+    .spot-tabs { display: flex; flex-wrap: wrap; gap: 8px; }
+    .hand-panel { background: rgba(0,0,0,0.45); border-radius: 16px; padding: 12px; text-align: center; }
+    .hand-prompt { font-size: 12px; font-weight: 700; color: #fde68a; margin-bottom: 10px; }
+    .hand-cards { display: flex; justify-content: center; flex-wrap: wrap; gap: 10px; }
+    .ev-card-btn {
+      background: transparent; border: 2px solid transparent; border-radius: 12px; padding: 4px;
+      cursor: pointer; display: flex; flex-direction: column; align-items: center; gap: 5px; transition: all 0.15s;
+    }
+    .ev-card-btn:hover { transform: translateY(-6px); background: rgba(255,255,255,0.06); }
+    .ev-card-btn.selected { border-color: #fbbf24; background: rgba(251,191,36,0.12); transform: translateY(-6px); }
+    .ev-card-btn img { width: 70px; border-radius: 8px; box-shadow: 0 6px 14px rgba(0,0,0,0.45); }
+    .ev-badge { font-size: 11px; font-weight: 900; padding: 2px 8px; border-radius: 999px; opacity: 0.25; transition: opacity 0.2s; }
+    .revealed .ev-badge { opacity: 1; }
+    .ev-best { background: rgba(16,185,129,0.25); color: #6ee7b7; border: 1px solid rgba(52,211,153,0.6); }
+    .ev-ok { background: rgba(245,158,11,0.22); color: #fde68a; border: 1px solid rgba(251,191,36,0.5); }
+    .ev-bad { background: rgba(239,68,68,0.25); color: #fca5a5; border: 1px solid rgba(248,113,113,0.55); }
+    .solver-table { width: 100%; border-collapse: collapse; font-size: 12px; }
+    .solver-table th { text-align: left; color: #94a3b8; font-size: 11px; text-transform: uppercase; padding-bottom: 6px; border-bottom: 1px solid rgba(255,255,255,0.1); }
+    .solver-table td { padding: 8px 4px; border-bottom: 1px solid rgba(255,255,255,0.06); font-weight: 700; }
+    .bar-bg { width: 100%; height: 6px; background: rgba(255,255,255,0.08); border-radius: 999px; overflow: hidden; margin-top: 3px; }
+    .bar-fill { height: 100%; border-radius: 999px; }
+  </style>
+</head>
+<body>
+  <div class="page">
+    <!-- Top Header -->
+    <div class="topbar">
+      <div class="brand">
+        <h1>🧠 Ulti GTO & Meccs Értékelő</h1>
+        <span>Mockup • Chess.com Game Review stílus</span>
+      </div>
+      <div class="mode-tabs">
+        <button class="tab-btn active" onclick="switchMode('review', this)">📊 Teljes Meccs Értékelés</button>
+        <button class="tab-btn" onclick="switchMode('spots', this)">🎯 Spot Gyakorló</button>
+      </div>
+    </div>
+
+    <!-- MODE 1: FULL MATCH REVIEW (CHESS.COM STYLE) -->
+    <div id="modeReview">
+      <div class="match-bar">
+        <div class="match-select-group">
+          <span style="font-size:12px;font-weight:800;color:#94a3b8;">Lejátszott meccs kiválasztása:</span>
+          <select id="matchSelect" class="match-select" onchange="loadMatch(this.value)">
+            <option value="0">Practice #42 • Piros Parti + Ulti (Te +10p vs Bot Béla [L3] &amp; Bot Klári [L2])</option>
+            <option value="1">Practice #39 • 40-100 (Te -8p vs Bot Béla [L3] &amp; Bot Klári [L3])</option>
+          </select>
+        </div>
+        <div style="font-size:12px;color:#cbd5e1;font-weight:700;">
+          Kattints bármelyik pontra a grafikonon vagy a lépéslistában!
+        </div>
+      </div>
+
+      <div class="review-grid" style="margin-top:14px;">
+        <!-- Left: Table + EV Graph -->
+        <div style="display:flex;flex-direction:column;gap:14px;">
+          <div class="table-card">
+            <div class="hud">
+              <div class="hud-icon"><img id="revSuitImg" src="ulti-webapp/public/cards/suits/heart.png" alt="Adu" /></div>
+              <div class="hud-meta">
+                <div><span style="color:#94a3b8;font-weight:700;">ADU:</span> <strong id="revSuitName">Piros</strong> • <span id="revTrickLabel" style="color:#6ee7b7;font-weight:800;">1/10. ütés</span></div>
+                <div id="revContract" class="hud-pill">Piros Parti + Ulti • 10 pont</div>
+              </div>
+            </div>
+
+            <div class="arena-middle">
+              <div id="revSeatLeft" class="seat">
+                <div class="seat-dir">← Balra</div>
+                <div class="seat-name">🤖 Bot Béla (L3)</div>
+                <div class="seat-role role-def">🛡️ VÉDŐ</div>
+              </div>
+
+              <div class="trick-center" id="revTrickCenter"></div>
+
+              <div id="revSeatRight" class="seat">
+                <div class="seat-dir">Jobbra →</div>
+                <div class="seat-name">🤖 Bot Klári (L2)</div>
+                <div class="seat-role role-def">🛡️ VÉDŐ</div>
+              </div>
+            </div>
+
+            <div id="revSeatBottom" style="text-align:center;">
+              <span class="seat-role role-bid" style="display:inline-block;padding:4px 14px;font-size:12px;">👑 TE — JÁTÉKOS (Felvevő)</span>
+            </div>
+          </div>
+
+          <!-- Chess.com Style EV Advantage Graph -->
+          <div class="panel">
+            <h2>
+              <span>📈 Várható Egyenleg (EV) alakulása a meccs során</span>
+              <span style="font-size:11px;color:#94a3b8;">Felfelé = Te nyersz (+EV) • Lefelé = Ellenfelek (-EV)</span>
+            </h2>
+            <div class="ev-graph-wrap">
+              <div class="ev-graph-header">
+                <span>Licit → 1. ütés → ... → 10. ütés</span>
+                <span id="graphCurrentEv" style="color:#fbbf24;">Aktuális várható EV: +5.20 p</span>
+              </div>
+              <svg id="evSvg" class="ev-svg" viewBox="0 0 600 110" preserveAspectRatio="none"></svg>
+            </div>
+            <div class="controls-row">
+              <div style="display:flex;gap:8px;">
+                <button class="ctrl-btn" onclick="stepMove(-1)">◀ Előző lépés</button>
+                <button class="ctrl-btn" onclick="stepMove(1)">Következő lépés ▶</button>
+              </div>
+              <button class="ctrl-btn" style="border-color:#fbbf24;color:#fde68a;" onclick="jumpNextMistake()">⚠️ Ugrás a következő hibára</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Right: Accuracy + Move Inspector + Move List -->
+        <div style="display:flex;flex-direction:column;gap:14px;">
+          <div class="panel">
+            <h2><span>🎯 Játékosok Pontossága (GTO-hoz képest)</span></h2>
+            <div id="accGrid" class="acc-grid"></div>
+          </div>
+
+          <div class="panel">
+            <h2>
+              <span>🔍 Lépés Értékelése</span>
+              <span id="inspBadge" class="badge b-best">💎 Legjobb</span>
+            </h2>
+            <div id="inspBox" class="inspector-box"></div>
+
+            <h2 style="margin-top:4px;"><span>📜 Összes Lépés (Saját &amp; Ellenfelek)</span></h2>
+            <div id="moveList" class="move-list"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- MODE 2: SPOT TRAINER -->
+    <div id="modeSpots" class="hidden">
+      <div class="match-bar">
+        <span style="font-size:12px;font-weight:800;color:#94a3b8;">Gyakorló helyzetek:</span>
+        <div class="spot-tabs">
+          <button class="tab-btn active" onclick="loadSpot(0, this)">1. Védői kenés (7/10. ütés)</button>
+          <button class="tab-btn" onclick="loadSpot(1, this)">2. Ulti buktatás (8/10. ütés)</button>
+          <button class="tab-btn" onclick="loadSpot(2, this)">3. Színnélküli Betli védekezés</button>
+        </div>
+      </div>
+      <div class="review-grid" style="margin-top:14px;">
+        <div class="table-card">
+          <div class="hud">
+            <div class="hud-icon"><img id="hudSuitImg" src="ulti-webapp/public/cards/suits/heart.png" alt="Adu" /></div>
+            <div class="hud-meta">
+              <div><span style="color:#94a3b8;font-weight:700;">ADU:</span> <strong id="hudSuitName">Piros</strong> • <span id="hudTrick" style="color:#6ee7b7;font-weight:800;">7/10. ütés</span></div>
+              <div id="hudContract" class="hud-pill">Piros Parti + Ulti • 10 pont</div>
+            </div>
+          </div>
+          <div class="arena-middle">
+            <div class="seat"><div class="seat-dir">← Balra</div><div class="seat-name">🤖 Solver Béla</div><div id="leftRole" class="seat-role role-def">🛡️ VÉDŐ</div></div>
+            <div class="trick-center" id="trickCenter"></div>
+            <div class="seat"><div class="seat-dir">Jobbra →</div><div class="seat-name">🤖 Solver Klári</div><div id="rightRole" class="seat-role role-bid">👑 JÁTÉKOS</div></div>
+          </div>
+          <div class="hand-panel" id="handPanel">
+            <div id="handPrompt" class="hand-prompt"></div>
+            <div class="hand-cards" id="handCards"></div>
+          </div>
+        </div>
+        <div class="panel">
+          <h2><span>📊 GTO Solver Értékelés</span><span style="font-size:11px;color:#94a3b8;">200 PIMC szimuláció</span></h2>
+          <div id="verdictBox" class="inspector-box">Válassz egy lapot a kezedből balra!</div>
+          <table class="solver-table">
+            <thead><tr><th>Legális lap</th><th>Várható EV</th><th>EV veszteség</th><th>GTO %</th></tr></thead>
+            <tbody id="solverTbody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    function switchMode(mode, btn) {
+      document.querySelectorAll('.mode-tabs .tab-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      document.getElementById('modeReview').classList.toggle('hidden', mode !== 'review');
+      document.getElementById('modeSpots').classList.toggle('hidden', mode !== 'spots');
+    }
+
+    /* ---------------- FULL MATCH REVIEW DATA ---------------- */
+    const MATCHES = [
+      {
+        suitImg: 'ulti-webapp/public/cards/suits/heart.png',
+        suitName: 'Piros',
+        contract: 'Piros Parti + Ulti • 10 pont',
+        accuracy: [
+          { name: 'Te (Felvevő)', pct: '89%', sub: '1 hiba • +1.4 EV', color: '#6ee7b7' },
+          { name: 'Bot Béla (L3)', pct: '92%', sub: '0 blunder', color: '#7dd3fc' },
+          { name: 'Bot Klári (L2)', pct: '68%', sub: '1 blunder (-4.1 EV)', color: '#fca5a5' },
+        ],
+        moves: [
+          {
+            num: 'Licit', trickLabel: 'Licitálás', who: 'Te', seat: 'bottom', cardText: 'Piros Parti + Ulti (10p)',
+            evBefore: 2.1, evAfter: 4.5, badge: '💎 Legjobb', badgeCls: 'b-best',
+            bestAlt: 'Piros Parti + Ulti',
+            reason: 'Kiváló vállalás: 4 piros (Ász, Király, VII) + mellék 20-as + Zöld Ász mellett a Piros Parti + Ulti +4.50 EV-t ér!',
+            table: []
+          },
+          {
+            num: '1.1', trickLabel: '1/10. ütés', who: 'Te', seat: 'bottom', cardText: 'Zöld Ász',
+            evBefore: 4.5, evAfter: 4.8, badge: '💎 Legjobb', badgeCls: 'b-best',
+            bestAlt: 'Zöld Ász',
+            reason: 'Maradtál az optimális vonalon (+0.3 EV): biztos 10 pontos ütéssel nyitsz.',
+            table: [{ who: 'Te', img: 'ulti-webapp/public/cards/leaf-ace.png' }]
+          },
+          {
+            num: '1.2', trickLabel: '1/10. ütés', who: 'Bot Klári', seat: 'right', cardText: 'Zöld VII',
+            evBefore: 4.8, evAfter: 4.9, badge: '✅ Jó', badgeCls: 'b-good',
+            bestAlt: 'Zöld VII',
+            reason: 'Bot Klári nem ad pontot az ütésedbe — pontos védői lépés.',
+            table: [{ who: 'Te', img: 'ulti-webapp/public/cards/leaf-ace.png' }, { who: 'Bot Klári', img: 'ulti-webapp/public/cards/leaf-seven.png' }]
+          },
+          {
+            num: '1.3', trickLabel: '1/10. ütés', who: 'Bot Béla', seat: 'left', cardText: 'Zöld VIII',
+            evBefore: 4.9, evAfter: 4.9, badge: '💎 Legjobb', badgeCls: 'b-best',
+            bestAlt: 'Zöld VIII',
+            reason: 'Nincs kisebb lapja; optimális tartás.',
+            table: [{ who: 'Te', img: 'ulti-webapp/public/cards/leaf-ace.png' }, { who: 'Bot Klári', img: 'ulti-webapp/public/cards/leaf-seven.png' }, { who: 'Bot Béla', img: 'ulti-webapp/public/cards/leaf-eight.png' }]
+          },
+          {
+            num: '4.2', trickLabel: '4/10. ütés', who: 'Te', seat: 'bottom', cardText: 'Tök Király',
+            evBefore: 5.2, evAfter: 2.6, badge: '?! Pontatlanság', badgeCls: 'b-inacc',
+            bestAlt: 'Piros Király (adu-kihúzás)',
+            reason: 'Távolodtál a várhatótól (-2.60 EV): itt jobb lett volna adut húzni (Piros Király), mert így Bot Klári lelophatja a Tök X-edet!',
+            table: [{ who: 'Bot Béla', img: 'ulti-webapp/public/cards/bell-nine.png' }, { who: 'Te', img: 'ulti-webapp/public/cards/bell-king.png' }]
+          },
+          {
+            num: '4.3', trickLabel: '4/10. ütés', who: 'Bot Klári', seat: 'right', cardText: 'Tök Alsó (adu helyett)',
+            evBefore: 2.6, evAfter: 6.7, badge: '?? Baklövés', badgeCls: 'b-blunder',
+            bestAlt: 'Piros IX (aduzás) + Tök X mentés',
+            reason: 'Bot Klári nagy hibája (+4.10 EV közeledés neked!): Nem húzta meg a kötelező/optimális adut vagy elengedte a tempót, így visszakerült hozzád a kontroll!',
+            table: [{ who: 'Bot Béla', img: 'ulti-webapp/public/cards/bell-nine.png' }, { who: 'Te', img: 'ulti-webapp/public/cards/bell-king.png' }, { who: 'Bot Klári', img: 'ulti-webapp/public/cards/bell-unter.png' }]
+          },
+          {
+            num: '10.3', trickLabel: '10/10. ütés', who: 'Te', seat: 'bottom', cardText: 'Piros VII (Ulti!)',
+            evBefore: 6.7, evAfter: 10.0, badge: '💎 Legjobb', badgeCls: 'b-best',
+            bestAlt: 'Piros VII',
+            reason: 'Megvan az Ulti és a Piros Parti is! Végső eredmény: +10 pont.',
+            table: [{ who: 'Bot Béla', img: 'ulti-webapp/public/cards/acorn-seven.png' }, { who: 'Bot Klári', img: 'ulti-webapp/public/cards/acorn-eight.png' }, { who: 'Te', img: 'ulti-webapp/public/cards/heart-seven.png' }]
+          }
+        ]
+      },
+      {
+        suitImg: 'ulti-webapp/public/cards/suits/leaf.png',
+        suitName: 'Zöld',
+        contract: '40-100 • 4 pont (Kontra = 8p)',
+        accuracy: [
+          { name: 'Te (Felvevő)', pct: '74%', sub: '1 blunder (-4.8 EV)', color: '#fde68a' },
+          { name: 'Bot Béla (L3)', pct: '95%', sub: '0 hiba', color: '#6ee7b7' },
+          { name: 'Bot Klári (L3)', pct: '91%', sub: '0 hiba', color: '#6ee7b7' },
+        ],
+        moves: [
+          {
+            num: 'Licit', trickLabel: 'Licitálás', who: 'Te', seat: 'bottom', cardText: '40-100 (4p)',
+            evBefore: 0.5, evAfter: 1.8, badge: '✅ Jó', badgeCls: 'b-good',
+            bestAlt: '40-100',
+            reason: 'Határeset 40-100 (+1.8 EV), vállalható.',
+            table: []
+          },
+          {
+            num: '5.1', trickLabel: '5/10. ütés', who: 'Te', seat: 'bottom', cardText: 'Makk Ász',
+            evBefore: 1.8, evAfter: -3.0, badge: '?? Baklövés', badgeCls: 'b-blunder',
+            bestAlt: 'Zöld Felső (40-es)',
+            reason: 'Távolodtál a várhatótól (-4.80 EV): Bot Béla már elfogyott Makkból a 2. körben (színhiány!), így lelopta az Ászodat!',
+            table: [{ who: 'Te', img: 'ulti-webapp/public/cards/acorn-ace.png' }, { who: 'Bot Béla', img: 'ulti-webapp/public/cards/leaf-nine.png' }]
+          },
+          {
+            num: '10.3', trickLabel: '10/10. ütés', who: 'Bot Klári', seat: 'right', cardText: 'Makk X (kenés)',
+            evBefore: -3.0, evAfter: -8.0, badge: '💎 Legjobb', badgeCls: 'b-best',
+            bestAlt: 'Makk X',
+            reason: 'Bot Klári tökéletesen bekente a Tízest Bot Béla ütésébe — elbuktad a Kontrázott 40-100-at (-8p).',
+            table: [{ who: 'Bot Béla', img: 'ulti-webapp/public/cards/bell-ace.png' }, { who: 'Bot Klári', img: 'ulti-webapp/public/cards/acorn-ten.png' }]
+          }
+        ]
+      }
+    ];
+
+    let currentMatch = MATCHES[0];
+    let currentMoveIdx = 0;
+
+    function loadMatch(idx) {
+      currentMatch = MATCHES[Number(idx)];
+      currentMoveIdx = 0;
+      document.getElementById('revSuitImg').src = currentMatch.suitImg;
+      document.getElementById('revSuitName').textContent = currentMatch.suitName;
+      document.getElementById('revContract').textContent = currentMatch.contract;
+
+      document.getElementById('accGrid').innerHTML = currentMatch.accuracy.map(a => `
+        <div class="acc-card">
+          <div class="acc-name">${a.name}</div>
+          <div class="acc-pct" style="color:${a.color}">${a.pct}</div>
+          <div class="acc-sub">${a.sub}</div>
+        </div>
+      `).join('');
+
+      selectMove(0);
+    }
+
+    function selectMove(idx) {
+      currentMoveIdx = Math.max(0, Math.min(currentMatch.moves.length - 1, idx));
+      const m = currentMatch.moves[currentMoveIdx];
+      document.getElementById('revTrickLabel').textContent = m.trickLabel;
+
+      // Seat highlight
+      document.getElementById('revSeatLeft').classList.toggle('active-seat', m.seat === 'left');
+      document.getElementById('revSeatRight').classList.toggle('active-seat', m.seat === 'right');
+
+      // Table cards
+      const tc = document.getElementById('revTrickCenter');
+      tc.innerHTML = m.table.length
+        ? m.table.map(p => `<div class="played-slot"><img src="${p.img}" alt="${p.who}" /><span class="played-label">${p.who}</span></div>`).join('')
+        : `<div style="color:#fde68a;font-weight:900;font-size:15px;background:rgba(0,0,0,0.5);padding:8px 16px;border-radius:12px;">${m.who}: ${m.cardText}</div>`;
+
+      // Inspector
+      const delta = +(m.evAfter - m.evBefore).toFixed(2);
+      const deltaStr = delta > 0 ? `+${delta.toFixed(2)}` : delta.toFixed(2);
+      const trend = delta > 0.15 ? 'közeledtél a győzelemhez' : delta < -0.15 ? 'távolodtál a várhatótól' : 'tartottad az optimális szintet';
+      const deltaCls = delta > 0.15 ? 'ev-delta-pos' : delta < -0.15 ? 'ev-delta-neg' : 'ev-delta-zero';
+
+      document.getElementById('inspBadge').textContent = m.badge;
+      document.getElementById('inspBadge').className = 'badge ' + m.badgeCls;
+      document.getElementById('inspBox').innerHTML = `
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;flex-wrap:wrap;gap:6px;">
+          <strong>${m.who} • ${m.cardText}</strong>
+          <span class="${deltaCls}">EV: ${m.evBefore.toFixed(1)} → ${m.evAfter.toFixed(1)} (${deltaStr} • ${trend})</span>
+        </div>
+        <div style="color:#e2e8f0;margin-bottom:6px;">${m.reason}</div>
+        <div style="font-size:11px;color:#94a3b8;"><strong>GTO ajánlott lépés:</strong> <span style="color:#6ee7b7;">${m.bestAlt}</span></div>
+      `;
+
+      document.getElementById('graphCurrentEv').textContent = `Aktuális várható EV: ${m.evAfter > 0 ? '+' : ''}${m.evAfter.toFixed(2)} p`;
+
+      // Move List
+      document.getElementById('moveList').innerHTML = currentMatch.moves.map((mv, i) => {
+        const d = +(mv.evAfter - mv.evBefore).toFixed(2);
+        const dText = d > 0 ? `+${d.toFixed(1)}` : d.toFixed(1);
+        const dCls = d > 0.15 ? 'ev-delta-pos' : d < -0.15 ? 'ev-delta-neg' : 'ev-delta-zero';
+        return `
+          <div class="move-row ${i === currentMoveIdx ? 'active' : ''}" onclick="selectMove(${i})">
+            <span class="move-num">${mv.num}</span>
+            <div>
+              <div class="move-who">${mv.who}</div>
+              <div class="move-card">${mv.cardText}</div>
+            </div>
+            <span class="badge ${mv.badgeCls}">${mv.badge}</span>
+            <span class="${dCls}">${dText}</span>
+          </div>
+        `;
+      }).join('');
+
+      renderEvGraph();
+    }
+
+    function renderEvGraph() {
+      const svg = document.getElementById('evSvg');
+      const moves = currentMatch.moves;
+      const w = 600, h = 110, padX = 20, padY = 14;
+      const minEv = -10, maxEv = 10;
+      const yFor = ev => {
+        const clamped = Math.max(minEv, Math.min(maxEv, ev));
+        return padY + ((maxEv - clamped) / (maxEv - minEv)) * (h - 2 * padY);
+      };
+      const xFor = i => moves.length === 1 ? w / 2 : padX + (i / (moves.length - 1)) * (w - 2 * padX);
+      const zeroY = yFor(0);
+
+      const pts = moves.map((m, i) => `${xFor(i)},${yFor(m.evAfter)}`).join(' ');
+      const dots = moves.map((m, i) => {
+        const cx = xFor(i), cy = yFor(m.evAfter);
+        const fill = i === currentMoveIdx ? '#fbbf24' : (m.badgeCls === 'b-blunder' ? '#ef4444' : m.badgeCls === 'b-inacc' ? '#f59e0b' : '#10b981');
+        const r = i === currentMoveIdx ? 6.5 : 4.2;
+        return `<circle class="graph-dot" cx="${cx}" cy="${cy}" r="${r}" fill="${fill}" stroke="#090d16" stroke-width="1.5" onclick="selectMove(${i})" />`;
+      }).join('');
+
+      svg.innerHTML = `
+        <line x1="0" y1="${zeroY}" x2="${w}" y2="${zeroY}" stroke="rgba(255,255,255,0.22)" stroke-dasharray="4 4" />
+        <polyline fill="none" stroke="#38bdf8" stroke-width="2.5" points="${pts}" />
+        ${dots}
+      `;
+    }
+
+    function stepMove(delta) { selectMove(currentMoveIdx + delta); }
+    function jumpNextMistake() {
+      const next = currentMatch.moves.findIndex((m, i) => i > currentMoveIdx && (m.badgeCls === 'b-inacc' || m.badgeCls === 'b-blunder'));
+      if (next !== -1) selectMove(next);
+      else {
+        const first = currentMatch.moves.findIndex(m => m.badgeCls === 'b-inacc' || m.badgeCls === 'b-blunder');
+        if (first !== -1) selectMove(first);
+      }
+    }
+
+    /* ---------------- SPOT TRAINER DATA ---------------- */
+    const SPOTS = [
+      {
+        suitImg: 'ulti-webapp/public/cards/suits/heart.png', suitName: 'Piros', trick: '7/10. ütés', contract: 'Piros Parti + Ulti • 10 pont',
+        leftRole: { text: '👑 JÁTÉKOS', cls: 'role-bid' }, rightRole: { text: '🛡️ VÉDŐ', cls: 'role-def' },
+        prompt: 'A felvevő (balra) Zöld IX-et hívott, a védőtársad (jobbra) Zöld Ásszal felülütötte. Mit teszel?',
+        played: [{ who: 'Felvevő (balra)', img: 'ulti-webapp/public/cards/leaf-nine.png' }, { who: 'Partner (jobbra)', img: 'ulti-webapp/public/cards/leaf-ace.png' }],
+        options: [
+          { label: 'Makk X', img: 'ulti-webapp/public/cards/acorn-ten.png', ev: '+4.80', loss: '0.00', gto: 96, cls: 'ev-best', reason: 'Optimális kenés! +10 pont mentve a védőknek.' },
+          { label: 'Zöld VII', img: 'ulti-webapp/public/cards/leaf-seven.png', ev: '+1.10', loss: '-3.70', gto: 4, cls: 'ev-ok', reason: 'Hiba (-3.70 EV): A felvevő később elviheti a Makk X-et.' },
+          { label: 'Piros Ász', img: 'ulti-webapp/public/cards/heart-ace.png', ev: '-1.90', loss: '-6.70', gto: 0, cls: 'ev-bad', reason: 'Súlyos hiba (-6.70 EV): Eldobod az adu Ászt az Ulti-buktatás elől.' }
+        ]
+      },
+      {
+        suitImg: 'ulti-webapp/public/cards/suits/bell.png', suitName: 'Tök', trick: '8/10. ütés', contract: 'Parti + Ulti • 5 pont',
+        leftRole: { text: '🛡️ VÉDŐ', cls: 'role-def' }, rightRole: { text: '👑 JÁTÉKOS', cls: 'role-bid' },
+        prompt: 'Te hívsz a 8. ütésben. A felvevőnél még ott az adu VII-es. Melyik lappal hívsz?',
+        played: [],
+        options: [
+          { label: 'Tök Király', img: 'ulti-webapp/public/cards/bell-king.png', ev: '+3.90', loss: '0.00', gto: 92, cls: 'ev-best', reason: 'Tökéletes! Aduhívással kényszeríted a felvevőt.' },
+          { label: 'Makk VIII', img: 'ulti-webapp/public/cards/acorn-eight.png', ev: '-0.60', loss: '-4.50', gto: 8, cls: 'ev-bad', reason: 'Hiba (-4.50 EV): Lelopja és megtartja a Tök VII-est!' }
+        ]
+      },
+      {
+        suitImg: null, suitName: 'Színnélküli', trick: '4/10. ütés', contract: 'Betli • 5 pont',
+        leftRole: { text: '👑 JÁTÉKOS', cls: 'role-bid' }, rightRole: { text: '🛡️ VÉDŐ', cls: 'role-def' },
+        prompt: 'Betli ellen védekezel: a felvevő Zöld IX-et hívott. Melyik lapot teszed?',
+        played: [{ who: 'Felvevő (balra)', img: 'ulti-webapp/public/cards/leaf-nine.png' }],
+        options: [
+          { label: 'Zöld VIII', img: 'ulti-webapp/public/cards/leaf-eight.png', ev: '+3.40', loss: '0.00', gto: 94, cls: 'ev-best', reason: 'Kiváló! Alulmaradsz a Zöld IX alatt.' },
+          { label: 'Zöld Alsó', img: 'ulti-webapp/public/cards/leaf-unter.png', ev: '-1.20', loss: '-4.60', gto: 6, cls: 'ev-bad', reason: 'Hiba (-4.60 EV): Színnélküliben az Alsó erősebb a IX-nél!' }
+        ]
+      }
+    ];
+
+    let currentSpot = SPOTS[0], revealed = false;
+    function loadSpot(idx, btn) {
+      currentSpot = SPOTS[idx]; revealed = false;
+      if (btn) { btn.parentElement.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active')); btn.classList.add('active'); }
+      document.getElementById('hudSuitImg').src = currentSpot.suitImg || 'ulti-webapp/public/cards/back.png';
+      document.getElementById('hudSuitName').textContent = currentSpot.suitName;
+      document.getElementById('hudTrick').textContent = currentSpot.trick;
+      document.getElementById('hudContract').textContent = currentSpot.contract;
+      document.getElementById('leftRole').textContent = currentSpot.leftRole.text;
+      document.getElementById('leftRole').className = 'seat-role ' + currentSpot.leftRole.cls;
+      document.getElementById('rightRole').textContent = currentSpot.rightRole.text;
+      document.getElementById('rightRole').className = 'seat-role ' + currentSpot.rightRole.cls;
+      document.getElementById('handPrompt').textContent = currentSpot.prompt;
+      document.getElementById('handPanel').classList.remove('revealed');
+      document.getElementById('verdictBox').textContent = 'Válassz egy lapot a kezedből balra!';
+      document.getElementById('trickCenter').innerHTML = currentSpot.played.length
+        ? currentSpot.played.map(p => `<div class="played-slot"><img src="${p.img}" alt="${p.who}" /><span class="played-label">${p.who}</span></div>`).join('')
+        : '<div style="color:rgba(255,255,255,0.35);font-weight:900;font-size:18px;">TE HÍVSZ</div>';
+      const hc = document.getElementById('handCards'); hc.innerHTML = '';
+      currentSpot.options.forEach((o, i) => {
+        const b = document.createElement('button'); b.className = 'ev-card-btn';
+        b.innerHTML = `<img src="${o.img}" alt="${o.label}" /><span class="ev-badge ${o.cls}">${o.ev} EV</span>`;
+        b.onclick = () => {
+          revealed = true; document.getElementById('handPanel').classList.add('revealed');
+          hc.querySelectorAll('.ev-card-btn').forEach(x => x.classList.remove('selected')); b.classList.add('selected');
+          document.getElementById('verdictBox').innerHTML = `<strong>${o.label} (${o.ev} EV • Veszteség: ${o.loss})</strong><br/>${o.reason}`;
+          renderSolverTable(i);
+        };
+        hc.appendChild(b);
+      });
+      renderSolverTable(-1);
+    }
+    function renderSolverTable(sel) {
+      document.getElementById('solverTbody').innerHTML = currentSpot.options.map((o, i) => {
+        const c = o.cls === 'ev-best' ? '#10b981' : o.cls === 'ev-ok' ? '#f59e0b' : '#ef4444';
+        return `<tr style="${i === sel ? 'background:rgba(251,191,36,0.12);' : ''}"><td>${o.label}${i === sel ? ' 👈' : ''}</td><td style="color:${revealed ? c : '#64748b'}">${revealed ? o.ev : '???'}</td><td style="color:${revealed ? (o.loss === '0.00' ? '#6ee7b7' : '#fca5a5') : '#64748b'}">${revealed ? o.loss : '???'}</td><td style="width:90px;"><div>${revealed ? o.gto + '%' : '—'}</div><div class="bar-bg"><div class="bar-fill" style="width:${revealed ? o.gto : 0}%;background:${c};"></div></div></td></tr>`;
+      }).join('');
+    }
+
+    loadMatch(0);
+    loadSpot(0);
+  </script>
+</body>
+</html>

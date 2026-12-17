@@ -252,6 +252,25 @@ export default function DashboardPage() {
                     </div>
                 </div>
 
+                {/* GTO / EV Review */}
+                <div className="bg-gradient-to-r from-slate-800 via-indigo-900 to-slate-900 rounded-2xl p-8 shadow-lg text-white flex flex-col sm:flex-row items-start sm:items-center justify-between gap-6 border border-indigo-500/30">
+                    <div>
+                        <div className="inline-flex items-center gap-2 bg-indigo-500/25 text-indigo-200 px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wider mb-3">
+                            📊 Meccselemzés
+                        </div>
+                        <h2 className="text-2xl font-black mb-1">🧠 GTO / EV Értékelő</h2>
+                        <p className="text-indigo-100/90 text-sm">
+                            Nézd vissza lejátszott gyakorló meccseidet lépésről lépésre EV grafikonnal, pontossági statisztikával és spot gyakorlóval.
+                        </p>
+                    </div>
+                    <Link
+                        href="/ev-review"
+                        className="shrink-0 bg-white text-indigo-900 font-black px-6 py-3.5 rounded-xl hover:bg-indigo-50 transition-colors shadow-md"
+                    >
+                        EV Értékelő Megnyitása →
+                    </Link>
+                </div>
+
                 {/* Admin-only Bot Arena & Founder Dashboard */}
                 {isAdmin && (
                     <div className="bg-slate-900 rounded-2xl p-8 shadow-lg text-white flex flex-col sm:flex-row items-start sm:items-center justify-between gap-6 border border-slate-800">

@@ -43,6 +43,7 @@ export type DoubleEntryReplay = {
     seat: SeatIndex
     playerId: string
     type: 'kontra' | 'rekontra'
+    component?: string
 }
 
 export interface TrickCardReplay {
@@ -381,6 +382,7 @@ export function simulateBotHand(
         doubles: doubles.map(d => ({
             player_id: d.playerId,
             type: d.type,
+            ...(d.component ? { component: d.component } : {}),
         })) as GameStateData['doubles'],
     }
 
