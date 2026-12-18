@@ -13,6 +13,12 @@ import { AnnouncePanel, AnnounceAction } from '@/components/game/AnnouncePanel'
 import { ScorePanel } from '@/components/game/ScorePanel'
 import { Card, Suit } from '@/lib/game/deck'
 import { Bid, getNextCounterClockwisePlayer, isNoTrumpContract, normalizeBid, validatePlay } from '@/lib/game/rules'
+import {
+    isSoundMuted,
+    playTurnChime,
+    playWinFanfare,
+    toggleSoundMuted,
+} from '@/lib/audio/soundEffects'
 
 export default function GamePage({ params }: { params: Promise<{ id: string }> }) {
     const { id: gameId } = React.use(params)
@@ -26,6 +32,36 @@ export default function GamePage({ params }: { params: Promise<{ id: string }> }
     const [isBidding, setIsBidding] = React.useState(false)
     const [roomPlayers, setRoomPlayers] = React.useState<{ p1: string; p2: string; p3: string } | null>(null)
     const [playerNames, setPlayerNames] = React.useState<Record<string, string>>({})
+    const [soundMuted, setSoundMutedState] = React.useState(false)
+
+    const isMyTurnValue = Boolean(currentGame && user && currentGame.active_player_id === user.id)
+    const isFinishedValue = currentGame?.status === 'finished'
+    const myMoneyDelta = (user && currentGame?.state?.finalResult?.scores?.[user.id]?.moneyDelta) ?? 0
+    const prevIsMyTurnRef = React.useRef(isMyTurnValue)
+    const prevIsFinishedRef = React.useRef(isFinishedValue)
+
+    useEffect(() => {
+        const t = setTimeout(() => setSoundMutedState(isSoundMuted()), 0)
+        return () => clearTimeout(t)
+    }, [])
+
+    useEffect(() => {
+        if (isMyTurnValue && !prevIsMyTurnRef.current && !isFinishedValue) {
+            playTurnChime()
+        }
+        prevIsMyTurnRef.current = isMyTurnValue
+    }, [isMyTurnValue, isFinishedValue])
+
+    useEffect(() => {
+        if (isFinishedValue && !prevIsFinishedRef.current && myMoneyDelta > 0) {
+            playWinFanfare()
+        }
+        prevIsFinishedRef.current = isFinishedValue
+    }, [isFinishedValue, myMoneyDelta])
+
+    const handleToggleSound = () => {
+        setSoundMutedState(toggleSoundMuted())
+    }
 
     // Helper to apply a game snapshot from DB
     const applyGameData = React.useCallback((data: Game | Record<string, unknown>) => {
@@ -325,9 +361,17 @@ export default function GamePage({ params }: { params: Promise<{ id: string }> }
         <div className="min-h-dvh w-full bg-slate-900 flex flex-col items-center justify-between overflow-x-hidden">
 
             {/* Top Bar / Opponent info placeholder */}
-            <div className="w-full p-4 flex justify-between text-white text-sm bg-black/50 backdrop-blur-md">
+            <div className="w-full p-4 flex justify-between items-center text-white text-sm bg-black/50 backdrop-blur-md">
                 <div>Fázis: <span className="font-bold text-red-500">{currentGame.status.toUpperCase()}</span></div>
-                <div>
+                <div className="flex items-center gap-2">
+                    <button
+                        type="button"
+                        onClick={handleToggleSound}
+                        aria-label={soundMuted ? 'Hang bekapcsolása' : 'Hang némítása'}
+                        className="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 border border-white/10 text-slate-200 font-bold transition cursor-pointer text-xs sm:text-sm"
+                    >
+                        {soundMuted ? '🔇 Néma' : '🔊 Hang'}
+                    </button>
                     {isMyTurn ? (
                         <span className="bg-green-600 px-3 py-1 rounded text-white font-bold animate-pulse">Te következel!</span>
                     ) : (

@@ -142,7 +142,10 @@ function isMistakeQuality(q: MoveQuality): boolean {
     return q === 'inaccuracy' || q === 'mistake' || q === 'blunder'
 }
 
-function reconstructPostTalonHands(replay: HandReplay): Record<SeatIndex, Card[]> {
+function reconstructHandsUpToMove(
+    replay: HandReplay,
+    moveIndex: number
+): Record<SeatIndex, Card[]> {
     const hasInitial =
         replay.initialHands &&
         (replay.initialHands[0]?.length > 0 ||
@@ -156,7 +159,9 @@ function reconstructPostTalonHands(replay: HandReplay): Record<SeatIndex, Card[]
             2: [...(replay.initialHands[2] || [])],
         }
         let talon: Card[] = []
-        for (const entry of replay.bidHistory) {
+        const bidSliceEnd = Math.min(moveIndex + 1, replay.bidHistory.length)
+        for (let i = 0; i < bidSliceEnd; i++) {
+            const entry = replay.bidHistory[i]
             if (entry.action === 'place_bid' && entry.droppedCards) {
                 const dropSet = new Set(entry.droppedCards)
                 talon = hands[entry.seat].filter(c => dropSet.has(c.id))
@@ -185,7 +190,7 @@ function computeHandsAtMove(
     moves: EvaluatedMove[],
     moveIndex: number
 ): Record<SeatIndex, Card[]> {
-    const hands = reconstructPostTalonHands(replay)
+    const hands = reconstructHandsUpToMove(replay, moveIndex)
     for (let i = 0; i <= moveIndex && i < moves.length; i++) {
         const move = moves[i]
         if (move.card) {
@@ -532,6 +537,10 @@ export default function EvReviewPage() {
         }))
     }, [activeMove])
 
+    const bidMovesCount = useMemo(
+        () => review?.moves.filter(m => m.trickLabel === 'Licitálás').length ?? 0,
+        [review]
+    )
     const bidAndDoubleMovesCount = useMemo(
         () =>
             review?.moves.filter(
@@ -541,6 +550,68 @@ export default function EvReviewPage() {
     )
     const isBiddingStep = activeMove?.trickLabel === 'Licitálás'
     const isDoubleStep = activeMove?.trickLabel === 'Jelentés / Kontra'
+
+    const biddingHistoryAtMove = useMemo(() => {
+        if (!activeOption) return []
+        const sliceEnd = isBiddingStep
+            ? safeMoveIndex + 1
+            : activeOption.replay.bidHistory.length
+        return activeOption.replay.bidHistory.slice(0, sliceEnd).map(entry => ({
+            player_id: entry.playerId,
+            bid:
+                entry.action === 'pass' || !entry.bid
+                    ? ('pass' as const)
+                    : { name: entry.bid.name, baseValue: entry.bid.baseValue },
+        }))
+    }, [activeOption, isBiddingStep, safeMoveIndex])
+
+    const { currentBidAtMove, bidWinnerIdAtMove } = useMemo(() => {
+        if (!activeOption || !review) {
+            return { currentBidAtMove: null as Bid | null, bidWinnerIdAtMove: null as string | null }
+        }
+        if (isBiddingStep) {
+            const slice = activeOption.replay.bidHistory.slice(0, safeMoveIndex + 1)
+            for (let i = slice.length - 1; i >= 0; i--) {
+                const entry = slice[i]
+                if ((entry.action === 'place_bid' || entry.action === 'take_talon') && entry.bid) {
+                    return {
+                        currentBidAtMove: entry.bid,
+                        bidWinnerIdAtMove: entry.playerId,
+                    }
+                }
+            }
+            return { currentBidAtMove: null, bidWinnerIdAtMove: null }
+        }
+        return {
+            currentBidAtMove: activeOption.replay.finalContract.bid,
+            bidWinnerIdAtMove: `seat-${review.bidderSeat}`,
+        }
+    }, [activeOption, review, isBiddingStep, safeMoveIndex])
+
+    const trumpSuitAtMove = isBiddingStep || !review ? null : review.trumpSuit
+
+    const doublesAtMove = useMemo(() => {
+        if (!activeOption || isBiddingStep) return []
+        const source = isDoubleStep
+            ? activeOption.replay.doubles.slice(0, Math.max(0, safeMoveIndex - bidMovesCount + 1))
+            : activeOption.replay.doubles
+        return source.map(d => ({
+            player_id: d.playerId,
+            type: d.type,
+            ...(d.component ? { component: d.component } : {}),
+        }))
+    }, [activeOption, isBiddingStep, isDoubleStep, safeMoveIndex, bidMovesCount])
+
+    const announcementsAtMove = useMemo(() => {
+        if (!activeOption || isBiddingStep) return []
+        return activeOption.replay.announcements.map(a => ({
+            player_id: a.playerId,
+            type: a.type,
+            suit: a.suit,
+        }))
+    }, [activeOption, isBiddingStep])
+
+    const talonCountAtMove = activeOption ? activeOption.replay.talon.length : 2
 
     const activeTrickObj = useMemo(() => {
         if (!activeOption || !activeMove || isBiddingStep || isDoubleStep) return null
@@ -771,19 +842,11 @@ export default function EvReviewPage() {
                                     <div className="w-full min-w-0">
                                         <Table
                                             currentTrick={tableCurrentTrick}
-                                            trumpSuit={review.trumpSuit}
-                                            talonCount={activeOption.replay.talon.length}
-                                            currentBid={activeOption.replay.finalContract.bid}
-                                            announcements={activeOption.replay.announcements.map(a => ({
-                                                player_id: a.playerId,
-                                                type: a.type,
-                                                suit: a.suit,
-                                            }))}
-                                            doubles={activeOption.replay.doubles.map(d => ({
-                                                player_id: d.playerId,
-                                                type: d.type,
-                                                ...(d.component ? { component: d.component } : {}),
-                                            }))}
+                                            trumpSuit={trumpSuitAtMove}
+                                            talonCount={talonCountAtMove}
+                                            currentBid={currentBidAtMove}
+                                            announcements={announcementsAtMove}
+                                            doubles={doublesAtMove}
                                             leftPlayer={{
                                                 id: `seat-${leftSeat}`,
                                                 name: activeOption.seatNames[leftSeat],
@@ -794,9 +857,10 @@ export default function EvReviewPage() {
                                                 name: activeOption.seatNames[rightSeat],
                                                 cardCount: handsAtMove[rightSeat].length,
                                             }}
-                                            bidWinnerId={`seat-${review.bidderSeat}`}
+                                            bidWinnerId={bidWinnerIdAtMove}
                                             activePlayerId={activeMove ? `seat-${activeMove.seat}` : null}
                                             isBidding={isBiddingStep}
+                                            biddingHistory={biddingHistoryAtMove}
                                             playerNames={tablePlayerNames}
                                             myId="seat-0"
                                             trickWinnerId={tableTrickWinnerId}

@@ -263,7 +263,83 @@ describe('AI Bot Engine', () => {
                 doubles: [],
                 isBidder: false,
             })
-            expect(res).toEqual({ action: 'double' })
+            expect(res).toEqual({ action: 'double', component: 'parti' })
+        })
+
+        it('doubles only ulti as defender when holding trump VII in Parti + Ulti', () => {
+            const ultiDefenderHand = cards([
+                'piros_vii', 'piros_viii',
+                'tok_ix', 'tok_viii', 'tok_vii',
+                'zold_ix', 'zold_viii', 'zold_vii',
+                'makk_viii', 'makk_vii',
+            ])
+            const partiUltiBid = createBid({ baseContract: 'parti', hasUlti: true, player_id: 'p1' })
+            const res = chooseBotAnnounce({
+                playerId: 'bot2',
+                hand: ultiDefenderHand,
+                trumpSuit: 'piros',
+                currentBid: partiUltiBid,
+                existingAnnouncements: [],
+                doubles: [],
+                isBidder: false,
+            })
+            expect(res).toEqual({ action: 'double', component: 'ulti' })
+        })
+
+        it('doubles all components when defender is strong for both Parti and Ulti', () => {
+            const strongBothHand = cards([
+                'piros_asz', 'piros_x', 'piros_ix',
+                'tok_asz', 'zold_asz',
+                'makk_ix', 'makk_viii', 'makk_vii', 'zold_vii', 'tok_vii',
+            ])
+            const partiUltiBid = createBid({ baseContract: 'parti', hasUlti: true, player_id: 'p1' })
+            const res = chooseBotAnnounce({
+                playerId: 'bot2',
+                hand: strongBothHand,
+                trumpSuit: 'piros',
+                currentBid: partiUltiBid,
+                existingAnnouncements: [],
+                doubles: [],
+                isBidder: false,
+            })
+            expect(res).toEqual({ action: 'double', component: 'all' })
+        })
+
+        it('does not re-double an already doubled component and targets remaining component', () => {
+            const strongBothHand = cards([
+                'piros_asz', 'piros_x', 'piros_ix',
+                'tok_asz', 'zold_asz',
+                'makk_ix', 'makk_viii', 'makk_vii', 'zold_vii', 'tok_vii',
+            ])
+            const partiUltiBid = createBid({ baseContract: 'parti', hasUlti: true, player_id: 'p1' })
+            const res = chooseBotAnnounce({
+                playerId: 'bot2',
+                hand: strongBothHand,
+                trumpSuit: 'piros',
+                currentBid: partiUltiBid,
+                existingAnnouncements: [],
+                doubles: [{ player_id: 'bot3', type: 'kontra', component: 'ulti' }],
+                isBidder: false,
+            })
+            expect(res).toEqual({ action: 'double', component: 'parti' })
+        })
+
+        it('redoubles ulti as bidder with trump VII protection and strong trumps', () => {
+            const strongUltiBidderHand = cards([
+                'piros_asz', 'piros_x', 'piros_ix', 'piros_vii',
+                'tok_ix', 'tok_viii', 'zold_ix', 'zold_viii', 'makk_ix', 'makk_vii',
+            ])
+            const partiUltiBid = createBid({ baseContract: 'parti', hasUlti: true, player_id: 'bot1' })
+            const res = chooseBotAnnounce({
+                playerId: 'bot1',
+                hand: strongUltiBidderHand,
+                trumpSuit: 'piros',
+                currentBid: partiUltiBid,
+                existingAnnouncements: [],
+                doubles: [{ player_id: 'bot2', type: 'kontra', component: 'ulti' }],
+                isBidder: true,
+            })
+            expect(res).toEqual({ action: 'double', component: 'ulti' })
         })
     })
 

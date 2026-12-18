@@ -5,6 +5,7 @@ import { runBenchmarkSuite, type HandReplay } from '../benchmark'
 import {
     analyzeHandReplay,
     classifyMoveQuality,
+    estimateStateExpectedPointsSeat0,
     evaluateBiddingDecision,
     evaluateSpotLegalCards,
 } from '../evAnalyzer'
@@ -382,9 +383,9 @@ describe('evAnalyzer', () => {
             expect(ultiDoubleMove!.evBefore).toBeGreaterThan(0)
             expect(ultiDoubleMove!.evBefore).toBeCloseTo(partiDoubleMove!.evBefore, 2)
 
-            // Ulti is 4p of 5p (4/5 shift) vs Parti is 1p of 5p (1/5 shift) -> 4x ratio
+            // Ulti (4p) shifts EV substantially more than Parti (1p) under PIMC rollout evaluation
             expect(ultiDoubleMove!.evDelta).toBeGreaterThan(partiDoubleMove!.evDelta)
-            expect(ultiDoubleMove!.evDelta / partiDoubleMove!.evDelta).toBeCloseTo(4, 1)
+            expect(ultiDoubleMove!.evDelta / partiDoubleMove!.evDelta).toBeGreaterThan(2)
 
             // Also verify doubleMultipliers weights Ulti VII preservation proportionally higher
             const hand = [getCard('piros', 'vii'), getCard('piros', 'felso'), getCard('zold', 'ix')]
@@ -517,6 +518,353 @@ describe('evAnalyzer', () => {
             expect(trick1End).toBeDefined()
             expect(trick1End!.evDelta).toBeGreaterThan(0)
             expect(trick1End!.evAfter).toBeGreaterThan(trick1End!.evBefore)
+        })
+    })
+
+    describe('PIMC partial-information EV (no opponent-hand peeking)', () => {
+        it('4-4 Makk Ulti: Seat 0 defender EV with 4 Makk trumps is invariant to Seat 1/Seat 2/talon swaps', () => {
+            const makkUltiBid = createBid({
+                baseContract: 'parti',
+                hasUlti: true,
+                player_id: 'seat-1',
+            })
+
+            // Seat 0 (defender) holds 4 Makk trumps + 6 side cards
+            const seat0Hand: Card[] = [
+                getCard('makk', 'asz'),
+                getCard('makk', 'x'),
+                getCard('makk', 'felso'),
+                getCard('makk', 'viii'),
+                getCard('piros', 'asz'),
+                getCard('piros', 'ix'),
+                getCard('tok', 'kiraly'),
+                getCard('tok', 'viii'),
+                getCard('zold', 'x'),
+                getCard('zold', 'vii'),
+            ]
+
+            // Deal A: 4-4-0 Makk split (Seat 1 bidder has the other 4 Makk cards, Seat 2 has 0)
+            const seat1HandA: Card[] = [
+                getCard('makk', 'kiraly'),
+                getCard('makk', 'also'),
+                getCard('makk', 'ix'),
+                getCard('makk', 'vii'),
+                getCard('piros', 'x'),
+                getCard('piros', 'kiraly'),
+                getCard('tok', 'asz'),
+                getCard('tok', 'x'),
+                getCard('zold', 'asz'),
+                getCard('zold', 'kiraly'),
+            ]
+            const seat2HandA: Card[] = [
+                getCard('piros', 'felso'),
+                getCard('piros', 'also'),
+                getCard('piros', 'viii'),
+                getCard('piros', 'vii'),
+                getCard('tok', 'felso'),
+                getCard('tok', 'also'),
+                getCard('tok', 'ix'),
+                getCard('zold', 'felso'),
+                getCard('zold', 'also'),
+                getCard('zold', 'ix'),
+            ]
+            const talonA: Card[] = [getCard('tok', 'vii'), getCard('zold', 'viii')]
+
+            // Deal B: Swap Seat 1 and Seat 2's hidden hands and vary unknown talon
+            const seat1HandB: Card[] = [...seat2HandA]
+            const seat2HandB: Card[] = [...seat1HandA]
+            const talonB: Card[] = [getCard('zold', 'viii'), getCard('tok', 'vii')]
+
+            const evDealA = estimateStateExpectedPointsSeat0({
+                tricksWonSoFar: [],
+                announcements: [],
+                talon: talonA,
+                hands: { 0: seat0Hand, 1: seat1HandA, 2: seat2HandA },
+                bid: makkUltiBid,
+                trumpSuit: 'makk',
+                bidderSeat: 1,
+                componentMultipliers: { parti: 1, ulti: 1 },
+            })
+
+            const evDealB = estimateStateExpectedPointsSeat0({
+                tricksWonSoFar: [],
+                announcements: [],
+                talon: talonB,
+                hands: { 0: seat0Hand, 1: seat1HandB, 2: seat2HandB },
+                bid: makkUltiBid,
+                trumpSuit: 'makk',
+                bidderSeat: 1,
+                componentMultipliers: { parti: 1, ulti: 1 },
+            })
+
+            // Must be bit-for-bit identical: Seat 0 cannot peek at Seat 1, Seat 2, or unknown talon
+            expect(evDealA).toBe(evDealB)
+            // Holding 4 Makk trumps (including Ász, X, Felső, VIII) against Makk Ulti is strong for defense
+            expect(evDealA).toBeGreaterThan(0)
+        })
+
+        it('analyzeHandReplay uses PIMC EV immediately in bidding and double phases (no jump at Trick 1 Move 1)', () => {
+            const makkUltiBid = createBid({
+                baseContract: 'parti',
+                hasUlti: true,
+                player_id: 'seat-1',
+            })
+
+            const seat0Hand: Card[] = [
+                getCard('makk', 'asz'),
+                getCard('makk', 'x'),
+                getCard('makk', 'felso'),
+                getCard('makk', 'viii'),
+                getCard('piros', 'asz'),
+                getCard('piros', 'ix'),
+                getCard('tok', 'kiraly'),
+                getCard('tok', 'viii'),
+                getCard('zold', 'x'),
+                getCard('zold', 'vii'),
+            ]
+            const seat1InitialHand: Card[] = [
+                getCard('makk', 'kiraly'),
+                getCard('makk', 'also'),
+                getCard('makk', 'ix'),
+                getCard('makk', 'vii'),
+                getCard('piros', 'x'),
+                getCard('piros', 'kiraly'),
+                getCard('tok', 'asz'),
+                getCard('tok', 'x'),
+                getCard('zold', 'asz'),
+                getCard('zold', 'kiraly'),
+                getCard('tok', 'vii'),
+                getCard('zold', 'viii'),
+            ]
+            const seat2Hand: Card[] = [
+                getCard('piros', 'felso'),
+                getCard('piros', 'also'),
+                getCard('piros', 'viii'),
+                getCard('piros', 'vii'),
+                getCard('tok', 'felso'),
+                getCard('tok', 'also'),
+                getCard('tok', 'ix'),
+                getCard('zold', 'felso'),
+                getCard('zold', 'also'),
+                getCard('zold', 'ix'),
+            ]
+
+            const replay: HandReplay = {
+                dealId: 'test-pimc-bidding-and-double-ev',
+                seed: 42,
+                initialHands: {
+                    0: seat0Hand,
+                    1: seat1InitialHand,
+                    2: seat2Hand,
+                },
+                talon: [],
+                bidHistory: [
+                    {
+                        seat: 1,
+                        playerId: 'seat-1',
+                        action: 'place_bid',
+                        bid: makkUltiBid,
+                        droppedCards: ['tok_vii', 'zold_viii'],
+                    },
+                    { seat: 2, playerId: 'seat-2', action: 'pass' },
+                    { seat: 0, playerId: 'seat-0', action: 'pass' },
+                ],
+                finalContract: {
+                    bidderSeat: 1,
+                    bidderId: 'seat-1',
+                    bid: makkUltiBid,
+                    trumpSuit: 'makk',
+                },
+                announcements: [],
+                doubles: [{ seat: 0, playerId: 'seat-0', type: 'kontra', component: 'ulti' }],
+                tricks: [
+                    {
+                        trickIndex: 0,
+                        leadSeat: 1,
+                        cards: [
+                            { seat: 1, playerId: 'seat-1', card: getCard('piros', 'x') },
+                            { seat: 2, playerId: 'seat-2', card: getCard('piros', 'felso') },
+                            { seat: 0, playerId: 'seat-0', card: getCard('piros', 'asz') },
+                        ],
+                        winnerSeat: 0,
+                        points: 20,
+                    },
+                ],
+                finalScores: { 0: 5, 1: -10, 2: 5 },
+                bidderWon: false,
+            }
+
+            const review = analyzeHandReplay(replay)
+            const bid1 = review.moves.find(m => m.num === 'L1')
+            const finalBid = review.moves.find(m => m.num === 'L3')
+            const doubleMove = review.moves.find(m => m.num === 'K1')
+            const trick1Move1 = review.moves.find(m => m.num === '1.1')
+
+            expect(bid1).toBeDefined()
+            expect(finalBid).toBeDefined()
+            expect(doubleMove).toBeDefined()
+            expect(trick1Move1).toBeDefined()
+
+            // PIMC EV is already positive in bidding and double phases (not stuck negative until Trick 1)
+            expect(bid1!.evAfter).toBeGreaterThan(0)
+            expect(finalBid!.evAfter).toBeGreaterThan(0)
+            expect(doubleMove!.evBefore).toBe(finalBid!.evAfter)
+            expect(doubleMove!.evAfter).toBeGreaterThan(doubleMove!.evBefore)
+            // No artificial jump between K1 and Trick 1 Move 1
+            expect(trick1Move1!.evBefore).toBe(doubleMove!.evAfter)
+        })
+
+        it('scales PIMC EV consistently across 1x, 2x (Kontra), and 4x (Rekontra) via Common Random Numbers', () => {
+            const makkUltiBid = createBid({
+                baseContract: 'parti',
+                hasUlti: true,
+                player_id: 'seat-1',
+            })
+
+            const seat0Hand: Card[] = [
+                getCard('makk', 'asz'),
+                getCard('makk', 'x'),
+                getCard('makk', 'felso'),
+                getCard('makk', 'viii'),
+                getCard('piros', 'asz'),
+                getCard('piros', 'ix'),
+                getCard('tok', 'kiraly'),
+                getCard('tok', 'viii'),
+                getCard('zold', 'x'),
+                getCard('zold', 'vii'),
+            ]
+
+            const baseParams = {
+                tricksWonSoFar: [],
+                announcements: [],
+                talon: [],
+                hands: { 0: seat0Hand, 1: [], 2: [] },
+                bid: makkUltiBid,
+                trumpSuit: 'makk' as Suit,
+                bidderSeat: 1 as const,
+            }
+
+            const ev1x = estimateStateExpectedPointsSeat0({
+                ...baseParams,
+                componentMultipliers: { parti: 1, ulti: 1 },
+            })
+            const ev2x = estimateStateExpectedPointsSeat0({
+                ...baseParams,
+                componentMultipliers: { parti: 2, ulti: 2 },
+            })
+            const ev4x = estimateStateExpectedPointsSeat0({
+                ...baseParams,
+                componentMultipliers: { parti: 4, ulti: 4 },
+            })
+
+            expect(ev1x).toBeGreaterThan(0)
+            expect(ev2x).toBeGreaterThan(ev1x)
+            expect(ev4x).toBeGreaterThan(ev2x)
+            // Doubled components scale linearly on the exact same 24 determinized deals (any silent bonus stays 1x)
+            expect(Math.abs((ev4x - ev2x) - 2 * (ev2x - ev1x))).toBeLessThanOrEqual(0.04)
+        })
+
+        it('forces unplayed trump VII into bidder hand before Trick 10 in Parti + Ulti (no talon-drop artifact)', () => {
+            const makkUltiBid = createBid({
+                baseContract: 'parti',
+                hasUlti: true,
+                player_id: 'seat-1',
+            })
+
+            const tricksWonSoFar = [
+                {
+                    winner: 'seat-0',
+                    cards: [
+                        { player_id: 'seat-0', card: getCard('piros', 'asz') },
+                        { player_id: 'seat-1', card: getCard('piros', 'x') },
+                        { player_id: 'seat-2', card: getCard('piros', 'kiraly') },
+                    ],
+                },
+                {
+                    winner: 'seat-0',
+                    cards: [
+                        { player_id: 'seat-0', card: getCard('piros', 'felso') },
+                        { player_id: 'seat-1', card: getCard('piros', 'also') },
+                        { player_id: 'seat-2', card: getCard('piros', 'ix') },
+                    ],
+                },
+                {
+                    winner: 'seat-0',
+                    cards: [
+                        { player_id: 'seat-0', card: getCard('tok', 'asz') },
+                        { player_id: 'seat-1', card: getCard('tok', 'x') },
+                        { player_id: 'seat-2', card: getCard('tok', 'kiraly') },
+                    ],
+                },
+                {
+                    winner: 'seat-0',
+                    cards: [
+                        { player_id: 'seat-0', card: getCard('tok', 'felso') },
+                        { player_id: 'seat-1', card: getCard('tok', 'also') },
+                        { player_id: 'seat-2', card: getCard('tok', 'ix') },
+                    ],
+                },
+                {
+                    winner: 'seat-0',
+                    cards: [
+                        { player_id: 'seat-0', card: getCard('zold', 'asz') },
+                        { player_id: 'seat-1', card: getCard('zold', 'x') },
+                        { player_id: 'seat-2', card: getCard('zold', 'kiraly') },
+                    ],
+                },
+                {
+                    winner: 'seat-0',
+                    cards: [
+                        { player_id: 'seat-0', card: getCard('zold', 'felso') },
+                        { player_id: 'seat-1', card: getCard('zold', 'also') },
+                        { player_id: 'seat-2', card: getCard('zold', 'ix') },
+                    ],
+                },
+                {
+                    winner: 'seat-1',
+                    cards: [
+                        { player_id: 'seat-0', card: getCard('makk', 'kiraly') },
+                        { player_id: 'seat-1', card: getCard('makk', 'asz') },
+                        { player_id: 'seat-2', card: getCard('makk', 'x') },
+                    ],
+                },
+                {
+                    winner: 'seat-1',
+                    cards: [
+                        { player_id: 'seat-0', card: getCard('makk', 'ix') },
+                        { player_id: 'seat-1', card: getCard('makk', 'felso') },
+                        { player_id: 'seat-2', card: getCard('makk', 'also') },
+                    ],
+                },
+                {
+                    winner: 'seat-1',
+                    cards: [
+                        { player_id: 'seat-1', card: getCard('makk', 'viii') },
+                        { player_id: 'seat-2', card: getCard('tok', 'viii') },
+                        { player_id: 'seat-0', card: getCard('piros', 'viii') },
+                    ],
+                },
+            ]
+
+            const seat0Hand = [getCard('zold', 'vii')]
+            const seat1Hand = [getCard('makk', 'vii')]
+            const seat2Hand = [getCard('tok', 'vii')]
+            const talon = [getCard('piros', 'vii'), getCard('zold', 'viii')]
+
+            const ev = estimateStateExpectedPointsSeat0({
+                tricksWonSoFar,
+                announcements: [],
+                talon,
+                hands: { 0: seat0Hand, 1: seat1Hand, 2: seat2Hand },
+                bid: makkUltiBid,
+                trumpSuit: 'makk',
+                bidderSeat: 1,
+                leadSeat: 1,
+                componentMultipliers: { parti: 1, ulti: 1 },
+            })
+
+            // Defenders win Parti (+1), but Seat 1 is guaranteed to hold makk_vii and win Ulti (-4) -> -3
+            expect(ev).toBe(-3)
         })
     })
 })

@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server'
 import { createClient } from '@/utils/supabase/server'
 import { Card, Suit } from '@/lib/game/deck'
-import { Bid, normalizeBid, getNextCounterClockwisePlayer } from '@/lib/game/rules'
+import { Bid, applyDoubleToState, normalizeBid, getNextCounterClockwisePlayer } from '@/lib/game/rules'
 import { calculateGameScore } from '@/lib/game/scoring'
 import { appendGameEvent, recordFinishedGameStats } from '@/lib/game/persistence'
 
@@ -78,23 +78,20 @@ export async function POST(request: Request) {
             if (!currentBid) {
                 return NextResponse.json({ error: 'Nincs aktív licit!' }, { status: 400 })
             }
-            if (nextState.doubles.length >= 2) {
-                return NextResponse.json({ error: 'Elérte a maximális kontra szintet (Rekontra)!' }, { status: 400 })
+
+            const result = applyDoubleToState({
+                doubles: nextState.doubles,
+                playerId: user.id,
+                isBidWinner: currentBid.player_id === user.id,
+                currentBid,
+                requestedType: payload?.type,
+                requestedComponent: payload?.component,
+            })
+            if (!result.ok) {
+                return NextResponse.json({ error: result.error }, { status: 400 })
             }
 
-            const isBidWinner = currentBid.player_id === user.id
-            if (nextState.doubles.length === 0) {
-                if (isBidWinner) {
-                    return NextResponse.json({ error: 'A felvevő nem kontrázhat!' }, { status: 400 })
-                }
-                nextState.doubles.push({ player_id: user.id, type: 'kontra' })
-            } else {
-                if (!isBidWinner) {
-                    return NextResponse.json({ error: 'Csak a felvevő rekontrázhat!' }, { status: 400 })
-                }
-                nextState.doubles.push({ player_id: user.id, type: 'rekontra' })
-            }
-
+            nextState.doubles = result.nextDoubles
             nextState.announceHistory.push({ player_id: user.id, action: 'doubled' })
         }
         else if (action === 'throw_in') {

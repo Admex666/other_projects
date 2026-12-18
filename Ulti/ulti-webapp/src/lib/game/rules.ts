@@ -348,3 +348,134 @@ export function isValidNextBid(currentHighestBid: Bid | null, newBid: Bid): bool
     if (!currentHighestBid) return true
     return newBid.baseValue > currentHighestBid.baseValue
 }
+
+export interface DoubleEntry {
+    player_id?: string
+    type: string
+    component?: string
+}
+
+/**
+ * Returns the list of independent doubleable component keys for a bid
+ * (e.g., ['parti', 'ulti'], ['40-100', 'ulti'], ['betli']).
+ */
+export function getContractComponents(
+    bid: Pick<Bid, 'id' | 'baseContract' | 'hasUlti' | 'hasNegyAsz' | 'isPiros'>
+): string[] {
+    const norm = normalizeBid(bid)
+    if (norm.baseContract === 'pass') return []
+    const components: string[] = [norm.baseContract]
+    if (norm.hasUlti) components.push('ulti')
+    if (norm.hasNegyAsz) components.push('negy_asz')
+    return components
+}
+
+function getMatchingDoubles(doubles: DoubleEntry[], componentKey: string): DoubleEntry[] {
+    return doubles.filter(d => !d.component || d.component === 'all' || d.component === componentKey)
+}
+
+export function hasComponentKontra(doubles: DoubleEntry[], componentKey: string): boolean {
+    return getMatchingDoubles(doubles, componentKey).some(d => d.type === 'kontra')
+}
+
+export function hasComponentRekontra(doubles: DoubleEntry[], componentKey: string): boolean {
+    return getMatchingDoubles(doubles, componentKey).some(d => d.type === 'rekontra')
+}
+
+/**
+ * Computes effective double count (0, 1 = Kontra, 2 = Rekontra) for a single component.
+ * Caps each level (kontra, rekontra) at 1 per component and total effective doubles at 2.
+ */
+export function getComponentEffectiveDoubles(doubles: DoubleEntry[], componentKey: string): number {
+    const matching = getMatchingDoubles(doubles, componentKey)
+    const hasKontra = matching.some(d => d.type === 'kontra')
+    const hasRekontra = matching.some(d => d.type === 'rekontra')
+    const otherCount = matching.filter(d => d.type !== 'kontra' && d.type !== 'rekontra').length
+    return Math.min(2, (hasKontra ? 1 : 0) + (hasRekontra ? 1 : 0) + otherCount)
+}
+
+export type ApplyDoubleResult<T extends DoubleEntry = DoubleEntry> =
+    | { ok: true; nextDoubles: T[]; addedEntries: T[] }
+    | { ok: false; error: string }
+
+/**
+ * Validates and applies a per-component Kontra or Rekontra action.
+ * Defenders may Kontra any un-kontra'd component (or 'all' remaining);
+ * the bidder may Rekontra any kontra'd, un-rekontra'd component (or 'all' eligible).
+ */
+export function applyDoubleToState<T extends DoubleEntry & { player_id: string; type: 'kontra' | 'rekontra' }>(params: {
+    doubles: T[]
+    playerId: string
+    isBidWinner: boolean
+    currentBid: Pick<Bid, 'id' | 'baseContract' | 'hasUlti' | 'hasNegyAsz' | 'isPiros'>
+    requestedType?: string
+    requestedComponent?: string
+}): ApplyDoubleResult<T> {
+    const { doubles, playerId, isBidWinner, currentBid, requestedType, requestedComponent } = params
+    const components = getContractComponents(currentBid)
+    if (components.length === 0) {
+        return { ok: false, error: 'Nincs aktív licit!' }
+    }
+
+    const component = requestedComponent || 'all'
+    if (component !== 'all' && !components.includes(component)) {
+        return { ok: false, error: 'Érvénytelen kontra komponens!' }
+    }
+
+    const addedEntries: T[] = []
+
+    if (!isBidWinner) {
+        if (requestedType && requestedType !== 'kontra') {
+            return { ok: false, error: 'Védő csak kontrát mondhat!' }
+        }
+        if (component === 'all') {
+            const targets = components.filter(c => !hasComponentKontra(doubles, c))
+            if (targets.length === 0) {
+                return { ok: false, error: 'Minden komponens már kontrázva van!' }
+            }
+            if (targets.length === components.length) {
+                addedEntries.push({ player_id: playerId, type: 'kontra', component: 'all' } as T)
+            } else {
+                for (const c of targets) {
+                    addedEntries.push({ player_id: playerId, type: 'kontra', component: c } as T)
+                }
+            }
+        } else {
+            if (hasComponentKontra(doubles, component)) {
+                return { ok: false, error: 'Ez a komponens már kontrázva van!' }
+            }
+            addedEntries.push({ player_id: playerId, type: 'kontra', component } as T)
+        }
+    } else {
+        if (requestedType && requestedType !== 'rekontra') {
+            return { ok: false, error: 'A felvevő csak rekontrázhat!' }
+        }
+        if (component === 'all') {
+            const targets = components.filter(c => hasComponentKontra(doubles, c) && !hasComponentRekontra(doubles, c))
+            if (targets.length === 0) {
+                return { ok: false, error: 'Nincs kontrázott komponens, amit rekontrázhatnál!' }
+            }
+            if (targets.length === components.length) {
+                addedEntries.push({ player_id: playerId, type: 'rekontra', component: 'all' } as T)
+            } else {
+                for (const c of targets) {
+                    addedEntries.push({ player_id: playerId, type: 'rekontra', component: c } as T)
+                }
+            }
+        } else {
+            if (!hasComponentKontra(doubles, component)) {
+                return { ok: false, error: 'Csak kontrázott komponenst lehet rekontrázni!' }
+            }
+            if (hasComponentRekontra(doubles, component)) {
+                return { ok: false, error: 'Ez a komponens már rekontrázva van!' }
+            }
+            addedEntries.push({ player_id: playerId, type: 'rekontra', component } as T)
+        }
+    }
+
+    return {
+        ok: true,
+        nextDoubles: [...doubles, ...addedEntries],
+        addedEntries,
+    }
+}

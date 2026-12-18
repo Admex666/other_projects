@@ -1,0 +1,253 @@
+<!DOCTYPE html>
+<html lang="hu">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Ulti – Hangeffekt Példák (Web Audio API)</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: #090d16;
+      color: #f8fafc;
+      min-height: 100vh;
+      padding: 24px 16px;
+      display: flex;
+      justify-content: center;
+    }
+    .wrap {
+      width: 100%;
+      max-width: 820px;
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+    }
+    .header {
+      background: rgba(15, 23, 42, 0.94);
+      border: 1px solid rgba(255,255,255,0.12);
+      border-radius: 18px;
+      padding: 18px 20px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+    h1 { font-size: 20px; font-weight: 900; color: #fbbf24; }
+    .sub { font-size: 13px; color: #94a3b8; margin-top: 3px; }
+    .card {
+      background: rgba(15, 23, 42, 0.9);
+      border: 1px solid rgba(255,255,255,0.12);
+      border-radius: 18px;
+      padding: 18px 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .card h2 {
+      font-size: 15px;
+      font-weight: 800;
+      color: #e2e8f0;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .btn-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      gap: 10px;
+    }
+    .sfx-btn {
+      background: #1e293b;
+      border: 1px solid rgba(255,255,255,0.16);
+      border-radius: 12px;
+      padding: 12px 14px;
+      color: #f8fafc;
+      text-align: left;
+      cursor: pointer;
+      transition: transform 0.12s, background 0.15s, border-color 0.15s;
+    }
+    .sfx-btn:hover { background: #334155; border-color: #fbbf24; transform: translateY(-2px); }
+    .sfx-btn:active { transform: scale(0.97); }
+    .sfx-title { font-size: 14px; font-weight: 800; color: #fde68a; }
+    .sfx-desc { font-size: 12px; color: #94a3b8; margin-top: 3px; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="header">
+      <div>
+        <h1>🔊 Ulti Hangeffekt Példák (Web Audio API)</h1>
+        <div class="sub">Nulla külső hangfájl — tiszta, azonnali szintetizált hangok. Kattints bármelyikre a kipróbáláshoz!</div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>🃏 1. Lap lerakása</h2>
+      <div class="btn-grid">
+        <button class="sfx-btn" onclick="playCardSnap()">
+          <div class="sfx-title">A) Kártyacsattanás (Ajánlott)</div>
+          <div class="sfx-desc">Rövid papír-suhanás + puha asztal-koppanás</div>
+        </button>
+        <button class="sfx-btn" onclick="playCardSlide()">
+          <div class="sfx-title">B) Lágy posztó-csúszás</div>
+          <div class="sfx-desc">Visszafogott, selymes csúsztatás a zöld asztalon</div>
+        </button>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>📢 2. Licit, Passz, Kontra &amp; Adu felugrás</h2>
+      <div class="btn-grid">
+        <button class="sfx-btn" onclick="playBidPop()">
+          <div class="sfx-title">Licit / Bemondás</div>
+          <div class="sfx-desc">Emelkedő, tiszta két hang (C5 → E5)</div>
+        </button>
+        <button class="sfx-btn" onclick="playPass()">
+          <div class="sfx-title">Passz</div>
+          <div class="sfx-desc">Halk, ereszkedő tompa jelzés (G4 → D4)</div>
+        </button>
+        <button class="sfx-btn" onclick="playKontra()">
+          <div class="sfx-title">Kontra / Rekontra!</div>
+          <div class="sfx-desc">Határozott, feszült dupla ütés</div>
+        </button>
+        <button class="sfx-btn" onclick="playTrumpReveal()">
+          <div class="sfx-title">Adu kiválasztása</div>
+          <div class="sfx-desc">Ünnepélyes hármas akkord (C5 → E5 → G5)</div>
+        </button>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>⏰ 3. Te jössz! (Saját kör jelzése)</h2>
+      <div class="btn-grid">
+        <button class="sfx-btn" onclick="playTurnChime()">
+          <div class="sfx-title">A) Finom csengő (Ajánlott)</div>
+          <div class="sfx-desc">Barátságos két hangú jelzés (E5 → A5)</div>
+        </button>
+        <button class="sfx-btn" onclick="playTurnTap()">
+          <div class="sfx-title">B) Dupla asztali koppintás</div>
+          <div class="sfx-desc">Kocsmás/kártyaasztalos dupla kopp-kopp</div>
+        </button>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>🏆 4. Bónusz: Ütés elvitele &amp; Parti vége</h2>
+      <div class="btn-grid">
+        <button class="sfx-btn" onclick="playTrickCollect()">
+          <div class="sfx-title">Ütés behúzása</div>
+          <div class="sfx-desc">Gyors lap-összesöprés hang</div>
+        </button>
+        <button class="sfx-btn" onclick="playWinFanfare()">
+          <div class="sfx-title">Győzelem</div>
+          <div class="sfx-desc">Rövid, kellemes diadal-hangsor</div>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    let ctx = null;
+    function getCtx() {
+      if (!ctx) ctx = new (window.AudioContext || window.webkitAudioContext)();
+      if (ctx.state === 'suspended') ctx.resume();
+      return ctx;
+    }
+
+    function playTone(freq, startOffset, duration, type = 'sine', gainVal = 0.14, endFreq = null) {
+      const c = getCtx();
+      const now = c.currentTime + startOffset;
+      const osc = c.createOscillator();
+      const gain = c.createGain();
+      osc.type = type;
+      osc.frequency.setValueAtTime(freq, now);
+      if (endFreq) osc.frequency.exponentialRampToValueAtTime(endFreq, now + duration);
+      gain.gain.setValueAtTime(0.001, now);
+      gain.gain.exponentialRampToValueAtTime(gainVal, now + 0.012);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+      osc.connect(gain);
+      gain.connect(c.destination);
+      osc.start(now);
+      osc.stop(now + duration + 0.02);
+    }
+
+    function playNoise(startOffset, duration, filterFreq, q, gainVal) {
+      const c = getCtx();
+      const now = c.currentTime + startOffset;
+      const bufferSize = Math.floor(c.sampleRate * duration);
+      const buffer = c.createBuffer(1, bufferSize, c.sampleRate);
+      const data = buffer.getChannelData(0);
+      for (let i = 0; i < bufferSize; i++) data[i] = Math.random() * 2 - 1;
+
+      const src = c.createBufferSource();
+      src.buffer = buffer;
+      const filter = c.createBiquadFilter();
+      filter.type = 'bandpass';
+      filter.frequency.setValueAtTime(filterFreq, now);
+      filter.Q.setValueAtTime(q, now);
+
+      const gain = c.createGain();
+      gain.gain.setValueAtTime(gainVal, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+
+      src.connect(filter);
+      filter.connect(gain);
+      gain.connect(c.destination);
+      src.start(now);
+    }
+
+    function playCardSnap() {
+      playNoise(0, 0.055, 2200, 1.4, 0.18);
+      playTone(150, 0.01, 0.06, 'triangle', 0.14, 75);
+    }
+
+    function playCardSlide() {
+      playNoise(0, 0.11, 1400, 0.9, 0.11);
+    }
+
+    function playBidPop() {
+      playTone(523.25, 0, 0.11, 'sine', 0.12);
+      playTone(659.25, 0.075, 0.16, 'sine', 0.13);
+    }
+
+    function playPass() {
+      playTone(392.0, 0, 0.09, 'sine', 0.08);
+      playTone(293.66, 0.07, 0.12, 'sine', 0.07);
+    }
+
+    function playKontra() {
+      playTone(440, 0, 0.12, 'triangle', 0.16);
+      playTone(659.25, 0.08, 0.22, 'triangle', 0.18);
+    }
+
+    function playTrumpReveal() {
+      playTone(523.25, 0, 0.16, 'sine', 0.12);
+      playTone(659.25, 0.09, 0.18, 'sine', 0.12);
+      playTone(783.99, 0.18, 0.28, 'sine', 0.14);
+    }
+
+    function playTurnChime() {
+      playTone(659.25, 0, 0.14, 'sine', 0.11);
+      playTone(880.0, 0.10, 0.22, 'sine', 0.12);
+    }
+
+    function playTurnTap() {
+      playTone(220, 0, 0.05, 'triangle', 0.18, 110);
+      playTone(240, 0.11, 0.055, 'triangle', 0.18, 115);
+    }
+
+    function playTrickCollect() {
+      playNoise(0, 0.14, 1800, 1.1, 0.12);
+      playTone(280, 0.04, 0.09, 'sine', 0.08, 180);
+    }
+
+    function playWinFanfare() {
+      playTone(523.25, 0, 0.12, 'triangle', 0.13);
+      playTone(659.25, 0.1, 0.12, 'triangle', 0.13);
+      playTone(783.99, 0.2, 0.14, 'triangle', 0.14);
+      playTone(1046.5, 0.31, 0.32, 'triangle', 0.16);
+    }
+  </script>
+</body>
+</html>

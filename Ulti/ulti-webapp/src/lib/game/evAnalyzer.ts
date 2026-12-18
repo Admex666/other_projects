@@ -10,12 +10,14 @@ import {
 } from './rules'
 import {
     chooseBotBidByLevel,
+    chooseBotCard,
     chooseBotDropCards,
     chooseBotTrump,
     countSureTricks,
 } from './bot'
+import { calculateGameScore } from './scoring'
 import type { HandReplay, SeatIndex } from './benchmark'
-import type { TrickCard } from '@/store/gameStore'
+import type { GameStateData, TrickCard } from '@/store/gameStore'
 
 export type MoveQuality = 'best' | 'good' | 'inaccuracy' | 'mistake' | 'blunder'
 
@@ -956,41 +958,408 @@ function evaluateDoubleDecision(params: {
 
 export interface StateExpectedPointsParams {
     tricksWonSoFar: { winner: string; cards: TrickCard[] }[]
-    announcements: { seat: SeatIndex; type: '20' | '40' }[]
+    announcements: { seat: SeatIndex; type: '20' | '40'; suit?: Suit }[]
     talon: Card[]
     hands: Record<SeatIndex, Card[]>
     bid: Bid
     trumpSuit: Suit | null
     bidderSeat: SeatIndex
     componentMultipliers: Record<string, number>
+    currentTrick?: TrickCard[]
+    leadSeat?: SeatIndex
 }
 
-function getCardPointValue(card: Card): number {
-    return card.rank === 'asz' || card.rank === 'x' ? 10 : 0
-}
+const STATE_EV_ROLLOUTS = 200
+const MOVE_EVAL_ROLLOUTS = 100
 
-function countBossCardsAgainst(
-    ownCards: Card[],
-    oppCards: Card[],
-    trumpSuit: Suit | null,
-    isNoTrump: boolean,
-    excludeTrumpSuit: boolean
-): number {
-    const effNoTrump = isNoTrump || trumpSuit === null
-    let count = 0
-    for (const c of ownCards) {
-        if (excludeTrumpSuit && !effNoTrump && c.suit === trumpSuit) continue
-        const power = getCardPower(c, effNoTrump)
-        const beaten = oppCards.some(
-            o => o.suit === c.suit && getCardPower(o, effNoTrump) > power
-        )
-        if (!beaten) count += 1
+function createSeededRng(seed: number): () => number {
+    let state = seed >>> 0
+    return () => {
+        state = (state + 0x6d2b79f5) >>> 0
+        let t = Math.imul(state ^ (state >>> 15), 1 | state)
+        t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t
+        return ((t ^ (t >>> 14)) >>> 0) / 4294967296
     }
-    return count
+}
+
+function hashStringInto(h: number, str: string): number {
+    let out = h >>> 0
+    for (let i = 0; i < str.length; i++) {
+        out ^= str.charCodeAt(i)
+        out = Math.imul(out, 16777619) >>> 0
+    }
+    return out
+}
+
+function parseSeatIndex(playerId: string): SeatIndex | null {
+    if (playerId === 'seat-0') return 0
+    if (playerId === 'seat-1') return 1
+    if (playerId === 'seat-2') return 2
+    return null
+}
+
+function buildSeat0InfoSetSeed(params: {
+    seat0Hand: Card[]
+    tricksWonSoFar: { winner: string; cards: TrickCard[] }[]
+    currentTrick: TrickCard[]
+    bid: Bid
+    trumpSuit: Suit | null
+    bidderSeat: SeatIndex
+    talon: Card[]
+    announcements: { seat: SeatIndex; type: '20' | '40'; suit?: Suit }[]
+    extraTag?: string
+}): number {
+    let h = 2166136261
+    const sortedHandIds = params.seat0Hand.map(c => c.id).sort()
+    for (const id of sortedHandIds) h = hashStringInto(h, id)
+    for (const t of params.tricksWonSoFar) {
+        h = hashStringInto(h, t.winner)
+        for (const tc of t.cards) {
+            h = hashStringInto(h, `${tc.player_id}:${tc.card.id}`)
+        }
+    }
+    for (const tc of params.currentTrick) {
+        h = hashStringInto(h, `${tc.player_id}:${tc.card.id}`)
+    }
+    h = hashStringInto(h, `${params.bid.name}|${params.trumpSuit ?? 'none'}|${params.bidderSeat}`)
+    // Only include talon in seed if Seat 0 is the bidder (knows the talon)
+    if (params.bidderSeat === 0) {
+        const sortedTalon = params.talon.map(c => c.id).sort()
+        for (const id of sortedTalon) h = hashStringInto(h, id)
+    }
+    for (const ann of params.announcements) {
+        h = hashStringInto(h, `${ann.seat}:${ann.type}:${ann.suit ?? ''}`)
+    }
+    if (params.extraTag) {
+        h = hashStringInto(h, params.extraTag)
+    }
+    return h >>> 0
+}
+
+function buildDoublesFromMultipliers(
+    componentMultipliers: Record<string, number>
+): NonNullable<GameStateData['doubles']> {
+    const doubles: NonNullable<GameStateData['doubles']> = []
+    for (const [component, mult] of Object.entries(componentMultipliers)) {
+        if (mult >= 2) {
+            doubles.push({ player_id: 'seat-1', type: 'kontra', component })
+        }
+        if (mult >= 4) {
+            doubles.push({ player_id: 'seat-0', type: 'rekontra', component })
+        }
+    }
+    return doubles
+}
+
+function buildScoreAnnouncements(
+    announcements: { seat: SeatIndex; type: '20' | '40'; suit?: Suit }[],
+    trumpSuit: Suit | null
+): NonNullable<GameStateData['announcements']> {
+    const fallback20Suit: Suit = ALL_SUITS.find(s => s !== trumpSuit) ?? 'tok'
+    return announcements.map(ann => ({
+        player_id: `seat-${ann.seat}`,
+        type: ann.type,
+        suit: ann.suit ?? (ann.type === '40' ? (trumpSuit ?? 'piros') : fallback20Suit),
+    }))
+}
+
+interface DeterminizedContext {
+    unknownPool: Card[]
+    seat1Count: number
+    seat2Count: number
+    talonCount: number
+    voids: Record<1 | 2, Set<Suit>>
+    forcedCards: { seat: 1 | 2; card: Card }[]
+    remainingUnknown: Card[]
+    knownTalon: Card[] | null
+}
+
+function prepareDeterminizationContext(params: {
+    seat0Hand: Card[]
+    tricksWonSoFar: { winner: string; cards: TrickCard[] }[]
+    currentTrick: TrickCard[]
+    trumpSuit: Suit | null
+    isNoTrump: boolean
+    hasUlti: boolean
+    bidderSeat: SeatIndex
+    talon: Card[]
+    announcements: { seat: SeatIndex; type: '20' | '40'; suit?: Suit }[]
+}): DeterminizedContext {
+    const {
+        seat0Hand,
+        tricksWonSoFar,
+        currentTrick,
+        trumpSuit,
+        isNoTrump,
+        hasUlti,
+        bidderSeat,
+        talon,
+        announcements,
+    } = params
+
+    const knownIds = new Set<string>()
+    for (const c of seat0Hand) knownIds.add(c.id)
+    for (const t of tricksWonSoFar) {
+        for (const tc of t.cards) knownIds.add(tc.card.id)
+    }
+    for (const tc of currentTrick) knownIds.add(tc.card.id)
+
+    const knownTalon = bidderSeat === 0 ? [...talon] : null
+    if (knownTalon) {
+        for (const c of knownTalon) knownIds.add(c.id)
+    }
+
+    const unknownPool = FULL_DECK.filter(c => !knownIds.has(c.id))
+
+    const seat0InCurrent = currentTrick.some(tc => tc.player_id === 'seat-0')
+    const seat1InCurrent = currentTrick.some(tc => tc.player_id === 'seat-1')
+    const seat2InCurrent = currentTrick.some(tc => tc.player_id === 'seat-2')
+
+    const cardsPerSeatBeforeTrick = seat0Hand.length + (seat0InCurrent ? 1 : 0)
+    const seat1Count = Math.max(0, cardsPerSeatBeforeTrick - (seat1InCurrent ? 1 : 0))
+    const seat2Count = Math.max(0, cardsPerSeatBeforeTrick - (seat2InCurrent ? 1 : 0))
+    const talonCount =
+        knownTalon !== null
+            ? 0
+            : Math.max(0, unknownPool.length - seat1Count - seat2Count)
+
+    // Infer public void constraints from completed tricks and current trick
+    const voids: Record<1 | 2, Set<Suit>> = {
+        1: new Set<Suit>(),
+        2: new Set<Suit>(),
+    }
+
+    const inspectTrickVoids = (cards: TrickCard[]) => {
+        if (cards.length < 2) return
+        const leadSuit = cards[0].card.suit
+        for (let i = 1; i < cards.length; i++) {
+            const tc = cards[i]
+            const seat = parseSeatIndex(tc.player_id)
+            if (seat !== 1 && seat !== 2) continue
+            if (tc.card.suit !== leadSuit) {
+                voids[seat].add(leadSuit)
+                if (!isNoTrump && trumpSuit !== null && leadSuit !== trumpSuit && tc.card.suit !== trumpSuit) {
+                    voids[seat].add(trumpSuit)
+                }
+            }
+        }
+    }
+
+    for (const t of tricksWonSoFar) inspectTrickVoids(t.cards)
+    inspectTrickVoids(currentTrick)
+
+    // Infer public announcement constraints (20/40 King & Felső still unplayed)
+    const forcedCards: { seat: 1 | 2; card: Card }[] = []
+    const forcedIds = new Set<string>()
+    for (const ann of announcements) {
+        if (ann.seat !== 1 && ann.seat !== 2) continue
+        const suit = ann.suit ?? (ann.type === '40' ? trumpSuit : undefined)
+        if (!suit) continue
+        for (const rank of ['kiraly', 'felso'] as const) {
+            const found = unknownPool.find(c => c.suit === suit && c.rank === rank)
+            if (found && !forcedIds.has(found.id)) {
+                forcedIds.add(found.id)
+                forcedCards.push({ seat: ann.seat, card: found })
+            }
+        }
+    }
+
+    // Ulti bidder (Seat 1 or Seat 2) must hold the unplayed trump VII
+    if (hasUlti && !isNoTrump && trumpSuit !== null && (bidderSeat === 1 || bidderSeat === 2)) {
+        const trump7 = unknownPool.find(c => c.suit === trumpSuit && c.rank === 'vii')
+        if (trump7 && !forcedIds.has(trump7.id)) {
+            forcedIds.add(trump7.id)
+            forcedCards.push({ seat: bidderSeat, card: trump7 })
+        }
+    }
+
+    const remainingUnknown = unknownPool.filter(c => !forcedIds.has(c.id))
+
+    return {
+        unknownPool,
+        seat1Count,
+        seat2Count,
+        talonCount,
+        voids,
+        forcedCards,
+        remainingUnknown,
+        knownTalon,
+    }
+}
+
+function sampleDeterminizedDeal(
+    ctx: DeterminizedContext,
+    rng: () => number
+): { seat1Hand: Card[]; seat2Hand: Card[]; talon: Card[] } {
+    const seat1Hand: Card[] = []
+    const seat2Hand: Card[] = []
+    const talon: Card[] = ctx.knownTalon ? [...ctx.knownTalon] : []
+
+    for (const fc of ctx.forcedCards) {
+        if (fc.seat === 1 && seat1Hand.length < ctx.seat1Count) {
+            seat1Hand.push(fc.card)
+        } else if (fc.seat === 2 && seat2Hand.length < ctx.seat2Count) {
+            seat2Hand.push(fc.card)
+        }
+    }
+
+    const pool = [...ctx.remainingUnknown]
+    for (let i = pool.length - 1; i > 0; i--) {
+        const j = Math.floor(rng() * (i + 1))
+        ;[pool[i], pool[j]] = [pool[j], pool[i]]
+    }
+
+    const leftover: Card[] = []
+    for (const card of pool) {
+        const rem1 = ctx.seat1Count - seat1Hand.length
+        const rem2 = ctx.seat2Count - seat2Hand.length
+        const remT = ctx.knownTalon ? 0 : ctx.talonCount - talon.length
+
+        const w1 = rem1 > 0 && !ctx.voids[1].has(card.suit) ? rem1 : 0
+        const w2 = rem2 > 0 && !ctx.voids[2].has(card.suit) ? rem2 : 0
+        const wT = remT > 0 ? remT : 0
+        const totalW = w1 + w2 + wT
+
+        if (totalW <= 0) {
+            leftover.push(card)
+            continue
+        }
+
+        let r = rng() * totalW
+        if (r < w1) {
+            seat1Hand.push(card)
+        } else if (r < w1 + w2) {
+            seat2Hand.push(card)
+        } else {
+            talon.push(card)
+        }
+    }
+
+    for (const card of leftover) {
+        if (seat1Hand.length < ctx.seat1Count) {
+            seat1Hand.push(card)
+        } else if (seat2Hand.length < ctx.seat2Count) {
+            seat2Hand.push(card)
+        } else if (!ctx.knownTalon && talon.length < ctx.talonCount) {
+            talon.push(card)
+        }
+    }
+
+    return { seat1Hand, seat2Hand, talon }
+}
+
+function simulateRolloutSeat0Score(params: {
+    seat0Hand: Card[]
+    seat1Hand: Card[]
+    seat2Hand: Card[]
+    talon: Card[]
+    tricksWonSoFar: { winner: string; cards: TrickCard[] }[]
+    currentTrick: TrickCard[]
+    leadSeat?: SeatIndex
+    bid: Bid
+    trumpSuit: Suit | null
+    bidderSeat: SeatIndex
+    isNoTrump: boolean
+    scoreAnnouncements: NonNullable<GameStateData['announcements']>
+    scoreDoubles: NonNullable<GameStateData['doubles']>
+    forcedFirstMove?: { seat: SeatIndex; card: Card }
+}): number {
+    const simHands: Record<SeatIndex, Card[]> = {
+        0: [...params.seat0Hand],
+        1: [...params.seat1Hand],
+        2: [...params.seat2Hand],
+    }
+    const simTricksWon: { winner: string; cards: TrickCard[] }[] = params.tricksWonSoFar.map(t => ({
+        winner: t.winner,
+        cards: [...t.cards],
+    }))
+    let simCurrentTrick: TrickCard[] = [...params.currentTrick]
+    const simPlayedCards: Card[] = []
+    for (const t of simTricksWon) {
+        for (const tc of t.cards) simPlayedCards.push(tc.card)
+    }
+    for (const tc of simCurrentTrick) simPlayedCards.push(tc.card)
+
+    const simBid: Bid = { ...params.bid, player_id: `seat-${params.bidderSeat}` }
+
+    let currentSeat: SeatIndex
+    if (simCurrentTrick.length > 0) {
+        const firstSeat =
+            params.leadSeat ?? parseSeatIndex(simCurrentTrick[0].player_id) ?? params.bidderSeat
+        currentSeat = ((firstSeat + simCurrentTrick.length) % 3) as SeatIndex
+    } else if (simTricksWon.length === 0) {
+        currentSeat = params.leadSeat ?? params.bidderSeat
+    } else {
+        const lastWinner = parseSeatIndex(simTricksWon[simTricksWon.length - 1].winner)
+        currentSeat = lastWinner ?? params.bidderSeat
+    }
+
+    let forcedMove = params.forcedFirstMove
+
+    while (simTricksWon.length < 10) {
+        const hand = simHands[currentSeat]
+        if (hand.length === 0) break
+
+        let chosenCard: Card
+        if (forcedMove && forcedMove.seat === currentSeat) {
+            chosenCard = forcedMove.card
+            forcedMove = undefined
+        } else {
+            const leadCard = simCurrentTrick.length > 0 ? simCurrentTrick[0].card : null
+            chosenCard = chooseBotCard({
+                hand,
+                leadCard,
+                trickCards: simCurrentTrick,
+                trumpSuit: params.trumpSuit,
+                currentBid: simBid,
+                isBidder: currentSeat === params.bidderSeat,
+                playedCards: simPlayedCards,
+                tricksWon: simTricksWon,
+            })
+        }
+
+        const idx = hand.findIndex(c => c.id === chosenCard.id)
+        if (idx >= 0) hand.splice(idx, 1)
+        simCurrentTrick.push({ player_id: `seat-${currentSeat}`, card: chosenCard })
+        simPlayedCards.push(chosenCard)
+
+        if (simCurrentTrick.length === 3) {
+            const winnerTc = resolveTrickWinner(simCurrentTrick, params.trumpSuit, params.isNoTrump)
+            const winnerId = winnerTc?.player_id ?? simCurrentTrick[0].player_id
+            simTricksWon.push({ winner: winnerId, cards: simCurrentTrick })
+            simCurrentTrick = []
+            currentSeat = parseSeatIndex(winnerId) ?? params.bidderSeat
+        } else {
+            currentSeat = ((currentSeat + 1) % 3) as SeatIndex
+        }
+    }
+
+    const simState: GameStateData = {
+        hands: {
+            'seat-0': simHands[0],
+            'seat-1': simHands[1],
+            'seat-2': simHands[2],
+        },
+        talon: params.talon,
+        announcements: params.scoreAnnouncements,
+        doubles: params.scoreDoubles,
+        tricksWon: simTricksWon,
+    }
+
+    const result = calculateGameScore(
+        simState,
+        simBid,
+        params.trumpSuit,
+        'seat-0',
+        'seat-1',
+        'seat-2'
+    )
+    return result.scores['seat-0']?.moneyDelta ?? 0
 }
 
 /**
- * Estimates Seat 0's expected points from the current mid-hand game state.
+ * Estimates Seat 0's expected points from Seat 0's partial-information state
+ * using PIMC determinized rollout simulation (no opponent-hand peeking).
  */
 export function estimateStateExpectedPointsSeat0(params: StateExpectedPointsParams): number {
     const {
@@ -1002,341 +1371,248 @@ export function estimateStateExpectedPointsSeat0(params: StateExpectedPointsPara
         trumpSuit,
         bidderSeat,
         componentMultipliers,
+        currentTrick = [],
+        leadSeat,
     } = params
 
     const norm = normalizeBid(bid)
-    const { baseContract, hasUlti, hasNegyAsz, isPiros } = norm
-    if (baseContract === 'pass' || bid.baseValue === 0) return 0
+    if (norm.baseContract === 'pass' || bid.baseValue === 0) return 0
 
-    const isNoTrump = isNoTrumpContract(baseContract)
-    const effNoTrump = isNoTrump || trumpSuit === null
-    const pirosMult = isPiros && !isNoTrump ? 2 : 1
+    const isNoTrump = isNoTrumpContract(norm.baseContract) || trumpSuit === null
+    const seat0Hand = hands[0]
+    const scoreAnnouncements = buildScoreAnnouncements(announcements, trumpSuit)
+    const scoreDoubles = buildDoublesFromMultipliers(componentMultipliers)
 
-    const baseMult = componentMultipliers[baseContract] ?? 1
-    const ultiMult = componentMultipliers['ulti'] ?? 1
-    const negyAszMult = componentMultipliers['negy_asz'] ?? 1
-
-    const baseUnit =
-        calculateBidBaseValue({
-            baseContract,
-            hasUlti: false,
-            hasNegyAsz: false,
-            isPiros,
-        }) * baseMult
-
-    const bidderId = `seat-${bidderSeat}`
-    const defenderSeats = ([0, 1, 2] as SeatIndex[]).filter(s => s !== bidderSeat)
-    const tricksPlayed = tricksWonSoFar.length
-    const tricksRemaining = Math.max(0, 10 - tricksPlayed)
-
-    let bidderTricksWon = 0
-    let defendersTricksWon = 0
-    let bidderCardPoints = 0
-    let defendersCardPoints = 0
-    let bidderAcesWon = 0
-    let defendersAcesWon = 0
-
-    for (let i = 0; i < tricksPlayed; i++) {
-        const t = tricksWonSoFar[i]
-        const isBidderWin = t.winner === bidderId
-        const trickPts =
-            t.cards.reduce((sum, tc) => sum + getCardPointValue(tc.card), 0) + (i === 9 ? 10 : 0)
-        const trickAces = t.cards.filter(tc => tc.card.rank === 'asz').length
-
-        if (isBidderWin) {
-            bidderTricksWon += 1
-            bidderCardPoints += trickPts
-            bidderAcesWon += trickAces
-        } else {
-            defendersTricksWon += 1
-            defendersCardPoints += trickPts
-            defendersAcesWon += trickAces
-        }
+    if (tricksWonSoFar.length >= 10) {
+        const finalScore = simulateRolloutSeat0Score({
+            seat0Hand,
+            seat1Hand: [],
+            seat2Hand: [],
+            talon: bidderSeat === 0 ? talon : [],
+            tricksWonSoFar,
+            currentTrick: [],
+            bid,
+            trumpSuit,
+            bidderSeat,
+            isNoTrump,
+            scoreAnnouncements,
+            scoreDoubles,
+        })
+        return roundTo(finalScore, 2)
     }
 
-    const talonPoints = talon.reduce((sum, c) => sum + getCardPointValue(c), 0)
-    defendersCardPoints += talonPoints
+    const seed = buildSeat0InfoSetSeed({
+        seat0Hand,
+        tricksWonSoFar,
+        currentTrick,
+        bid,
+        trumpSuit,
+        bidderSeat,
+        talon,
+        announcements,
+        extraTag: 'state_ev',
+    })
+    const rng = createSeededRng(seed)
 
-    let bidderAnnouncePoints = 0
-    let defendersAnnouncePoints = 0
-    for (const ann of announcements) {
-        const pts = ann.type === '40' ? 40 : 20
-        if (ann.seat === bidderSeat) bidderAnnouncePoints += pts
-        else defendersAnnouncePoints += pts
+    const detCtx = prepareDeterminizationContext({
+        seat0Hand,
+        tricksWonSoFar,
+        currentTrick,
+        trumpSuit,
+        isNoTrump,
+        hasUlti: norm.hasUlti,
+        bidderSeat,
+        talon,
+        announcements,
+    })
+
+    let totalScore = 0
+    for (let i = 0; i < STATE_EV_ROLLOUTS; i++) {
+        const deal = sampleDeterminizedDeal(detCtx, rng)
+        totalScore += simulateRolloutSeat0Score({
+            seat0Hand,
+            seat1Hand: deal.seat1Hand,
+            seat2Hand: deal.seat2Hand,
+            talon: deal.talon,
+            tricksWonSoFar,
+            currentTrick,
+            leadSeat,
+            bid,
+            trumpSuit,
+            bidderSeat,
+            isNoTrump,
+            scoreAnnouncements,
+            scoreDoubles,
+        })
     }
 
-    const bidderTotalSoFar = bidderCardPoints + bidderAnnouncePoints
-    const defendersTotalSoFar = defendersCardPoints + defendersAnnouncePoints
+    return roundTo(totalScore / STATE_EV_ROLLOUTS, 2)
+}
 
-    const bidderHand = hands[bidderSeat]
-    const defenderCards = [...hands[defenderSeats[0]], ...hands[defenderSeats[1]]]
+/**
+ * Evaluates Seat 0's legal candidate cards at a trick-play decision point
+ * using PIMC determinized rollouts with Common Random Numbers (CRN).
+ */
+export function evaluateSeat0TrickPlayPimc(params: {
+    seat0Hand: Card[]
+    leadCard: Card | null
+    currentTrick: TrickCard[]
+    leadSeat?: SeatIndex
+    tricksWonSoFar: { winner: string; cards: TrickCard[] }[]
+    trumpSuit: Suit | null
+    bid: Bid
+    bidderSeat: SeatIndex
+    talon: Card[]
+    announcements: { seat: SeatIndex; type: '20' | '40'; suit?: Suit }[]
+    componentMultipliers: Record<string, number>
+}): LegalCardEv[] {
+    const {
+        seat0Hand,
+        leadCard,
+        currentTrick,
+        leadSeat,
+        tricksWonSoFar,
+        trumpSuit,
+        bid,
+        bidderSeat,
+        talon,
+        announcements,
+        componentMultipliers,
+    } = params
 
-    const bidderTrumps =
-        !effNoTrump && trumpSuit !== null
-            ? bidderHand.filter(c => c.suit === trumpSuit)
-            : []
-    const defenderTrumps =
-        !effNoTrump && trumpSuit !== null
-            ? defenderCards.filter(c => c.suit === trumpSuit)
-            : []
-    const bidderTrumpCount = bidderTrumps.length
-    const defenderTrumpCount = defenderTrumps.length
+    if (seat0Hand.length === 0) return []
 
-    let expectedBasePerDefender = 0
+    const norm = normalizeBid(bid)
+    const isNoTrump = isNoTrumpContract(norm.baseContract) || trumpSuit === null
+    const rawTrickCards = currentTrick.map(tc => tc.card)
 
-    const isBetli =
-        baseContract === 'betli' ||
-        baseContract === 'rebetli' ||
-        baseContract === 'teritett_betli'
+    const legalCards = seat0Hand.filter(
+        card => validatePlay(card, seat0Hand, leadCard, rawTrickCards, trumpSuit, isNoTrump).isValid
+    )
+    const candidates = legalCards.length > 0 ? legalCards : seat0Hand
 
-    const isDurchmars =
-        baseContract === 'durchmars' ||
-        baseContract === 'teritett_durchmars' ||
-        baseContract === 'szinnelkuli_durchmars' ||
-        baseContract === 'redurchmars' ||
-        baseContract === 'szinnelkuli_teritett_durchmars'
+    // Also get tactical reason strings from existing spot scorer
+    const doubleMultipliers = {
+        parti: componentMultipliers[norm.baseContract] ?? 1,
+        ulti: componentMultipliers['ulti'] ?? 1,
+    }
+    const spotEvals = evaluateSpotLegalCards({
+        hand: seat0Hand,
+        leadCard,
+        trickCards: currentTrick,
+        trumpSuit,
+        currentBid: bid,
+        isBidder: bidderSeat === 0,
+        tricksWon: tricksWonSoFar,
+        doubleMultipliers,
+    })
+    const reasonByCardId = new Map<string, string>(
+        spotEvals.map(e => [e.card.id, e.reason])
+    )
 
-    if (isBetli) {
-        let pBetli: number
-        if (bidderTricksWon > 0) {
-            pBetli = 0
-        } else if (tricksRemaining === 0) {
-            pBetli = 1
-        } else {
-            const aces = bidderHand.filter(c => c.rank === 'asz').length
-            const highHonors = bidderHand.filter(c => getCardPower(c, true) >= 6).length
-            let uncoveredHigh = 0
-            for (const suit of ALL_SUITS) {
-                const sc = bidderHand.filter(c => c.suit === suit)
-                if (sc.length === 0) continue
-                const defSuit = defenderCards.filter(c => c.suit === suit)
-                if (defSuit.length === 0) continue
-                const hasDangerousHigh = sc.some(c => getCardPower(c, true) >= 5)
-                const hasLowCover = sc.some(c => getCardPower(c, true) <= 2)
-                if (hasDangerousHigh && !hasLowCover) uncoveredHigh += 1
-            }
-            pBetli = clamp(
-                0.82 -
-                    aces * 0.45 -
-                    Math.max(0, highHonors - 1) * 0.16 -
-                    uncoveredHigh * 0.25 +
-                    tricksPlayed * 0.02,
-                0.02,
-                0.96
-            )
-        }
-        expectedBasePerDefender = (2 * pBetli - 1) * baseUnit
-    } else if (isDurchmars) {
-        let pDurchmars: number
-        if (defendersTricksWon > 0) {
-            pDurchmars = 0
-        } else if (tricksRemaining === 0) {
-            pDurchmars = 1
-        } else {
-            const bossNonTrump = countBossCardsAgainst(
-                bidderHand,
-                defenderCards,
+    if (candidates.length === 1) {
+        const onlyCard = candidates[0]
+        const singleEv = estimateStateExpectedPointsSeat0({
+            tricksWonSoFar,
+            announcements,
+            talon,
+            hands: { 0: seat0Hand, 1: [], 2: [] },
+            bid,
+            trumpSuit,
+            bidderSeat,
+            componentMultipliers,
+            currentTrick,
+            leadSeat,
+        })
+        return [
+            {
+                card: onlyCard,
+                ev: roundTo(singleEv, 3),
+                evLoss: 0,
+                gtoPct: 100,
+                reason: reasonByCardId.get(onlyCard.id) ?? 'Kényszerű lap (egyetlen szabályos választás)',
+            },
+        ]
+    }
+
+    const seed = buildSeat0InfoSetSeed({
+        seat0Hand,
+        tricksWonSoFar,
+        currentTrick,
+        bid,
+        trumpSuit,
+        bidderSeat,
+        talon,
+        announcements,
+        extraTag: 'move_eval',
+    })
+    const rng = createSeededRng(seed)
+
+    const detCtx = prepareDeterminizationContext({
+        seat0Hand,
+        tricksWonSoFar,
+        currentTrick,
+        trumpSuit,
+        isNoTrump,
+        hasUlti: norm.hasUlti,
+        bidderSeat,
+        talon,
+        announcements,
+    })
+
+    // Pre-sample deals once so all candidates are compared on identical worlds (CRN)
+    const deals: { seat1Hand: Card[]; seat2Hand: Card[]; talon: Card[] }[] = []
+    for (let i = 0; i < MOVE_EVAL_ROLLOUTS; i++) {
+        deals.push(sampleDeterminizedDeal(detCtx, rng))
+    }
+
+    const scoreAnnouncements = buildScoreAnnouncements(announcements, trumpSuit)
+    const scoreDoubles = buildDoublesFromMultipliers(componentMultipliers)
+
+    const scored = candidates.map(card => {
+        let total = 0
+        for (let i = 0; i < deals.length; i++) {
+            const deal = deals[i]
+            total += simulateRolloutSeat0Score({
+                seat0Hand,
+                seat1Hand: deal.seat1Hand,
+                seat2Hand: deal.seat2Hand,
+                talon: deal.talon,
+                tricksWonSoFar,
+                currentTrick,
+                leadSeat,
+                bid,
                 trumpSuit,
+                bidderSeat,
                 isNoTrump,
-                !effNoTrump
-            )
-            const bossTrumps = countBossCardsAgainst(
-                bidderTrumps,
-                defenderTrumps,
-                trumpSuit,
-                false,
-                false
-            )
-            const safeWinners =
-                bossNonTrump + bossTrumps + Math.max(0, bidderTrumpCount - defenderTrumpCount)
-            const potentialLosers = Math.max(0, tricksRemaining - safeWinners)
-            pDurchmars = clamp(
-                0.88 - potentialLosers * 0.22 + tricksPlayed * 0.015,
-                0.02,
-                0.96
-            )
+                scoreAnnouncements,
+                scoreDoubles,
+                forcedFirstMove: { seat: 0, card },
+            })
         }
-        expectedBasePerDefender = (2 * pDurchmars - 1) * baseUnit
-    } else {
-        // Trump / Point contracts (parti, 40-100, 20-100)
-        const bidderHandPts = bidderHand.reduce((sum, c) => sum + getCardPointValue(c), 0)
-        const defenderHandPts = defenderCards.reduce((sum, c) => sum + getCardPointValue(c), 0)
-        const lastTrickPts = tricksRemaining > 0 ? 10 : 0
-        const totalRemainingPts = bidderHandPts + defenderHandPts + lastTrickPts
-
-        let expectedBidderFinal = bidderTotalSoFar
-        let expectedDefendersFinal = defendersTotalSoFar
-        let expectedBidderCardPts = bidderCardPoints
-
-        if (tricksRemaining > 0) {
-            const bidderBossNonTrump = countBossCardsAgainst(
-                bidderHand,
-                defenderCards,
-                trumpSuit,
-                isNoTrump,
-                !effNoTrump
-            )
-            const defenderBossNonTrump = countBossCardsAgainst(
-                defenderCards,
-                bidderHand,
-                trumpSuit,
-                isNoTrump,
-                !effNoTrump
-            )
-            const trumpDiff = bidderTrumpCount - defenderTrumpCount
-            const bidderTrickShare = clamp(
-                0.35 +
-                    (bidderBossNonTrump - defenderBossNonTrump) * 0.06 +
-                    trumpDiff * 0.07,
-                0.1,
-                0.9
-            )
-
-            const expectedBidderRemainingPts = clamp(
-                bidderHandPts * (0.45 + 0.45 * bidderTrickShare) +
-                    defenderHandPts * (0.35 * bidderTrickShare) +
-                    lastTrickPts * bidderTrickShare,
-                0,
-                totalRemainingPts
-            )
-            const expectedDefendersRemainingPts = totalRemainingPts - expectedBidderRemainingPts
-
-            expectedBidderFinal = bidderTotalSoFar + expectedBidderRemainingPts
-            expectedDefendersFinal = defendersTotalSoFar + expectedDefendersRemainingPts
-            expectedBidderCardPts = bidderCardPoints + expectedBidderRemainingPts
+        return {
+            card,
+            ev: roundTo(total / deals.length, 3),
+            reason: reasonByCardId.get(card.id) ?? 'PIMC szimuláció alapján értékelt lépés',
         }
+    })
 
-        const sigma = Math.max(3, 4 + tricksRemaining * 1.8)
-        const pointDiff = expectedBidderFinal - expectedDefendersFinal
+    scored.sort((a, b) => {
+        if (b.ev !== a.ev) return b.ev - a.ev
+        return a.card.id.localeCompare(b.card.id)
+    })
 
-        const pParti =
-            tricksRemaining === 0
-                ? bidderTotalSoFar > defendersTotalSoFar
-                    ? 1
-                    : 0
-                : clamp(1 / (1 + Math.exp(-pointDiff / sigma)), 0.02, 0.98)
+    const bestEv = scored[0].ev
+    const evLosses = scored.map(s => roundTo(Math.max(0, bestEv - s.ev), 3))
+    const gtoPcts = computeGtoPercentages(evLosses)
 
-        let pBase = pParti
-        if (baseContract === '40-100') {
-            const has40 =
-                bidderAnnouncePoints >= 40 ||
-                (trumpSuit !== null && hasPair(bidderHand, trumpSuit))
-            if (!has40) {
-                pBase = 0
-            } else if (tricksRemaining === 0) {
-                pBase = bidderCardPoints >= 60 ? 1 : 0
-            } else {
-                const p100 = clamp(
-                    1 / (1 + Math.exp(-(expectedBidderCardPts - 60) / sigma)),
-                    0.02,
-                    0.98
-                )
-                pBase = Math.min(pParti, p100)
-            }
-        } else if (baseContract === '20-100') {
-            const has20 =
-                bidderAnnouncePoints >= 20 ||
-                ALL_SUITS.some(s => s !== trumpSuit && hasPair(bidderHand, s))
-            if (!has20) {
-                pBase = 0
-            } else if (tricksRemaining === 0) {
-                pBase = bidderCardPoints >= 80 ? 1 : 0
-            } else {
-                const p20_100 = clamp(
-                    1 / (1 + Math.exp(-(expectedBidderCardPts - 80) / sigma)),
-                    0.02,
-                    0.98
-                )
-                pBase = Math.min(pParti, p20_100)
-            }
-        }
-
-        expectedBasePerDefender = (2 * pBase - 1) * baseUnit
-    }
-
-    let expectedUltiPerDefender = 0
-    if (hasUlti) {
-        const ultiUnit = 4 * pirosMult * ultiMult
-        const ultiBuktatasPenalty = 4
-        let pUlti = 0
-
-        if (trumpSuit !== null) {
-            if (tricksRemaining === 0) {
-                const lastTrick = tricksWonSoFar[9]
-                const wonLast = lastTrick?.winner === bidderId
-                const playedTrump7 =
-                    lastTrick?.cards.some(
-                        tc =>
-                            tc.player_id === bidderId &&
-                            tc.card.suit === trumpSuit &&
-                            tc.card.rank === 'vii'
-                    ) ?? false
-                pUlti = wonLast && playedTrump7 ? 1 : 0
-            } else {
-                const bidderHasTrump7 = bidderHand.some(
-                    c => c.suit === trumpSuit && c.rank === 'vii'
-                )
-                if (!bidderHasTrump7) {
-                    // Trump VII was already burned before trick 10 (or dropped)
-                    pUlti = 0
-                } else if (defenderTrumpCount === 0) {
-                    pUlti = clamp(0.82 + Math.min(0.14, bidderTrumpCount * 0.03), 0.7, 0.96)
-                } else {
-                    const trumpAdv = bidderTrumpCount - defenderTrumpCount
-                    const hasHighestTrump = bidderTrumps.some(bt =>
-                        defenderTrumps.every(
-                            dt => getCardPower(bt, false) > getCardPower(dt, false)
-                        )
-                    )
-                    pUlti = clamp(
-                        0.45 +
-                            trumpAdv * 0.14 +
-                            (hasHighestTrump ? 0.15 : -0.1) +
-                            tricksPlayed * 0.02,
-                        0.08,
-                        0.92
-                    )
-                }
-            }
-        }
-
-        expectedUltiPerDefender =
-            pUlti * ultiUnit - (1 - pUlti) * (ultiUnit + ultiBuktatasPenalty)
-    }
-
-    let expectedNegyAszPerDefender = 0
-    if (hasNegyAsz) {
-        const negyAszUnit = 4 * pirosMult * negyAszMult
-        const talonHasAce = talon.some(c => c.rank === 'asz')
-        let pNegyAsz = 0
-
-        if (defendersAcesWon > 0 || talonHasAce) {
-            pNegyAsz = 0
-        } else if (tricksRemaining === 0) {
-            pNegyAsz = bidderAcesWon === 4 ? 1 : 0
-        } else {
-            const acesInBidderHand = bidderHand.filter(c => c.rank === 'asz').length
-            const acesInDefenderHands = defenderCards.filter(c => c.rank === 'asz').length
-            if (bidderAcesWon + acesInBidderHand === 4) {
-                pNegyAsz = clamp(0.75 + bidderAcesWon * 0.05, 0.75, 0.96)
-            } else {
-                pNegyAsz = clamp(
-                    0.35 -
-                        acesInDefenderHands * 0.12 +
-                        (bidderTrumpCount - defenderTrumpCount) * 0.08,
-                    0.05,
-                    0.75
-                )
-            }
-        }
-
-        expectedNegyAszPerDefender = (2 * pNegyAsz - 1) * negyAszUnit
-    }
-
-    const perDefender =
-        expectedBasePerDefender + expectedUltiPerDefender + expectedNegyAszPerDefender
-    const seat0Ev = bidderSeat === 0 ? perDefender * 2 : -perDefender
-    return roundTo(seat0Ev, 2)
+    return scored.map((item, idx) => ({
+        card: item.card,
+        ev: item.ev,
+        evLoss: evLosses[idx],
+        gtoPct: gtoPcts[idx],
+        reason: item.reason,
+    }))
 }
 
 /**
@@ -1384,6 +1660,7 @@ export function analyzeHandReplay(
     // 1. Bidding phase
     let talon: Card[] = [...replay.talon]
     let currentHighestBid: Bid | null = null
+    let currentBidderSeat: SeatIndex = bidderSeat
 
     for (let i = 0; i < replay.bidHistory.length; i++) {
         const entry = replay.bidHistory[i]
@@ -1402,13 +1679,76 @@ export function analyzeHandReplay(
 
         const evLoss = roundTo(bidEval.evLoss, 2)
         const quality = classifyMoveQuality(evLoss)
-        const evDelta = roundTo(entry.seat === 0 ? -evLoss : evLoss * 0.5, 2)
         const evBefore = roundTo(runningEvSeat0, 2)
-        const evAfter = roundTo(evBefore + evDelta, 2)
-        runningEvSeat0 = evAfter
 
         const cardText =
             entry.action === 'pass' || !entry.bid ? 'Passz' : formatBidLabel(entry.bid)
+
+        if (entry.action === 'place_bid' && entry.droppedCards) {
+            const dropSet = new Set(entry.droppedCards)
+            talon = hands[entry.seat].filter(c => dropSet.has(c.id))
+            hands[entry.seat] = hands[entry.seat].filter(c => !dropSet.has(c.id))
+            if (entry.bid) {
+                currentHighestBid = entry.bid
+                currentBidderSeat = entry.seat
+            }
+        } else if (entry.action === 'take_talon' && entry.droppedCards) {
+            const combined = [...hands[entry.seat], ...talon]
+            const dropSet = new Set(entry.droppedCards)
+            talon = combined.filter(c => dropSet.has(c.id))
+            hands[entry.seat] = combined.filter(c => !dropSet.has(c.id))
+            if (entry.bid) {
+                currentHighestBid = entry.bid
+                currentBidderSeat = entry.seat
+            }
+        } else if (entry.action === 'place_bid' && entry.bid) {
+            currentHighestBid = entry.bid
+            currentBidderSeat = entry.seat
+        }
+
+        let evAfter: number
+        let evDelta: number
+        const isLastBidEntry = i === replay.bidHistory.length - 1
+
+        if (
+            currentHighestBid &&
+            (entry.action === 'place_bid' || entry.action === 'take_talon' || isLastBidEntry)
+        ) {
+            const bidSeat = parseSeatIndex(currentHighestBid.player_id) ?? currentBidderSeat
+            const normCurrent = normalizeBid(currentHighestBid)
+            const isFinalContract =
+                isLastBidEntry ||
+                (bidSeat === bidderSeat &&
+                    currentHighestBid.baseValue === bid.baseValue &&
+                    currentHighestBid.baseContract === bid.baseContract)
+            const activeTrumpSuit = isNoTrumpContract(normCurrent.baseContract)
+                ? null
+                : isFinalContract
+                  ? trumpSuit
+                  : chooseBotTrump(hands[bidSeat], currentHighestBid)
+
+            const bidShares = buildContractComponentShares(currentHighestBid)
+            const bidMultipliers: Record<string, number> = {}
+            for (const key of Object.keys(bidShares)) {
+                bidMultipliers[key] = 1
+            }
+
+            evAfter = estimateStateExpectedPointsSeat0({
+                tricksWonSoFar,
+                announcements: isLastBidEntry ? replay.announcements : [],
+                talon,
+                hands,
+                bid: currentHighestBid,
+                trumpSuit: activeTrumpSuit,
+                bidderSeat: bidSeat,
+                componentMultipliers: bidMultipliers,
+            })
+            evDelta = roundTo(evAfter - evBefore, 2)
+        } else {
+            evDelta = roundTo(entry.seat === 0 ? -evLoss : evLoss * 0.5, 2)
+            evAfter = roundTo(evBefore + evDelta, 2)
+        }
+        runningEvSeat0 = evAfter
 
         moves.push({
             index: moveCounter,
@@ -1427,21 +1767,6 @@ export function analyzeHandReplay(
             reason: bidEval.reason,
             tableCards: [],
         })
-
-        if (entry.action === 'place_bid' && entry.droppedCards) {
-            const dropSet = new Set(entry.droppedCards)
-            talon = hands[entry.seat].filter(c => dropSet.has(c.id))
-            hands[entry.seat] = hands[entry.seat].filter(c => !dropSet.has(c.id))
-            if (entry.bid) currentHighestBid = entry.bid
-        } else if (entry.action === 'take_talon' && entry.droppedCards) {
-            const combined = [...hands[entry.seat], ...talon]
-            const dropSet = new Set(entry.droppedCards)
-            talon = combined.filter(c => dropSet.has(c.id))
-            hands[entry.seat] = combined.filter(c => !dropSet.has(c.id))
-            if (entry.bid) currentHighestBid = entry.bid
-        } else if (entry.action === 'place_bid' && entry.bid) {
-            currentHighestBid = entry.bid
-        }
     }
 
     // 1b. Doubles / Kontra phase
@@ -1456,11 +1781,6 @@ export function analyzeHandReplay(
         moveCounter += 1
         const cardText = formatDoubleCardText(d.type, d.component)
 
-        const totalWeightedBefore = Object.entries(componentShares).reduce(
-            (sum, [key, val]) => sum + val * (componentMultipliers[key] ?? 1),
-            0
-        )
-
         const targetComp = d.component ?? 'all'
         if (targetComp === 'all') {
             for (const key of Object.keys(componentMultipliers)) {
@@ -1470,15 +1790,17 @@ export function analyzeHandReplay(
             componentMultipliers[targetComp] = Math.min(4, componentMultipliers[targetComp] * 2)
         }
 
-        const totalWeightedAfter = Object.entries(componentShares).reduce(
-            (sum, [key, val]) => sum + val * (componentMultipliers[key] ?? 1),
-            0
-        )
-
         const evBefore = roundTo(runningEvSeat0, 2)
-        const scaleFactor =
-            totalWeightedBefore > 0 ? totalWeightedAfter / totalWeightedBefore : 1
-        const evAfter = roundTo(evBefore * scaleFactor, 2)
+        const evAfter = estimateStateExpectedPointsSeat0({
+            tricksWonSoFar,
+            announcements: replay.announcements,
+            talon,
+            hands,
+            bid,
+            trumpSuit,
+            bidderSeat,
+            componentMultipliers,
+        })
         const evDelta = roundTo(evAfter - evBefore, 2)
         runningEvSeat0 = evAfter
 
@@ -1519,16 +1841,18 @@ export function analyzeHandReplay(
     }
 
     // 2. Trick play phase (30 moves)
-    runningEvSeat0 = estimateStateExpectedPointsSeat0({
-        tricksWonSoFar,
-        announcements: replay.announcements,
-        talon,
-        hands,
-        bid,
-        trumpSuit,
-        bidderSeat,
-        componentMultipliers,
-    })
+    if (!currentHighestBid && replay.doubles.length === 0) {
+        runningEvSeat0 = estimateStateExpectedPointsSeat0({
+            tricksWonSoFar,
+            announcements: replay.announcements,
+            talon,
+            hands,
+            bid,
+            trumpSuit,
+            bidderSeat,
+            componentMultipliers,
+        })
+    }
 
     for (const trick of replay.tricks) {
         const trickCardsSoFar: TrickCard[] = []
@@ -1539,16 +1863,31 @@ export function analyzeHandReplay(
             const tc = trick.cards[offset]
             moveCounter += 1
 
-            const evaluated = evaluateSpotLegalCards({
-                hand: hands[tc.seat],
-                leadCard,
-                trickCards: trickCardsSoFar,
-                trumpSuit,
-                currentBid: bid,
-                isBidder: tc.seat === bidderSeat,
-                tricksWon: tricksWonSoFar,
-                doubleMultipliers,
-            })
+            const evaluated =
+                tc.seat === 0
+                    ? evaluateSeat0TrickPlayPimc({
+                          seat0Hand: hands[0],
+                          leadCard,
+                          currentTrick: trickCardsSoFar,
+                          leadSeat: trick.leadSeat,
+                          tricksWonSoFar,
+                          trumpSuit,
+                          bid,
+                          bidderSeat,
+                          talon,
+                          announcements: replay.announcements,
+                          componentMultipliers,
+                      })
+                    : evaluateSpotLegalCards({
+                          hand: hands[tc.seat],
+                          leadCard,
+                          trickCards: trickCardsSoFar,
+                          trumpSuit,
+                          currentBid: bid,
+                          isBidder: tc.seat === bidderSeat,
+                          tricksWon: tricksWonSoFar,
+                          doubleMultipliers,
+                      })
 
             const matched = evaluated.find(e => e.card.id === tc.card.id) ?? evaluated[0]
             const best = evaluated[0]

@@ -6,6 +6,12 @@ import { useRouter } from 'next/navigation'
 import { createClient } from '@/utils/supabase/client'
 import { recordPracticeMatch } from '@/lib/game/persistence'
 import { trackEvent } from '@/lib/analytics/events'
+import {
+    isSoundMuted,
+    playTurnChime,
+    playWinFanfare,
+    toggleSoundMuted,
+} from '@/lib/audio/soundEffects'
 import { Card, Suit, generateDeck, shuffleDeck, dealCards } from '@/lib/game/deck'
 import {
     BENCHMARK_DEALS,
@@ -19,6 +25,7 @@ import {
 import {
     AVAILABLE_BIDS,
     Bid,
+    applyDoubleToState,
     createBid,
     getNextCounterClockwisePlayer,
     isNoTrumpContract,
@@ -39,7 +46,7 @@ import {
     chooseBotTrump,
 } from '@/lib/game/bot'
 import { Game, GameStatus, TrickCard } from '@/store/gameStore'
-import { Table } from '@/components/game/Table'
+import { Table, formatDoubleLabel } from '@/components/game/Table'
 import { Hand } from '@/components/game/Hand'
 import { BiddingPanel } from '@/components/game/BiddingPanel'
 import { TrumpSelectionPanel } from '@/components/game/TrumpSelectionPanel'
@@ -565,22 +572,38 @@ function advanceBotTurn(
             }
         }
 
-        if (decision.action === 'double' && doubles.length < 2) {
-            const doubleType = doubles.length === 0 ? 'kontra' : 'rekontra'
-            return {
-                nextState: {
-                    ...prev,
-                    announceHistory: [...prev.announceHistory, { player_id: botId, action: 'doubled' }],
-                    actionLog: appendLog(prev.actionLog, `${botName} mondta: ${doubleType.toUpperCase()}!`),
-                    game: {
-                        ...game,
-                        state: {
-                            ...game.state,
-                            doubles: [...doubles, { player_id: botId, type: doubleType }],
+        if (decision.action === 'double') {
+            const isBotBidder = currentBid.player_id === botId
+            const doubleResult = applyDoubleToState({
+                doubles: doubles.filter(
+                    (d): d is { player_id: string; type: 'kontra' | 'rekontra'; component?: string } =>
+                        d.type === 'kontra' || d.type === 'rekontra'
+                ),
+                playerId: botId,
+                isBidWinner: isBotBidder,
+                currentBid,
+                requestedType: isBotBidder ? 'rekontra' : 'kontra',
+                requestedComponent: decision.component,
+            })
+            if (doubleResult.ok) {
+                const labels = doubleResult.addedEntries
+                    .map(entry => formatDoubleLabel(entry, currentBid))
+                    .join(', ')
+                return {
+                    nextState: {
+                        ...prev,
+                        announceHistory: [...prev.announceHistory, { player_id: botId, action: 'doubled' }],
+                        actionLog: appendLog(prev.actionLog, `${botName} mondta: ${labels}`),
+                        game: {
+                            ...game,
+                            state: {
+                                ...game.state,
+                                doubles: [...doubles, ...doubleResult.addedEntries],
+                            },
                         },
                     },
-                },
-                resolvingTrick: null,
+                    resolvingTrick: null,
+                }
             }
         }
 
@@ -680,6 +703,34 @@ export default function PracticePage() {
     const isAnnouncePhase = game.status === 'announce'
     const isPlayingPhase = game.status === 'playing'
     const isFinishedPhase = game.status === 'finished'
+
+    const [soundMuted, setSoundMutedState] = useState(false)
+    const prevIsMyTurnRef = useRef(isMyTurn)
+    const prevIsFinishedRef = useRef(isFinishedPhase)
+
+    useEffect(() => {
+        const t = setTimeout(() => setSoundMutedState(isSoundMuted()), 0)
+        return () => clearTimeout(t)
+    }, [])
+
+    useEffect(() => {
+        if (isMyTurn && !prevIsMyTurnRef.current && !isFinishedPhase) {
+            playTurnChime()
+        }
+        prevIsMyTurnRef.current = isMyTurn
+    }, [isMyTurn, isFinishedPhase])
+
+    useEffect(() => {
+        const myDelta = game.state.finalResult?.scores?.[HUMAN_ID]?.moneyDelta ?? 0
+        if (isFinishedPhase && !prevIsFinishedRef.current && myDelta > 0) {
+            playWinFanfare()
+        }
+        prevIsFinishedRef.current = isFinishedPhase
+    }, [isFinishedPhase, game.state.finalResult])
+
+    const handleToggleSound = () => {
+        setSoundMutedState(toggleSoundMuted())
+    }
 
     // Restore saved session from ?practiceId=... or load Bot Arena deal if ?arenaDealId=... / ?dealId=... is present
     useEffect(() => {
@@ -821,6 +872,7 @@ export default function PracticePage() {
                         seat: toSeatIndex(d.player_id),
                         playerId: toSeatPlayerId(d.player_id),
                         type: d.type as DoubleEntryReplay['type'],
+                        ...(d.component ? { component: d.component } : {}),
                     })),
                 tricks,
                 finalScores: {
@@ -1204,29 +1256,40 @@ export default function PracticePage() {
         }
 
         if (action.type === 'double') {
-            const doubles = game.state.doubles || []
-            if (doubles.length >= 2) {
-                setErrorBanner('Elérte a maximális kontra szintet (Rekontra)!')
+            if (!game.current_bid) {
+                setErrorBanner('Nincs aktív licit!')
                 return
             }
-            const doubleType = action.payload.type
-            const doubleComponent = action.payload.component
-            const compSuffix = doubleComponent && doubleComponent !== 'all' ? ` (${doubleComponent})` : ''
+            const doubles = game.state.doubles || []
+            const doubleResult = applyDoubleToState({
+                doubles: doubles.filter(
+                    (d): d is { player_id: string; type: 'kontra' | 'rekontra'; component?: string } =>
+                        d.type === 'kontra' || d.type === 'rekontra'
+                ),
+                playerId: HUMAN_ID,
+                isBidWinner: game.current_bid.player_id === HUMAN_ID,
+                currentBid: game.current_bid,
+                requestedType: action.payload.type,
+                requestedComponent: action.payload.component,
+            })
+            if (!doubleResult.ok) {
+                setErrorBanner(doubleResult.error)
+                return
+            }
+            const labels = doubleResult.addedEntries
+                .map(entry => formatDoubleLabel(entry, game.current_bid))
+                .join(', ')
             setPractice(prev => ({
                 ...prev,
                 announceHistory: [...prev.announceHistory, { player_id: HUMAN_ID, action: 'doubled' }],
-                actionLog: appendLog(prev.actionLog, `Te mondtad: ${doubleType.toUpperCase()}${compSuffix}!`),
+                actionLog: appendLog(prev.actionLog, `Te mondtad: ${labels}`),
                 game: {
                     ...prev.game,
                     state: {
                         ...prev.game.state,
                         doubles: [
                             ...(prev.game.state.doubles || []),
-                            {
-                                player_id: HUMAN_ID,
-                                type: doubleType,
-                                ...(doubleComponent ? { component: doubleComponent } : {}),
-                            },
+                            ...doubleResult.addedEntries,
                         ],
                     },
                 },
@@ -1526,6 +1589,14 @@ export default function PracticePage() {
 
                 {/* Active turn indicator & EV Review link */}
                 <div className="flex items-center gap-2">
+                    <button
+                        type="button"
+                        onClick={handleToggleSound}
+                        aria-label={soundMuted ? 'Hang bekapcsolása' : 'Hang némítása'}
+                        className="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 border border-white/10 text-slate-200 font-bold transition cursor-pointer"
+                    >
+                        {soundMuted ? '🔇 Néma' : '🔊 Hang'}
+                    </button>
                     <Link
                         href="/ev-review"
                         className="px-3 py-1 rounded-lg bg-indigo-600/90 hover:bg-indigo-500 text-white font-bold transition shadow-sm"
@@ -1677,7 +1748,7 @@ export default function PracticePage() {
                                     .filter(d => d.player_id === HUMAN_ID)
                                     .map((d, i) => (
                                         <span key={`hd-${i}`} className="bg-red-500/35 border border-red-400/70 text-red-200 text-[11px] font-extrabold uppercase px-2 py-0.5 rounded-md">
-                                            {d.type}!
+                                            {formatDoubleLabel(d, game.current_bid)}
                                         </span>
                                     ))}
                             </div>

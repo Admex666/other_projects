@@ -2,6 +2,9 @@ import { Card, Rank, Suit, generateDeck, getCardPower } from './deck'
 import {
     Bid,
     createBid,
+    getContractComponents,
+    hasComponentKontra,
+    hasComponentRekontra,
     isNoTrumpContract,
     isValidNextBid,
     normalizeBid,
@@ -634,8 +637,75 @@ function isVeryStrongBidderHand(hand: Card[], trumpSuit: Suit | null, isNoTrump:
     return trumps.length >= 4 && aces >= 2
 }
 
+function shouldDefenderDoubleComponent(
+    component: string,
+    hand: Card[],
+    trumpSuit: Suit | null,
+    isNoTrump: boolean,
+    normalized: ReturnType<typeof normalizeBid>
+): boolean {
+    if (component === 'ulti') {
+        if (isNoTrump || !normalized.hasUlti || !trumpSuit) return false
+        const trumps = hand.filter(c => c.suit === trumpSuit)
+        const hasTrumpSeven = trumps.some(c => c.rank === 'vii')
+        const hasTrumpAceOrTen = trumps.some(c => c.rank === 'asz' || c.rank === 'x')
+        return hasTrumpSeven || trumps.length >= 4 || (trumps.length >= 3 && hasTrumpAceOrTen)
+    }
+
+    if (component === 'negy_asz') {
+        const aces = hand.filter(c => c.rank === 'asz').length
+        return aces >= 1
+    }
+
+    if (component === '40-100') {
+        if (trumpSuit) {
+            const holdsFortyBlocker = hand.some(
+                c => c.suit === trumpSuit && (c.rank === 'kiraly' || c.rank === 'felso')
+            )
+            if (holdsFortyBlocker) return true
+        }
+        return isVeryStrongDefenderHand(hand, trumpSuit, isNoTrump)
+    }
+
+    if (
+        component === 'durchmars' ||
+        component === 'teritett_durchmars' ||
+        component === 'szinnelkuli_durchmars' ||
+        component === 'redurchmars' ||
+        component === 'szinnelkuli_teritett_durchmars'
+    ) {
+        const hasTrumpAce = !isNoTrump && trumpSuit !== null && hand.some(c => c.suit === trumpSuit && c.rank === 'asz')
+        const hasAnyAce = isNoTrump && hand.some(c => c.rank === 'asz')
+        return hasTrumpAce || hasAnyAce || isVeryStrongDefenderHand(hand, trumpSuit, isNoTrump)
+    }
+
+    return isVeryStrongDefenderHand(hand, trumpSuit, isNoTrump)
+}
+
+function shouldBidderRedoubleComponent(
+    component: string,
+    hand: Card[],
+    trumpSuit: Suit | null,
+    isNoTrump: boolean,
+    normalized: ReturnType<typeof normalizeBid>
+): boolean {
+    if (component === 'ulti') {
+        if (isNoTrump || !normalized.hasUlti || !trumpSuit) return false
+        const trumps = hand.filter(c => c.suit === trumpSuit)
+        const hasTrumpSeven = trumps.some(c => c.rank === 'vii')
+        const topTrumps = trumps.filter(c => c.rank === 'asz' || c.rank === 'x' || c.rank === 'kiraly').length
+        return hasTrumpSeven && trumps.length >= 4 && topTrumps >= 2
+    }
+
+    if (component === 'negy_asz') {
+        return hand.filter(c => c.rank === 'asz').length === 4
+    }
+
+    return isVeryStrongBidderHand(hand, trumpSuit, isNoTrump)
+}
+
 /**
- * Chooses an announcement (20/40), a double (Kontra/Rekontra), or pass.
+ * Chooses an announcement (20/40), a per-component double (Kontra/Rekontra), or pass.
  */
 export function chooseBotAnnounce(params: {
     playerId: string
@@ -643,11 +713,11 @@ export function chooseBotAnnounce(params: {
     trumpSuit: Suit | null
     currentBid: Bid
     existingAnnouncements: { player_id: string; suit: Suit; type: '20' | '40' }[]
-    doubles: { player_id: string; type: string }[]
+    doubles: { player_id: string; type: string; component?: string }[]
     isBidder: boolean
 }):
     | { action: 'announce_20_40'; suit: Suit; type: '20' | '40' }
-    | { action: 'double' }
+    | { action: 'double'; component: string }
     | { action: 'pass' } {
     const { hand, trumpSuit, currentBid, existingAnnouncements, doubles, isBidder } = params
     const normalized = normalizeBid(currentBid)
@@ -676,12 +746,35 @@ export function chooseBotAnnounce(params: {
         }
     }
 
-    if (!isBidder && doubles.length === 0 && isVeryStrongDefenderHand(hand, trumpSuit, isNoTrump)) {
-        return { action: 'double' }
+    const components = getContractComponents(currentBid)
+    if (components.length === 0) {
+        return { action: 'pass' }
     }
 
-    if (isBidder && doubles.length === 1 && isVeryStrongBidderHand(hand, trumpSuit, isNoTrump)) {
-        return { action: 'double' }
+    if (!isBidder) {
+        const eligible = components.filter(c => !hasComponentKontra(doubles, c))
+        const targets = eligible.filter(c =>
+            shouldDefenderDoubleComponent(c, hand, trumpSuit, isNoTrump, normalized)
+        )
+        if (targets.length > 0) {
+            if (targets.length === eligible.length && eligible.length > 1) {
+                return { action: 'double', component: 'all' }
+            }
+            return { action: 'double', component: targets[0] }
+        }
+    } else {
+        const eligible = components.filter(
+            c => hasComponentKontra(doubles, c) && !hasComponentRekontra(doubles, c)
+        )
+        const targets = eligible.filter(c =>
+            shouldBidderRedoubleComponent(c, hand, trumpSuit, isNoTrump, normalized)
+        )
+        if (targets.length > 0) {
+            if (targets.length === eligible.length && eligible.length > 1) {
+                return { action: 'double', component: 'all' }
+            }
+            return { action: 'double', component: targets[0] }
+        }
     }
 
     return { action: 'pass' }

@@ -1,6 +1,6 @@
 import React from 'react'
 import { Card, Suit } from '@/lib/game/deck'
-import { normalizeBid } from '@/lib/game/rules'
+import { BASE_CONTRACT_NAMES, hasComponentKontra, hasComponentRekontra, normalizeBid } from '@/lib/game/rules'
 import { cn } from '@/lib/utils'
 import { Game } from '@/store/gameStore'
 
@@ -58,15 +58,11 @@ export function AnnouncePanel({ game, myId, myHand, onAnnounce, disabled }: Anno
         !myMadeAnnouncements.some(ma => ma.suit === aa.suit && ma.type === aa.type)
     )
 
-    // Doubles Logic (max 2: Kontra by defender, Rekontra by bidder)
+    // Doubles Logic (per-component: max 1 Kontra by defender, 1 Rekontra by bidder per component)
     const isBidWinner = currentBid?.player_id === myId
-    const doublesCount = game.state.doubles?.length || 0
+    const doubles = game.state.doubles || []
+    const doublesCount = doubles.length
     const hasBeenDoubled = doublesCount > 0
-    const lastDouble = hasBeenDoubled ? game.state.doubles![doublesCount - 1] : null
-
-    const canDouble = isActivePlayer && !isBidWinner && doublesCount === 0
-    const canRedouble = isActivePlayer && isBidWinner && doublesCount === 1 && lastDouble?.type === 'kontra'
-    const canThrowIn = isActivePlayer && hasBeenDoubled && (game.state.tricksWon?.length || 0) === 0
 
     // Build contract components for per-component doubling
     const contractComponents: { key: string; label: string }[] = []
@@ -75,12 +71,21 @@ export function AnnouncePanel({ game, myId, myHand, onAnnounce, disabled }: Anno
         if (norm.baseContract !== 'pass') {
             contractComponents.push({
                 key: norm.baseContract,
-                label: norm.baseContract.charAt(0).toUpperCase() + norm.baseContract.slice(1),
+                label: BASE_CONTRACT_NAMES[norm.baseContract] || norm.baseContract,
             })
         }
         if (norm.hasUlti) contractComponents.push({ key: 'ulti', label: 'Ulti' })
         if (norm.hasNegyAsz) contractComponents.push({ key: 'negy_asz', label: '4 Ász' })
     }
+
+    const unDoubledComponents = contractComponents.filter(c => !hasComponentKontra(doubles, c.key))
+    const redoubleEligibleComponents = contractComponents.filter(
+        c => hasComponentKontra(doubles, c.key) && !hasComponentRekontra(doubles, c.key)
+    )
+
+    const canDouble = isActivePlayer && !isBidWinner && unDoubledComponents.length > 0
+    const canRedouble = isActivePlayer && isBidWinner && redoubleEligibleComponents.length > 0
+    const canThrowIn = isActivePlayer && hasBeenDoubled && (game.state.tricksWon?.length || 0) === 0
 
     if (!isActivePlayer) {
         return (
@@ -124,7 +129,7 @@ export function AnnouncePanel({ game, myId, myHand, onAnnounce, disabled }: Anno
                             contractComponents.length > 1 ? (
                                 <div className="space-y-2">
                                     <div className="flex flex-wrap gap-2">
-                                        {contractComponents.map(comp => (
+                                        {unDoubledComponents.map(comp => (
                                             <button
                                                 key={comp.key}
                                                 disabled={disabled}
@@ -135,18 +140,20 @@ export function AnnouncePanel({ game, myId, myHand, onAnnounce, disabled }: Anno
                                             </button>
                                         ))}
                                     </div>
-                                    <button
-                                        disabled={disabled}
-                                        onClick={() => onAnnounce({ type: 'double', payload: { type: 'kontra', component: 'all' } })}
-                                        className="w-full px-4 py-2.5 bg-red-700 text-white rounded-lg font-bold text-base hover:bg-red-800 transition shadow-md"
-                                    >
-                                        KONTRA: ÖSSZES!
-                                    </button>
+                                    {unDoubledComponents.length > 1 && (
+                                        <button
+                                            disabled={disabled}
+                                            onClick={() => onAnnounce({ type: 'double', payload: { type: 'kontra', component: 'all' } })}
+                                            className="w-full px-4 py-2.5 bg-red-700 text-white rounded-lg font-bold text-base hover:bg-red-800 transition shadow-md"
+                                        >
+                                            KONTRA: ÖSSZES!
+                                        </button>
+                                    )}
                                 </div>
                             ) : (
                                 <button
                                     disabled={disabled}
-                                    onClick={() => onAnnounce({ type: 'double', payload: { type: 'kontra', component: contractComponents[0]?.key || 'all' } })}
+                                    onClick={() => onAnnounce({ type: 'double', payload: { type: 'kontra', component: unDoubledComponents[0]?.key || 'all' } })}
                                     className="w-full px-4 py-3 bg-red-600 text-white rounded-lg font-bold text-lg hover:bg-red-700 transition shadow-md"
                                 >
                                     KONTRA!
@@ -154,13 +161,39 @@ export function AnnouncePanel({ game, myId, myHand, onAnnounce, disabled }: Anno
                             )
                         )}
                         {canRedouble && (
-                            <button
-                                disabled={disabled}
-                                onClick={() => onAnnounce({ type: 'double', payload: { type: 'rekontra', component: lastDouble?.component || 'all' } })}
-                                className="w-full px-4 py-3 bg-red-700 text-white rounded-lg font-bold text-lg hover:bg-red-800 transition shadow-md"
-                            >
-                                REKONTRA!! {lastDouble?.component && lastDouble.component !== 'all' ? `(${lastDouble.component})` : ''}
-                            </button>
+                            contractComponents.length > 1 ? (
+                                <div className="space-y-2">
+                                    <div className="flex flex-wrap gap-2">
+                                        {redoubleEligibleComponents.map(comp => (
+                                            <button
+                                                key={comp.key}
+                                                disabled={disabled}
+                                                onClick={() => onAnnounce({ type: 'double', payload: { type: 'rekontra', component: comp.key } })}
+                                                className="flex-1 min-w-[110px] px-3 py-2.5 bg-red-700 text-white rounded-lg font-bold text-sm hover:bg-red-800 transition shadow-md"
+                                            >
+                                                REKONTRA: {comp.label}
+                                            </button>
+                                        ))}
+                                    </div>
+                                    {redoubleEligibleComponents.length > 1 && (
+                                        <button
+                                            disabled={disabled}
+                                            onClick={() => onAnnounce({ type: 'double', payload: { type: 'rekontra', component: 'all' } })}
+                                            className="w-full px-4 py-2.5 bg-red-800 text-white rounded-lg font-bold text-base hover:bg-red-900 transition shadow-md"
+                                        >
+                                            REKONTRA: ÖSSZES!
+                                        </button>
+                                    )}
+                                </div>
+                            ) : (
+                                <button
+                                    disabled={disabled}
+                                    onClick={() => onAnnounce({ type: 'double', payload: { type: 'rekontra', component: redoubleEligibleComponents[0]?.key || 'all' } })}
+                                    className="w-full px-4 py-3 bg-red-700 text-white rounded-lg font-bold text-lg hover:bg-red-800 transition shadow-md"
+                                >
+                                    REKONTRA!!
+                                </button>
+                            )
                         )}
                         {canThrowIn && (
                             <button

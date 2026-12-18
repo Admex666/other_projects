@@ -5,6 +5,14 @@ import { Card } from '@/lib/game/deck'
 import { Bid } from '@/lib/game/rules'
 import { PlayingCard } from './Card'
 import { cn } from '@/lib/utils'
+import {
+    playBidPop,
+    playCardSlide,
+    playKontra,
+    playPass,
+    playTrickCollect,
+    playTrumpReveal,
+} from '@/lib/audio/soundEffects'
 
 interface TrickCard {
     player_id: string
@@ -23,7 +31,7 @@ interface TableProps {
     talonCount: number
     currentBid?: Bid | null
     announcements?: { player_id: string, type: string, suit: string }[]
-    doubles?: { player_id: string, type: string }[]
+    doubles?: { player_id: string, type: string, component?: string }[]
     leftPlayer?: TableSeat
     rightPlayer?: TableSeat
     bidWinnerId?: string | null
@@ -114,6 +122,34 @@ function getSuitMeta(suit: string | null | undefined): SuitMeta {
     return SUIT_META[suit] || SUIT_META.none
 }
 
+const DOUBLE_COMPONENT_LABELS: Record<string, string> = {
+    parti: 'Parti',
+    ulti: 'Ulti',
+    negy_asz: 'Négy Ász',
+    '40-100': '40-100',
+    '20-100': '20-100',
+    betli: 'Betli',
+    rebetli: 'ReBetli',
+    teritett_betli: 'Terített Betli',
+    durchmars: 'Durchmars',
+    teritett_durchmars: 'Terített Durchmars',
+    szinnelkuli_durchmars: 'Színnélküli Durchmars',
+    redurchmars: 'ReDurchmars',
+    szinnelkuli_teritett_durchmars: 'Színnélküli Terített Durchmars',
+}
+
+export function formatDoubleLabel(
+    d: { type: string; component?: string },
+    currentBid?: Bid | null
+): string {
+    const compLabel =
+        d.component && d.component !== 'all'
+            ? (DOUBLE_COMPONENT_LABELS[d.component] || d.component)
+            : currentBid?.name
+    const prefix = d.type.toUpperCase()
+    return compLabel ? `${prefix} (${compLabel})!` : `${prefix}!`
+}
+
 function SeatCard({
     seat,
     side,
@@ -124,6 +160,7 @@ function SeatCard({
     latestBidLabel,
     seatAnnouncements,
     seatDoubles,
+    currentBid,
 }: {
     seat: TableSeat
     side: 'left' | 'right'
@@ -133,7 +170,8 @@ function SeatCard({
     isBidding?: boolean
     latestBidLabel?: string | null
     seatAnnouncements?: { player_id: string, type: string, suit: string }[]
-    seatDoubles?: { player_id: string, type: string }[]
+    seatDoubles?: { player_id: string, type: string, component?: string }[]
+    currentBid?: Bid | null
 }) {
     const directionHint = side === 'left' ? '← Balra (előtted lép)' : 'Jobbra (utánad lép) →'
 
@@ -207,7 +245,7 @@ function SeatCard({
                     ))}
                     {seatDoubles?.map((d, i) => (
                         <span key={`sd-${i}`} className="bg-red-500/30 border border-red-400/60 text-red-200 text-[10px] font-extrabold uppercase px-1.5 py-0.5 rounded-md">
-                            {d.type}!
+                            {formatDoubleLabel(d, currentBid)}
                         </span>
                     ))}
                 </div>
@@ -260,6 +298,7 @@ export function Table({
     useEffect(() => {
         if (trumpSuit && trumpSuit !== prevTrumpRef.current) {
             prevTrumpRef.current = trumpSuit
+            playTrumpReveal()
             trumpTimersRef.current.forEach(clearTimeout)
             trumpTimersRef.current = []
 
@@ -289,6 +328,10 @@ export function Table({
 
     useEffect(() => {
         const triggerCallout = (playerId: string, text: string, kind: 'pass' | 'bid' | 'kontra') => {
+            if (kind === 'kontra') playKontra()
+            else if (kind === 'bid') playBidPop()
+            else playPass()
+
             actionTimersRef.current.forEach(clearTimeout)
             actionTimersRef.current = []
 
@@ -330,7 +373,7 @@ export function Table({
         let triggered = false
         if (doublesLen > prevDoublesLenRef.current && doubles) {
             const latest = doubles[doublesLen - 1]
-            triggerCallout(latest.player_id, `${latest.type.toUpperCase()}!`, 'kontra')
+            triggerCallout(latest.player_id, formatDoubleLabel(latest, currentBid), 'kontra')
             triggered = true
         } else if (announceLen > prevAnnounceLenRef.current && announcements) {
             const latest = announcements[announceLen - 1]
@@ -355,7 +398,24 @@ export function Table({
         prevDoublesLenRef.current = doublesLen
         prevAnnounceLenRef.current = announceLen
         void triggered
-    }, [biddingHistory, doubles, announcements, leftPlayer, rightPlayer, playerNames])
+    }, [biddingHistory, doubles, announcements, leftPlayer, rightPlayer, playerNames, currentBid])
+
+    const prevTrickLenRef = useRef<number>(currentTrick.length)
+    useEffect(() => {
+        if (currentTrick.length > prevTrickLenRef.current) {
+            playCardSlide()
+        }
+        prevTrickLenRef.current = currentTrick.length
+    }, [currentTrick.length])
+
+    const prevCollectingRef = useRef<boolean>(Boolean(isCollectingTrick))
+    useEffect(() => {
+        const collecting = Boolean(isCollectingTrick)
+        if (collecting && !prevCollectingRef.current) {
+            playTrickCollect()
+        }
+        prevCollectingRef.current = collecting
+    }, [isCollectingTrick])
 
     useEffect(() => {
         return () => {
@@ -530,7 +590,7 @@ export function Table({
                         ))}
                         {doubles?.map((d, i) => (
                             <li key={`d-${i}`} className="text-red-400 font-bold uppercase">
-                                {d.type}!
+                                {formatDoubleLabel(d, currentBid)}
                             </li>
                         ))}
                     </ul>
@@ -552,6 +612,7 @@ export function Table({
                             latestBidLabel={getLatestBidLabel(leftPlayer.id)}
                             seatAnnouncements={announcements?.filter(a => a.player_id === leftPlayer.id)}
                             seatDoubles={doubles?.filter(d => d.player_id === leftPlayer.id)}
+                            currentBid={currentBid}
                         />
                     </div>
                 )}
@@ -569,6 +630,7 @@ export function Table({
                             latestBidLabel={getLatestBidLabel(rightPlayer.id)}
                             seatAnnouncements={announcements?.filter(a => a.player_id === rightPlayer.id)}
                             seatDoubles={doubles?.filter(d => d.player_id === rightPlayer.id)}
+                            currentBid={currentBid}
                         />
                     </div>
                 )}

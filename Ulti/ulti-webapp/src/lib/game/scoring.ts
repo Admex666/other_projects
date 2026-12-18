@@ -1,5 +1,5 @@
 import { Card, Suit } from './deck'
-import { Bid, BASE_CONTRACT_NAMES, isNoTrumpContract, normalizeBid } from './rules'
+import { Bid, BASE_CONTRACT_NAMES, getComponentEffectiveDoubles, isNoTrumpContract, normalizeBid } from './rules'
 import { GameStateData } from '@/store/gameStore'
 
 export interface PlayerScore {
@@ -119,12 +119,11 @@ export function calculateGameScore(
         scores[p].totalPoints = scores[p].cardPoints + scores[p].announcePoints
     })
 
-    // 4. Calculate Multipliers from Doubles (max 2 doubles: Kontra = 2x, Rekontra = 4x)
+    // 4. Calculate Multipliers from Doubles (per component, max 2 effective doubles: Kontra = 2x, Rekontra = 4x)
     const doubles = state.doubles || []
     const multiplier = Math.pow(2, Math.min(doubles.length, 2))
     const getComponentMultiplier = (componentKey: string) => {
-        const matching = doubles.filter(d => !d.component || d.component === 'all' || d.component === componentKey)
-        const count = Math.min(matching.length, 2)
+        const count = getComponentEffectiveDoubles(doubles, componentKey)
         return { effectiveDoubles: count, multiplier: Math.pow(2, count) }
     }
 
