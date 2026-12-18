@@ -1,4 +1,5 @@
 const { getTrails, planTripFromLocation } = require('../lib/companion-service');
+const { getOktStagesSummary, planOktMultiDayTrip } = require('../lib/okt-planner');
 const { getLiveRoutes } = require('../lib/menetrendek-client');
 
 module.exports = async (req, res) => {
@@ -103,6 +104,32 @@ module.exports = async (req, res) => {
             });
 
             return res.status(200).json({ success: true, count: elements.length, elements });
+        }
+
+        if (action === 'okt_stages') {
+            const summary = getOktStagesSummary();
+            return res.status(200).json({ success: true, ...summary });
+        }
+
+        if (action === 'okt_plan') {
+            const oktParams = {
+                homeLat: parseFloat(req.body?.homeLat || req.query?.homeLat || 47.4979),
+                homeLon: parseFloat(req.body?.homeLon || req.query?.homeLon || 19.0402),
+                homeAddress: req.body?.homeAddress || req.query?.homeAddress || 'Budapest, Deák Ferenc tér',
+                startKm: parseFloat(req.body?.startKm ?? req.query?.startKm ?? 0),
+                daysCount: parseInt(req.body?.daysCount || req.query?.daysCount || 3, 10),
+                mode: req.body?.mode || req.query?.mode || 'wanderer',
+                targetDailyKm: parseFloat(req.body?.targetDailyKm || req.query?.targetDailyKm || 20),
+                maxDailyKm: parseFloat(req.body?.maxDailyKm || req.query?.maxDailyKm || 26),
+                maxDailyEnergyKm: parseFloat(req.body?.maxDailyEnergyKm || req.query?.maxDailyEnergyKm || 32),
+                paceKmh: parseFloat(req.body?.paceKmh || req.query?.paceKmh || 4.0),
+                breaksCount: parseInt(req.body?.breaksCount || req.query?.breaksCount || 2, 10),
+                breakDurationMin: parseInt(req.body?.breakDurationMin || req.query?.breakDurationMin || 15, 10),
+                homeDeparture: req.body?.homeDeparture || req.query?.homeDeparture || '07:30',
+                startDate: req.body?.startDate || req.query?.startDate || null
+            };
+            const oktPlan = await planOktMultiDayTrip(oktParams);
+            return res.status(200).json({ success: true, oktPlan });
         }
 
         const params = {

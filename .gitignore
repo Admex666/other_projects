@@ -4,3 +4,4 @@ NestCash/st/.streamlit/secrets.toml
 .env
 .vercel
 dreamtrip/
+*.osm.pbf

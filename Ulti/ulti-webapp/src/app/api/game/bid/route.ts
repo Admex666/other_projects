@@ -7,7 +7,7 @@ import {
     createBid,
     normalizeBid,
     isValidNextBid,
-    isNoTrumpContract,
+    resolveAutoTrumpSelection,
     getNextCounterClockwisePlayer,
 } from '@/lib/game/rules'
 import { appendGameEvent } from '@/lib/game/persistence'
@@ -30,6 +30,7 @@ export async function POST(request: Request) {
         const nextState = { ...game.state }
         let nextStatus = game.status
         let nextActivePlayerId = game.active_player_id
+        let nextTrumpSuit = game.trump_suit ?? null
 
         const room = Array.isArray(game.rooms) ? game.rooms[0] : game.rooms
         const p1 = room?.player1_id
@@ -154,12 +155,13 @@ export async function POST(request: Request) {
 
             if (currentHighestBid && (user.id === currentHighestBid.player_id || consecutivePasses >= 3)) {
                 nextActivePlayerId = currentHighestBid.player_id
-                const normalizedHighest = normalizeBid(currentHighestBid)
+                const { needsTrumpSelection, autoTrumpSuit } = resolveAutoTrumpSelection(currentHighestBid)
 
-                if (normalizedHighest.baseContract !== 'pass' && !isNoTrumpContract(normalizedHighest.baseContract)) {
+                if (needsTrumpSelection) {
                     nextStatus = 'trump_selection'
                 } else {
                     nextStatus = 'announce'
+                    nextTrumpSuit = autoTrumpSuit
                 }
             } else {
                 nextActivePlayerId = getNextCounterClockwisePlayer(user.id, p1, p2, p3)
@@ -176,7 +178,8 @@ export async function POST(request: Request) {
                 state: nextState,
                 current_bid: !isPass ? newBidObj : game.current_bid,
                 status: nextStatus,
-                active_player_id: nextActivePlayerId
+                active_player_id: nextActivePlayerId,
+                trump_suit: nextTrumpSuit,
             })
             .eq('id', gameId)
 

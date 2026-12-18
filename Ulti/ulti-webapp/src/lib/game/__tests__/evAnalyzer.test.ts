@@ -866,5 +866,79 @@ describe('evAnalyzer', () => {
             // Defenders win Parti (+1), but Seat 1 is guaranteed to hold makk_vii and win Ulti (-4) -> -3
             expect(ev).toBe(-3)
         })
+
+        it('does not mark Seat 0 monster hand (4 Aces + 40 + Trump VII) bidding 40-100 + Ulti + 4 Ász as blunder when PIMC EV beats L3', () => {
+            // Seat 0 has 12 cards: 7 tok (A, X, K, F, IX, VIII, VII -> 40 + Ulti),
+            // plus the other 3 Aces, and 2 weak cards to drop.
+            const seat0Initial: Card[] = [
+                getCard('tok', 'asz'),
+                getCard('tok', 'x'),
+                getCard('tok', 'kiraly'),
+                getCard('tok', 'felso'),
+                getCard('tok', 'ix'),
+                getCard('tok', 'viii'),
+                getCard('tok', 'vii'),
+                getCard('piros', 'asz'),
+                getCard('zold', 'asz'),
+                getCard('makk', 'asz'),
+                getCard('makk', 'vii'),
+                getCard('zold', 'vii'),
+            ]
+            const usedIds = new Set(seat0Initial.map(c => c.id))
+            const remaining = DECK.filter(c => !usedIds.has(c.id))
+            const seat1Initial = remaining.slice(0, 10)
+            const seat2Initial = remaining.slice(10, 20)
+
+            const monsterBid = createBid({
+                baseContract: '40-100',
+                hasUlti: true,
+                hasNegyAsz: true,
+                player_id: 'seat-0',
+            })
+
+            const replay: HandReplay = {
+                dealId: 'test-monster-4asz-40-100-ulti',
+                seed: 1,
+                initialHands: {
+                    0: seat0Initial,
+                    1: seat1Initial,
+                    2: seat2Initial,
+                },
+                talon: [],
+                bidHistory: [
+                    {
+                        seat: 0,
+                        playerId: 'seat-0',
+                        action: 'place_bid',
+                        bid: monsterBid,
+                        droppedCards: ['makk_vii', 'zold_vii'],
+                    },
+                    { seat: 1, playerId: 'seat-1', action: 'pass' },
+                    { seat: 2, playerId: 'seat-2', action: 'pass' },
+                ],
+                finalContract: {
+                    bidderSeat: 0,
+                    bidderId: 'seat-0',
+                    bid: monsterBid,
+                    trumpSuit: 'tok',
+                },
+                announcements: [{ seat: 0, playerId: 'seat-0', type: '40', suit: 'tok' }],
+                doubles: [],
+                tricks: [],
+                finalScores: { 0: 12, 1: -6, 2: -6 },
+                bidderWon: true,
+            }
+
+            const review = analyzeHandReplay(replay)
+            const seat0BidMove = review.moves.find(m => m.seat === 0 && m.trickLabel === 'Licitálás')
+            expect(seat0BidMove).toBeDefined()
+            expect(seat0BidMove!.quality).not.toBe('blunder')
+            expect(seat0BidMove!.quality).not.toBe('mistake')
+            expect(seat0BidMove!.evLoss).toBeLessThanOrEqual(0.25)
+            expect(seat0BidMove!.evLoss).toBe(0)
+            expect(seat0BidMove!.quality).toBe('best')
+            expect(seat0BidMove!.bestAltText).toBe(seat0BidMove!.cardText)
+            expect(seat0BidMove!.evAfter).toBeGreaterThan(0)
+        })
     })
 })

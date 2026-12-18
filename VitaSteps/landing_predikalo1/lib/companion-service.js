@@ -1055,5 +1055,11 @@ async function planTripFromLocation({
 
 module.exports = {
     getTrails,
-    planTripFromLocation
+    planTripFromLocation,
+    parseTimeToMinutes,
+    minutesToTimeStr,
+    buildAddressCandidates,
+    findBestUpcomingRoute,
+    resolveDirectNearbyStop,
+    resolveStopCoordinate
 };

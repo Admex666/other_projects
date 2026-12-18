@@ -32,6 +32,7 @@ import {
     isTeritettContract,
     isValidNextBid,
     normalizeBid,
+    resolveAutoTrumpSelection,
     resolveTrickWinner,
     validatePlay,
 } from '@/lib/game/rules'
@@ -384,13 +385,21 @@ function advanceBotTurn(
             const consecutivePasses = nextHistory.slice(-3).filter(h => h.bid === 'pass').length
             let nextStatus: GameStatus = game.status
             let nextActive = getNextPlayer(botId)
+            let nextTrumpSuit = game.trump_suit
+            let nextActionLog = appendLog(prev.actionLog, `${botName} passzolt.`)
 
             if (game.current_bid && (botId === game.current_bid.player_id || consecutivePasses >= 3)) {
                 nextActive = game.current_bid.player_id
-                const normalized = normalizeBid(game.current_bid)
-                nextStatus = normalized.baseContract !== 'pass' && !isNoTrumpContract(normalized.baseContract)
-                    ? 'trump_selection'
-                    : 'announce'
+                const { needsTrumpSelection, autoTrumpSuit } = resolveAutoTrumpSelection(game.current_bid)
+                if (needsTrumpSelection) {
+                    nextStatus = 'trump_selection'
+                } else {
+                    nextStatus = 'announce'
+                    nextTrumpSuit = autoTrumpSuit
+                    if (autoTrumpSuit === 'piros') {
+                        nextActionLog = appendLog(nextActionLog, 'Adu automatikusan: ♥ Piros')
+                    }
+                }
             }
 
             const botSeat = toSeatIndex(botId)
@@ -399,7 +408,7 @@ function advanceBotTurn(
             return {
                 nextState: {
                     ...prev,
-                    actionLog: appendLog(prev.actionLog, `${botName} passzolt.`),
+                    actionLog: nextActionLog,
                     replayBidHistory: [
                         ...(prev.replayBidHistory || []),
                         { seat: botSeat, playerId: botSeatPlayerId, action: 'pass' },
@@ -408,6 +417,7 @@ function advanceBotTurn(
                         ...game,
                         status: nextStatus,
                         active_player_id: nextActive,
+                        trump_suit: nextTrumpSuit,
                         state: {
                             ...game.state,
                             biddingHistory: nextHistory,
@@ -1086,18 +1096,26 @@ export default function PracticePage() {
                 const consecutivePasses = nextHistory.slice(-3).filter(h => h.bid === 'pass').length
                 let nextStatus = prev.game.status
                 let nextActive = getNextPlayer(HUMAN_ID)
+                let nextTrumpSuit = prev.game.trump_suit
+                let nextActionLog = appendLog(prev.actionLog, 'Te passzoltál.')
 
                 if (prev.game.current_bid && (HUMAN_ID === prev.game.current_bid.player_id || consecutivePasses >= 3)) {
                     nextActive = prev.game.current_bid.player_id
-                    const normalized = normalizeBid(prev.game.current_bid)
-                    nextStatus = normalized.baseContract !== 'pass' && !isNoTrumpContract(normalized.baseContract)
-                        ? 'trump_selection'
-                        : 'announce'
+                    const { needsTrumpSelection, autoTrumpSuit } = resolveAutoTrumpSelection(prev.game.current_bid)
+                    if (needsTrumpSelection) {
+                        nextStatus = 'trump_selection'
+                    } else {
+                        nextStatus = 'announce'
+                        nextTrumpSuit = autoTrumpSuit
+                        if (autoTrumpSuit === 'piros') {
+                            nextActionLog = appendLog(nextActionLog, 'Adu automatikusan: ♥ Piros')
+                        }
+                    }
                 }
 
                 return {
                     ...prev,
-                    actionLog: appendLog(prev.actionLog, 'Te passzoltál.'),
+                    actionLog: nextActionLog,
                     replayBidHistory: [
                         ...(prev.replayBidHistory || []),
                         { seat: 0, playerId: 'seat-0', action: 'pass' },
@@ -1106,6 +1124,7 @@ export default function PracticePage() {
                         ...prev.game,
                         status: nextStatus,
                         active_player_id: nextActive,
+                        trump_suit: nextTrumpSuit,
                         state: {
                             ...prev.game.state,
                             biddingHistory: nextHistory,

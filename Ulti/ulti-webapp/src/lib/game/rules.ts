@@ -193,6 +193,24 @@ export function isNoTrumpContract(baseContract: BaseContract): boolean {
     return NO_TRUMP_CONTRACTS.has(baseContract)
 }
 
+/**
+ * Determines whether a winning bid requires manual trump selection or resolves automatically.
+ * No-trump and pass contracts require no trump (`null`), Piros contracts automatically
+ * set trump to `'piros'`, and other trump contracts require manual trump selection.
+ */
+export function resolveAutoTrumpSelection(
+    bid: Pick<Bid, 'id' | 'baseContract' | 'hasUlti' | 'hasNegyAsz' | 'isPiros'>
+): { needsTrumpSelection: boolean; autoTrumpSuit: Suit | null } {
+    const normalized = normalizeBid(bid)
+    if (normalized.baseContract === 'pass' || isNoTrumpContract(normalized.baseContract)) {
+        return { needsTrumpSelection: false, autoTrumpSuit: null }
+    }
+    if (normalized.isPiros) {
+        return { needsTrumpSelection: false, autoTrumpSuit: 'piros' }
+    }
+    return { needsTrumpSelection: true, autoTrumpSuit: null }
+}
+
 export function isTeritettContract(baseContract: BaseContract): boolean {
     return (
         baseContract === 'teritett_betli' ||

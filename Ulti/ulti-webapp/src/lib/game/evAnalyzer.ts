@@ -27,6 +27,8 @@ export interface BiddingEvResult {
     evLoss: number
     bestActionText: string
     reason: string
+    matchesGto?: boolean
+    gtoDecision?: ReturnType<typeof chooseBotBidByLevel>
 }
 
 export interface LegalCardEv {
@@ -823,6 +825,8 @@ export function evaluateBiddingDecision(params: {
         evLoss,
         bestActionText,
         reason,
+        matchesGto,
+        gtoDecision,
     }
 }
 
@@ -1615,6 +1619,27 @@ export function evaluateSeat0TrickPlayPimc(params: {
     }))
 }
 
+function inferSeat0Announcements(
+    hand0: Card[],
+    trumpSuit: Suit | null,
+    isNoTrump: boolean
+): { seat: SeatIndex; type: '20' | '40'; suit?: Suit }[] {
+    if (isNoTrump || !trumpSuit) return []
+    const anns: { seat: SeatIndex; type: '20' | '40'; suit?: Suit }[] = []
+    for (const suit of ALL_SUITS) {
+        const hasKing = hand0.some(c => c.suit === suit && c.rank === 'kiraly')
+        const hasFelso = hand0.some(c => c.suit === suit && c.rank === 'felso')
+        if (hasKing && hasFelso) {
+            anns.push({
+                seat: 0,
+                type: suit === trumpSuit ? '40' : '20',
+                suit,
+            })
+        }
+    }
+    return anns
+}
+
 /**
  * Analyzes a complete HandReplay move-by-move and computes per-seat accuracy metrics.
  */
@@ -1667,18 +1692,25 @@ export function analyzeHandReplay(
         const isFirstBidder = i === 0
         moveCounter += 1
 
+        const preActionHand = [...hands[entry.seat]]
+        const preActionTalon = [...talon]
+        const preHighestBid = currentHighestBid
+        const preBidderSeat = currentBidderSeat
+
         const bidEval = evaluateBiddingDecision({
             playerId: entry.playerId,
-            hand: hands[entry.seat],
-            talon: !isFirstBidder && talon.length === 2 ? talon : undefined,
-            currentHighestBid,
+            hand: preActionHand,
+            talon: !isFirstBidder && preActionTalon.length === 2 ? preActionTalon : undefined,
+            currentHighestBid: preHighestBid,
             isFirstBidder,
             action: entry.action,
             bid: entry.bid,
         })
 
-        const evLoss = roundTo(bidEval.evLoss, 2)
-        const quality = classifyMoveQuality(evLoss)
+        let evLoss = roundTo(bidEval.evLoss, 2)
+        let quality = classifyMoveQuality(evLoss)
+        let bestAltText = bidEval.bestActionText
+        let reason = bidEval.reason
         const evBefore = roundTo(runningEvSeat0, 2)
 
         const cardText =
@@ -1709,11 +1741,11 @@ export function analyzeHandReplay(
         let evAfter: number
         let evDelta: number
         const isLastBidEntry = i === replay.bidHistory.length - 1
-
-        if (
+        const computedPimcEvAfter =
             currentHighestBid &&
             (entry.action === 'place_bid' || entry.action === 'take_talon' || isLastBidEntry)
-        ) {
+
+        if (computedPimcEvAfter && currentHighestBid) {
             const bidSeat = parseSeatIndex(currentHighestBid.player_id) ?? currentBidderSeat
             const normCurrent = normalizeBid(currentHighestBid)
             const isFinalContract =
@@ -1735,7 +1767,13 @@ export function analyzeHandReplay(
 
             evAfter = estimateStateExpectedPointsSeat0({
                 tricksWonSoFar,
-                announcements: isLastBidEntry ? replay.announcements : [],
+                announcements: isLastBidEntry
+                    ? replay.announcements
+                    : inferSeat0Announcements(
+                          hands[0],
+                          activeTrumpSuit,
+                          isNoTrumpContract(normCurrent.baseContract)
+                      ),
                 talon,
                 hands,
                 bid: currentHighestBid,
@@ -1748,6 +1786,153 @@ export function analyzeHandReplay(
             evDelta = roundTo(entry.seat === 0 ? -evLoss : evLoss * 0.5, 2)
             evAfter = roundTo(evBefore + evDelta, 2)
         }
+
+        // Align Seat 0 bidding accuracy/quality with PIMC Monte Carlo EV when Seat 0 diverges from L3 GTO
+        if (entry.seat === 0 && !bidEval.matchesGto && bidEval.gtoDecision) {
+            const isPlayedPass =
+                entry.action === 'pass' || !entry.bid || entry.bid.baseContract === 'pass'
+
+            let playedPimcEv: number
+            if (!isPlayedPass) {
+                playedPimcEv = evAfter
+            } else if (preHighestBid) {
+                if (computedPimcEvAfter) {
+                    playedPimcEv = evAfter
+                } else {
+                    const defBidSeat = parseSeatIndex(preHighestBid.player_id) ?? preBidderSeat
+                    const defNorm = normalizeBid(preHighestBid)
+                    const defTrump = isNoTrumpContract(defNorm.baseContract)
+                        ? null
+                        : defNorm.isPiros
+                          ? 'piros'
+                          : chooseBotTrump(hands[defBidSeat], preHighestBid)
+                    const defShares = buildContractComponentShares(preHighestBid)
+                    const defMultipliers: Record<string, number> = {}
+                    for (const key of Object.keys(defShares)) defMultipliers[key] = 1
+                    playedPimcEv = estimateStateExpectedPointsSeat0({
+                        tricksWonSoFar,
+                        announcements: inferSeat0Announcements(
+                            hands[0],
+                            defTrump,
+                            isNoTrumpContract(defNorm.baseContract)
+                        ),
+                        talon: preActionTalon,
+                        hands,
+                        bid: preHighestBid,
+                        trumpSuit: defTrump,
+                        bidderSeat: defBidSeat,
+                        componentMultipliers: defMultipliers,
+                    })
+                }
+            } else {
+                playedPimcEv = 0
+            }
+
+            const gtoDec = bidEval.gtoDecision
+            const isGtoPass = gtoDec.action === 'pass' || !gtoDec.bid
+            let gtoPimcEv: number
+            if (isGtoPass) {
+                if (preHighestBid) {
+                    if (isPlayedPass) {
+                        gtoPimcEv = playedPimcEv
+                    } else {
+                        const defBidSeat =
+                            parseSeatIndex(preHighestBid.player_id) ?? preBidderSeat
+                        const defNorm = normalizeBid(preHighestBid)
+                        const defTrump = isNoTrumpContract(defNorm.baseContract)
+                            ? null
+                            : defNorm.isPiros
+                              ? 'piros'
+                              : chooseBotTrump(hands[defBidSeat], preHighestBid)
+                        const defShares = buildContractComponentShares(preHighestBid)
+                        const defMultipliers: Record<string, number> = {}
+                        for (const key of Object.keys(defShares)) defMultipliers[key] = 1
+                        gtoPimcEv = estimateStateExpectedPointsSeat0({
+                            tricksWonSoFar,
+                            announcements: inferSeat0Announcements(
+                                preActionHand,
+                                defTrump,
+                                isNoTrumpContract(defNorm.baseContract)
+                            ),
+                            talon: preActionTalon,
+                            hands: { ...hands, 0: preActionHand },
+                            bid: preHighestBid,
+                            trumpSuit: defTrump,
+                            bidderSeat: defBidSeat,
+                            componentMultipliers: defMultipliers,
+                        })
+                    }
+                } else {
+                    gtoPimcEv = 0
+                }
+            } else {
+                const gtoBid = gtoDec.bid!
+                const gtoNorm = normalizeBid(gtoBid)
+                const gtoPool =
+                    !isFirstBidder && gtoDec.action === 'take_talon' && preActionTalon.length > 0
+                        ? [...preActionHand, ...preActionTalon]
+                        : preActionHand
+                const gtoTenCardHand = getTenCardHandForBid(
+                    preActionHand,
+                    !isFirstBidder && preActionTalon.length === 2 ? preActionTalon : undefined,
+                    isFirstBidder,
+                    gtoDec.action,
+                    gtoBid,
+                    gtoDec.droppedCards
+                )
+                const keptIds = new Set(gtoTenCardHand.map(c => c.id))
+                const gtoTalon =
+                    gtoPool.length > 10
+                        ? gtoPool.filter(c => !keptIds.has(c.id))
+                        : preActionTalon
+                const gtoTrumpSuit = isNoTrumpContract(gtoNorm.baseContract)
+                    ? null
+                    : gtoNorm.isPiros
+                      ? 'piros'
+                      : chooseBotTrump(gtoTenCardHand, gtoBid)
+                const gtoShares = buildContractComponentShares(gtoBid)
+                const gtoMultipliers: Record<string, number> = {}
+                for (const key of Object.keys(gtoShares)) gtoMultipliers[key] = 1
+
+                gtoPimcEv = estimateStateExpectedPointsSeat0({
+                    tricksWonSoFar,
+                    announcements: inferSeat0Announcements(
+                        gtoTenCardHand,
+                        gtoTrumpSuit,
+                        isNoTrumpContract(gtoNorm.baseContract)
+                    ),
+                    talon: gtoTalon,
+                    hands: { ...hands, 0: gtoTenCardHand },
+                    bid: gtoBid,
+                    trumpSuit: gtoTrumpSuit,
+                    bidderSeat: 0,
+                    componentMultipliers: gtoMultipliers,
+                })
+            }
+
+            if (playedPimcEv >= gtoPimcEv - 0.25) {
+                evLoss = 0
+                quality = classifyMoveQuality(0)
+                bestAltText = cardText
+                reason = isPlayedPass
+                    ? 'Helyes passz: a PIMC szimuláció alapján optimális döntés.'
+                    : `Optimális licit (${cardText}): a PIMC szimuláció alapján jobb vagy egyenértékű várható értéket ad.`
+            } else {
+                evLoss = roundTo(Math.max(0, gtoPimcEv - playedPimcEv), 2)
+                quality = classifyMoveQuality(evLoss)
+                if (bidEval.evLoss <= 0.25 && evLoss > 0.25) {
+                    reason = isPlayedPass
+                        ? `Túl óvatos passz: a kézzel ${bestAltText} jobb PIMC várható értéket ad.`
+                        : `Szuboptimális licit (${cardText}): ${bestAltText} jobb PIMC várható értéket ad.`
+                }
+            }
+
+            if (!computedPimcEvAfter) {
+                evDelta = roundTo(-evLoss, 2)
+                evAfter = roundTo(evBefore + evDelta, 2)
+            }
+        }
+
         runningEvSeat0 = evAfter
 
         moves.push({
@@ -1763,8 +1948,8 @@ export function analyzeHandReplay(
             evDelta,
             evLoss,
             quality,
-            bestAltText: bidEval.bestActionText,
-            reason: bidEval.reason,
+            bestAltText,
+            reason,
             tableCards: [],
         })
     }

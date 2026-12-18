@@ -6,6 +6,7 @@ import {
     createBid,
     isValidBidCombination,
     isValidNextBid,
+    resolveAutoTrumpSelection,
     AVAILABLE_BIDS,
 } from '../rules'
 import { calculateGameScore } from '../scoring'
@@ -483,5 +484,58 @@ describe('scoring.ts — canonical Ulti scoring', () => {
         expect(-sum).toBe(res.scores.p2.moneyDelta)
         expect(res.breakdown!.some(i => i.key === 'ulti_buktatas' && i.perDefenderDelta === -4 && i.formula === '-4 = -4')).toBe(true)
         expect(res.breakdown!.some(i => i.key === 'silent_durchmars' && i.perDefenderDelta === -3)).toBe(true)
+    })
+})
+
+describe('resolveAutoTrumpSelection', () => {
+    it('skips trump_selection and sets autoTrumpSuit to piros for Piros contracts', () => {
+        const pirosContracts = [
+            createBid({ baseContract: 'parti', isPiros: true, player_id: 'p1' }),
+            createBid({ baseContract: 'parti', hasUlti: true, isPiros: true, player_id: 'p1' }),
+            createBid({ baseContract: '40-100', isPiros: true, player_id: 'p1' }),
+            createBid({ baseContract: '20-100', hasUlti: true, isPiros: true, player_id: 'p1' }),
+            createBid({ baseContract: 'parti', hasNegyAsz: true, isPiros: true, player_id: 'p1' }),
+            createBid({ baseContract: 'durchmars', isPiros: true, player_id: 'p1' }),
+        ]
+
+        for (const bid of pirosContracts) {
+            expect(resolveAutoTrumpSelection(bid)).toEqual({
+                needsTrumpSelection: false,
+                autoTrumpSuit: 'piros',
+            })
+        }
+    })
+
+    it('requires trump_selection for non-Piros trump contracts', () => {
+        const nonPirosContracts = [
+            createBid({ baseContract: 'parti', player_id: 'p1' }),
+            createBid({ baseContract: 'parti', hasUlti: true, player_id: 'p1' }),
+            createBid({ baseContract: '40-100', player_id: 'p1' }),
+            createBid({ baseContract: 'durchmars', player_id: 'p1' }),
+        ]
+
+        for (const bid of nonPirosContracts) {
+            expect(resolveAutoTrumpSelection(bid)).toEqual({
+                needsTrumpSelection: true,
+                autoTrumpSuit: null,
+            })
+        }
+    })
+
+    it('skips trump_selection with null autoTrumpSuit for no-trump and pass contracts', () => {
+        const noTrumpContracts = [
+            createBid({ baseContract: 'pass', player_id: 'p1' }),
+            createBid({ baseContract: 'betli', player_id: 'p1' }),
+            createBid({ baseContract: 'rebetli', player_id: 'p1' }),
+            createBid({ baseContract: 'szinnelkuli_durchmars', player_id: 'p1' }),
+            createBid({ baseContract: 'szinnelkuli_teritett_durchmars', player_id: 'p1' }),
+        ]
+
+        for (const bid of noTrumpContracts) {
+            expect(resolveAutoTrumpSelection(bid)).toEqual({
+                needsTrumpSelection: false,
+                autoTrumpSuit: null,
+            })
+        }
     })
 })

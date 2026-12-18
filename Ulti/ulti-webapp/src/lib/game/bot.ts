@@ -112,7 +112,7 @@ export function chooseBotDropCards(hand: Card[], plannedTrumpSuit?: Suit): [stri
  * Returns 'piros' immediately if the bid is a Piros contract.
  */
 export function chooseBotTrump(hand: Card[], currentBid: Bid): Suit {
-    if (currentBid.isPiros) return 'piros'
+    if (normalizeBid(currentBid).isPiros) return 'piros'
 
     let bestSuit: Suit = 'piros'
     let bestScore = -1

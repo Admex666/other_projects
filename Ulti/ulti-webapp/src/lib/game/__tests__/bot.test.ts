@@ -579,4 +579,18 @@ describe('AI Bot Engine', () => {
             expect(chosen.id).toBe('tok_x')
         })
     })
+
+    describe('chooseBotTrump', () => {
+        it('always returns piros for Piros contracts even when another suit is longer/stronger', () => {
+            const zoldHeavyHand = cards([
+                'zold_asz', 'zold_x', 'zold_kiraly', 'zold_felso', 'zold_also', 'zold_ix', 'zold_viii',
+                'tok_vii', 'makk_vii', 'piros_vii',
+            ])
+            const pirosUlti = createBid({ baseContract: 'parti', hasUlti: true, isPiros: true, player_id: 'p1' })
+            expect(chooseBotTrump(zoldHeavyHand, pirosUlti)).toBe('piros')
+
+            const nonPirosUlti = createBid({ baseContract: 'parti', hasUlti: true, isPiros: false, player_id: 'p1' })
+            expect(chooseBotTrump(zoldHeavyHand, nonPirosUlti)).toBe('zold')
+        })
+    })
 })
