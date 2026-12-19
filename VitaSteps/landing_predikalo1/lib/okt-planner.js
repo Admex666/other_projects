@@ -151,16 +151,12 @@ function selectOptimalCut({
     pois,
     curKm,
     totalKm,
-    targetDailyKm,
-    maxDailyKm,
+    targetDailyEnergyKm,
     maxDailyEnergyKm,
     needAccommodation
 }) {
-    const minKm = curKm + Math.max(8, targetDailyKm * 0.6);
-    const maxKm = Math.min(totalKm, curKm + maxDailyKm);
-    const idealKm = Math.min(totalKm, curKm + targetDailyKm);
-
-    if (totalKm - curKm <= maxDailyKm * 1.05) {
+    const remainingSeg = computeSegmentSlice(flatPoints, curKm, totalKm);
+    if (remainingSeg.energyKm <= maxDailyEnergyKm * 1.05 && totalKm - curKm <= maxDailyEnergyKm * 1.1) {
         return {
             cutKm: totalKm,
             cutReason: 'OKT végpont (Hollóháza) elérve',
@@ -171,52 +167,68 @@ function selectOptimalCut({
     }
 
     const pool = needAccommodation ? pois.accommodations : pois.transitStops;
-    let candidates = pool.filter(p => p.oktKm >= minKm && p.oktKm <= maxKm);
+    // Broad physical km pre-filter: on flat terrain 1 km = 1 EK, on steep terrain ~0.45x
+    const preMinKm = curKm + Math.max(5, targetDailyEnergyKm * 0.35);
+    const preMaxKm = Math.min(totalKm, curKm + maxDailyEnergyKm * 1.15);
 
-    // Relax window if sparse
-    if (candidates.length === 0) {
-        candidates = pool.filter(p => p.oktKm >= curKm + 5 && p.oktKm <= Math.min(totalKm, curKm + maxDailyKm * 1.25));
-    }
+    const rawCandidates = pool.filter(p => p.oktKm >= preMinKm && p.oktKm <= preMaxKm);
 
-    if (candidates.length === 0) {
+    if (rawCandidates.length === 0) {
+        const fallbackKm = Math.min(totalKm, parseFloat((curKm + targetDailyEnergyKm * 0.85).toFixed(2)));
         return {
-            cutKm: parseFloat(idealKm.toFixed(2)),
+            cutKm: fallbackKm,
             cutReason: 'Fix távvágás (nincs közeli POI)',
             accommodation: null,
-            endStop: findNearestStopOnTrail(pois.transitStops, idealKm, 5.0),
+            endStop: findNearestStopOnTrail(pois.transitStops, fallbackKm, 5.0),
             overstretchWarning: false
         };
     }
 
+    const evaluated = rawCandidates.map(cand => ({
+        cand,
+        seg: computeSegmentSlice(flatPoints, curKm, cand.oktKm)
+    }));
+
+    // Strict primary Energy KM window: avoid short 13:25 finish days when valid options exist
+    const minStrictEk = Math.max(10, targetDailyEnergyKm * 0.80);
+    let activePool = evaluated.filter(e => e.seg.energyKm >= minStrictEk && e.seg.energyKm <= maxDailyEnergyKm);
+
+    if (activePool.length === 0) {
+        const minRelaxedEk = Math.max(8, targetDailyEnergyKm * 0.65);
+        activePool = evaluated.filter(e => e.seg.energyKm >= minRelaxedEk && e.seg.energyKm <= maxDailyEnergyKm * 1.15);
+    }
+
+    if (activePool.length === 0) {
+        activePool = evaluated;
+    }
+
     let best = null;
     let bestScore = Infinity;
-    let bestSeg = null;
 
-    for (const cand of candidates.slice(0, 60)) {
-        const seg = computeSegmentSlice(flatPoints, curKm, cand.oktKm);
-        const distPenalty = Math.abs(cand.oktKm - idealKm) * 0.6;
-        const detourPenalty = cand.distToTrailKm * 1.5;
-        const energyPenalty = seg.energyKm > maxDailyEnergyKm ? (seg.energyKm - maxDailyEnergyKm) * 1.2 : 0;
+    for (const item of activePool) {
+        const { cand, seg } = item;
+        const ekPenalty = Math.abs(seg.energyKm - targetDailyEnergyKm) * 1.2;
+        const detourPenalty = cand.distToTrailKm * 0.8;
+        const overPenalty = seg.energyKm > maxDailyEnergyKm ? (seg.energyKm - maxDailyEnergyKm) * 2.5 : 0;
         const typePenalty = needAccommodation
             ? (ACCOMMODATION_SCORE_WEIGHT[cand.type] ?? 1.0) + (cand.name.startsWith('Névtelen') ? 3.5 : 0)
             : (cand.type === 'railway' ? -0.5 : 0);
 
-        const score = distPenalty + detourPenalty + energyPenalty + typePenalty;
+        const score = ekPenalty + detourPenalty + overPenalty + typePenalty;
         if (score < bestScore) {
             bestScore = score;
-            best = cand;
-            bestSeg = seg;
+            best = item;
         }
     }
 
     return {
-        cutKm: best.oktKm,
+        cutKm: best.cand.oktKm,
         cutReason: needAccommodation
-            ? `Szállás-érzékeny etapzárás: ${best.name} (${best.distToTrailKm} km letérés)`
-            : `Tömegközlekedési csomópont: ${best.name}`,
-        accommodation: needAccommodation ? best : null,
-        endStop: needAccommodation ? findNearestStopOnTrail(pois.transitStops, best.oktKm, 4.0) : best,
-        overstretchWarning: bestSeg ? bestSeg.energyKm > maxDailyEnergyKm : false
+            ? `Szállás-érzékeny etapzárás: ${best.cand.name} (${best.cand.distToTrailKm} km letérés)`
+            : `Tömegközlekedési csomópont: ${best.cand.name}`,
+        accommodation: needAccommodation ? best.cand : null,
+        endStop: needAccommodation ? findNearestStopOnTrail(pois.transitStops, best.cand.oktKm, 4.0) : best.cand,
+        overstretchWarning: best.seg.energyKm > maxDailyEnergyKm
     };
 }
 
@@ -276,16 +288,20 @@ async function planOktMultiDayTrip({
     homeAddress = 'Budapest, Deák Ferenc tér',
     startKm = 0,
     daysCount = 3,
+    selectedStages = [], // Optional array of stageNumbers e.g. [13, 14]
     mode = 'wanderer', // 'wanderer' | 'commuter'
-    targetDailyKm = 20,
-    maxDailyKm = 26,
+    targetDailyEnergyKm = 25,
     maxDailyEnergyKm = 32,
+    targetDailyKm = null,
+    maxDailyKm = null,
     paceKmh = 4.0,
     breaksCount = 2,
     breakDurationMin = 15,
     homeDeparture = '07:30',
     startDate = null
 }) {
+    const resolvedTargetEk = parseFloat(targetDailyEnergyKm || targetDailyKm || 25);
+    const resolvedMaxEk = Math.max(resolvedTargetEk, parseFloat(maxDailyEnergyKm || maxDailyKm || 32));
     const { dataset, pois, flatPoints } = loadOktData();
     const totalKm = dataset.totalDistanceKm;
     const baseDate = startDate || new Date().toISOString().split('T')[0];
@@ -297,40 +313,83 @@ async function planOktMultiDayTrip({
     }
     originCandidates = [...new Set(originCandidates)].slice(0, 4);
 
-    let curKm = Math.max(0, Math.min(totalKm - 1, parseFloat(startKm) || 0));
+    // Build target blocks: either contiguous ranges from selectedStages or single open-ended range from startKm
+    const blocks = [];
+    const cleanStageNums = Array.isArray(selectedStages)
+        ? [...new Set(selectedStages.map(n => parseInt(n, 10)).filter(n => n >= 1 && n <= dataset.stages.length))].sort((a, b) => a - b)
+        : [];
+
+    if (cleanStageNums.length > 0) {
+        let blockStartStage = cleanStageNums[0];
+        let prevStage = cleanStageNums[0];
+        for (let i = 1; i < cleanStageNums.length; i++) {
+            if (cleanStageNums[i] === prevStage + 1) {
+                prevStage = cleanStageNums[i];
+            } else {
+                const s1 = dataset.stages[blockStartStage - 1];
+                const s2 = dataset.stages[prevStage - 1];
+                blocks.push({ startKm: s1.startKm, endKm: s2.endKm, maxDays: 14 });
+                blockStartStage = cleanStageNums[i];
+                prevStage = cleanStageNums[i];
+            }
+        }
+        const s1 = dataset.stages[blockStartStage - 1];
+        const s2 = dataset.stages[prevStage - 1];
+        blocks.push({ startKm: s1.startKm, endKm: s2.endKm, maxDays: 14 });
+    } else {
+        const sKm = Math.max(0, Math.min(totalKm - 1, parseFloat(startKm) || 0));
+        blocks.push({ startKm: sKm, endKm: totalKm, maxDays: daysCount });
+    }
+
     const days = [];
-    let prevAccommodation = null;
+    let globalDayIdx = 0;
 
-    for (let dayIdx = 0; dayIdx < daysCount && curKm < totalKm - 0.2; dayIdx++) {
-        const dayNum = dayIdx + 1;
-        const dayDate = addDaysToDateStr(baseDate, dayIdx);
-        const isFirstDay = dayIdx === 0;
-        const isLastDay = dayIdx === daysCount - 1;
-        const needAccommodation = mode === 'wanderer' && !isLastDay;
+    for (const block of blocks) {
+        let curKm = block.startKm;
+        const blockEndKm = block.endKm;
+        let prevAccommodation = null;
 
-        // Fatigue factor: day 2-3 (-5%), day 4+ (-10%)
-        const fatigueFactor = dayNum === 1 ? 1.0 : (dayNum <= 3 ? 0.95 : 0.90);
-        const effectivePace = parseFloat((paceKmh * fatigueFactor).toFixed(2));
+        for (let bDay = 0; bDay < block.maxDays && curKm < blockEndKm - 0.2; bDay++) {
+            const dayNum = globalDayIdx + 1;
+            const dayDate = addDaysToDateStr(baseDate, globalDayIdx);
+            const isFirstDayOfBlock = bDay === 0;
+            const remainingBlockSeg = computeSegmentSlice(flatPoints, curKm, blockEndKm);
+            const isLastDayOfBlock = (bDay === block.maxDays - 1) || (remainingBlockSeg.energyKm <= resolvedMaxEk * 1.05);
+            const needAccommodation = mode === 'wanderer' && !isLastDayOfBlock;
 
-        const cut = selectOptimalCut({
-            flatPoints,
-            pois,
-            curKm,
-            totalKm,
-            targetDailyKm,
-            maxDailyKm,
-            maxDailyEnergyKm,
-            needAccommodation
-        });
+            // Fatigue factor: day 2-3 (-5%), day 4+ (-10%)
+            const fatigueFactor = dayNum === 1 ? 1.0 : (dayNum <= 3 ? 0.95 : 0.90);
+            const effectivePace = parseFloat((paceKmh * fatigueFactor).toFixed(2));
 
-        const seg = computeSegmentSlice(flatPoints, curKm, cut.cutKm);
-        const startStop = findNearestStopOnTrail(pois.transitStops, curKm, 4.0);
+            let cut;
+            if (isLastDayOfBlock && cleanStageNums.length > 0 && remainingBlockSeg.energyKm <= resolvedMaxEk * 1.15) {
+                cut = {
+                    cutKm: blockEndKm,
+                    cutReason: 'Kijelölt szakasz(ok) célpontja elérve',
+                    accommodation: null,
+                    endStop: findNearestStopOnTrail(pois.transitStops, blockEndKm, 5.0),
+                    overstretchWarning: remainingBlockSeg.energyKm > resolvedMaxEk
+                };
+            } else {
+                cut = selectOptimalCut({
+                    flatPoints,
+                    pois,
+                    curKm,
+                    totalKm: blockEndKm,
+                    targetDailyEnergyKm: resolvedTargetEk,
+                    maxDailyEnergyKm: resolvedMaxEk,
+                    needAccommodation
+                });
+            }
 
-        const outboundLegs = [];
-        let hikeStartMins = parseTimeToMinutes(homeDeparture);
+            const seg = computeSegmentSlice(flatPoints, curKm, cut.cutKm);
+            const startStop = findNearestStopOnTrail(pois.transitStops, curKm, 4.0);
 
-        // Outbound transit from fixed home if day 1 or commuter mode
-        if (isFirstDay || mode === 'commuter') {
+            const outboundLegs = [];
+            let hikeStartMins = parseTimeToMinutes(homeDeparture);
+
+            // Outbound transit from fixed home if first day of block or commuter mode
+            if (isFirstDayOfBlock || mode === 'commuter') {
             const targetStopNames = [
                 startStop?.name,
                 cleanStopForMenetrendek(startStop?.name)
@@ -414,7 +473,8 @@ async function planOktMultiDayTrip({
             badgeType: 'KÉKTÚRA',
             badgeColor: '#2563eb',
             lineName: `OKT ${curKm.toFixed(1)} → ${cut.cutKm.toFixed(1)} km`,
-            directionText: `${seg.distanceKm} km • +${seg.ascentM} m szint (${seg.energyKm} Energy KM)`,
+            directionText: `${seg.distanceKm} km • +${seg.ascentM} m szint (${seg.energyKm} EKM)`,
+            energyKm: seg.energyKm,
             fromStop: `OKT ${curKm.toFixed(1)} km`,
             toStop: `OKT ${cut.cutKm.toFixed(1)} km`,
             depTime: minutesToTimeStr(hikeStartMins),
@@ -520,25 +580,30 @@ async function planOktMultiDayTrip({
             returnHomeEnd: !needAccommodation,
             waterCount: waterAlongDay.length,
             shopCount: shopsAlongDay.length,
-            waterHighlights: waterAlongDay.slice(0, 5),
-            shopHighlights: shopsAlongDay.slice(0, 5),
+            waterPoints: waterAlongDay,
+            shopPoints: shopsAlongDay,
             coordinates: seg.coordinates,
             legs: [...outboundLegs, hikeLeg, ...returnLegs]
         });
 
         prevAccommodation = cut.accommodation;
         curKm = cut.cutKm;
+        globalDayIdx++;
+        }
     }
 
     const totalPlannedKm = parseFloat(days.reduce((s, d) => s + d.distanceKm, 0).toFixed(2));
+    const totalPlannedEnergyKm = parseFloat(days.reduce((s, d) => s + d.energyKm, 0).toFixed(2));
     const totalPlannedAscent = days.reduce((s, d) => s + d.ascentM, 0);
 
     return {
         mode,
+        selectedStages: cleanStageNums,
         home: { address: homeAddress, lat: homeLat, lon: homeLon },
-        startKm: parseFloat(startKm) || 0,
-        endKm: parseFloat(curKm.toFixed(2)),
+        startKm: days[0]?.startKm ?? (parseFloat(startKm) || 0),
+        endKm: days[days.length - 1]?.endKm ?? (parseFloat(startKm) || 0),
         totalPlannedKm,
+        totalPlannedEnergyKm,
         totalPlannedAscent,
         daysCount: days.length,
         days

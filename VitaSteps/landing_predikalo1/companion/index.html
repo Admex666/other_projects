@@ -268,15 +268,33 @@
                         <div class="grid grid-cols-2 gap-2.5">
                             <div>
                                 <label class="block text-[11px] font-semibold uppercase tracking-wider text-slate-400 mb-1">
-                                    Napi Cél Táv (km)
+                                    Napi Cél Energy KM
                                 </label>
-                                <input type="number" id="oktTargetKm" value="20" min="8" max="40" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-1.5 text-sm text-white focus:outline-none focus:border-blue-500">
+                                <input type="number" id="oktTargetEnergyKm" value="25" min="10" max="50" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-1.5 text-sm text-white focus:outline-none focus:border-blue-500">
                             </div>
                             <div>
                                 <label class="block text-[11px] font-semibold uppercase tracking-wider text-slate-400 mb-1">
-                                    Napi Max Táv (km)
+                                    Napi Max Energy KM
                                 </label>
-                                <input type="number" id="oktMaxKm" value="26" min="10" max="45" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-1.5 text-sm text-white focus:outline-none focus:border-blue-500">
+                                <input type="number" id="oktMaxEnergyKm" value="32" min="12" max="60" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-1.5 text-sm text-white focus:outline-none focus:border-blue-500">
+                            </div>
+                        </div>
+
+                        <!-- Szakaszok kombinálása (opcionális többes kijelölés) -->
+                        <div class="pt-2 border-t border-slate-800/80 space-y-2">
+                            <div class="flex items-center justify-between">
+                                <label class="text-[11px] font-semibold uppercase tracking-wider text-blue-300">
+                                    Szakaszok kombinálása (opcionális)
+                                </label>
+                                <button id="oktClearStagesBtn" type="button" class="text-[10px] text-slate-400 hover:text-white underline">
+                                    Kijelölés törlése
+                                </button>
+                            </div>
+                            <div id="oktStageCombinerList" class="max-h-36 overflow-y-auto space-y-1 pr-1 bg-slate-950/60 border border-slate-800 rounded-xl p-2 text-xs">
+                                <!-- JS tölti fel a 27 szakaszt EKM-mel -->
+                            </div>
+                            <div id="oktCombinedSummary" class="hidden text-[11px] font-semibold text-blue-300 bg-blue-500/10 border border-blue-500/30 rounded-lg px-2.5 py-1.5">
+                                <!-- Élő összegzés -->
                             </div>
                         </div>
                     </div>
@@ -520,18 +538,24 @@
                 title: 'Otthonod / Kiindulópontod'
             }).addTo(map);
 
-            homeMarker.bindPopup("<b>📍 Itt van az otthonod</b><br>Húzd át máshova vagy kattints a térképen!").openPopup();
+            homeMarker.bindPopup("<b>📍 Itt van az otthonod</b><br>Húzd át vagy kattints a térképen az áthelyezéshez (megerősítéssel).").openPopup();
 
-            // Térképre kattintás esemény
+            // Térképre kattintás esemény (megerősítéssel)
             map.on('click', async (e) => {
                 const { lat, lng } = e.latlng;
-                setHomeLocation(lat, lng);
+                if (confirm('Biztosan áthelyezed ide a lakhelyed / kiindulópontod?')) {
+                    setHomeLocation(lat, lng);
+                }
             });
 
-            // Marker húzás esemény
+            // Marker húzás esemény (megerősítéssel)
             homeMarker.on('dragend', async (e) => {
                 const pos = e.target.getLatLng();
-                setHomeLocation(pos.lat, pos.lng);
+                if (confirm('Biztosan áthelyezed ide a lakhelyed / kiindulópontod?')) {
+                    setHomeLocation(pos.lat, pos.lng);
+                } else {
+                    homeMarker.setLatLng([currentLat, currentLon]);
+                }
             });
         }
 
@@ -1214,21 +1238,76 @@
         });
 
         // === TELJES KÉKTÚRA (OKT) TÖBBNAPOS MÓD LOGIKA ===
+        let oktStagesCache = [];
+        let selectedOktStages = new Set();
+
+        function updateCombinedStagesSummary() {
+            const sumEl = document.getElementById('oktCombinedSummary');
+            const daysInput = document.getElementById('oktDaysCount');
+            if (selectedOktStages.size === 0) {
+                sumEl.classList.add('hidden');
+                if (daysInput) daysInput.disabled = false;
+                return;
+            }
+            let totalKm = 0;
+            let totalEkm = 0;
+            oktStagesCache.forEach(st => {
+                if (selectedOktStages.has(st.stageNumber)) {
+                    totalKm += st.distanceKm;
+                    totalEkm += st.energyKm;
+                }
+            });
+            const targetEk = parseFloat(document.getElementById('oktTargetEnergyKm').value || 25);
+            const estDays = Math.max(1, Math.ceil(totalEkm / targetEk));
+            sumEl.textContent = `Kijelölve: ${selectedOktStages.size} szakasz • ${totalKm.toFixed(1)} km • ${totalEkm.toFixed(1)} EKM (~${estDays} napra bontva)`;
+            sumEl.classList.remove('hidden');
+        }
+
         async function loadOktStages() {
             if (oktStagesLoaded) return;
             try {
                 const res = await fetch('/api/companion?action=okt_stages');
                 const data = await res.json();
                 if (data.success && Array.isArray(data.stages)) {
+                    oktStagesCache = data.stages;
                     const sel = document.getElementById('oktStartStageSelect');
+                    const combList = document.getElementById('oktStageCombinerList');
                     sel.innerHTML = '';
+                    combList.innerHTML = '';
+
                     data.stages.forEach(st => {
+                        const cleanName = st.name.replace(/^K,\s*OKT\s*\d+\.\s*/i, '');
                         const opt = document.createElement('option');
                         opt.value = st.startKm;
-                        opt.textContent = `${st.stageNumber}. ${st.name.replace(/^K,\s*OKT\s*\d+\.\s*/i, '')} (${st.startKm} km • ${st.distanceKm} km)`;
-                        if (st.stageNumber === 13) opt.selected = true; // Alapértelmezett: Piliscsaba - Hűvösvölgy környéke
+                        opt.textContent = `${st.stageNumber}. ${cleanName} (${st.distanceKm} km • ${st.energyKm} EKM)`;
+                        if (st.stageNumber === 13) opt.selected = true;
                         sel.appendChild(opt);
+
+                        // Checkbox sor a kombináláshoz
+                        const row = document.createElement('label');
+                        row.className = 'flex items-center justify-between gap-2 px-2 py-1 rounded-lg hover:bg-slate-800/70 cursor-pointer';
+                        row.innerHTML = `
+                            <span class="flex items-center gap-2 truncate">
+                                <input type="checkbox" class="okt-stage-cb accent-blue-500 rounded" value="${st.stageNumber}">
+                                <span class="text-slate-200 truncate">${st.stageNumber}. ${cleanName}</span>
+                            </span>
+                            <span class="font-mono text-[10px] text-blue-300 whitespace-nowrap">${st.distanceKm} km • <b>${st.energyKm} EKM</b></span>
+                        `;
+                        row.querySelector('input').addEventListener('change', (e) => {
+                            const num = parseInt(e.target.value, 10);
+                            if (e.target.checked) selectedOktStages.add(num);
+                            else selectedOktStages.delete(num);
+                            updateCombinedStagesSummary();
+                        });
+                        combList.appendChild(row);
                     });
+
+                    document.getElementById('oktClearStagesBtn')?.addEventListener('click', () => {
+                        selectedOktStages.clear();
+                        combList.querySelectorAll('.okt-stage-cb').forEach(cb => cb.checked = false);
+                        updateCombinedStagesSummary();
+                    });
+
                     document.getElementById('oktStartKmInput').value = sel.value;
                     sel.addEventListener('change', () => {
                         document.getElementById('oktStartKmInput').value = sel.value;
@@ -1298,9 +1377,10 @@
                         homeAddress: currentAddress,
                         startKm: parseFloat(document.getElementById('oktStartKmInput').value || 0),
                         daysCount: parseInt(document.getElementById('oktDaysCount').value || 3, 10),
+                        selectedStages: Array.from(selectedOktStages),
                         mode: document.getElementById('oktModeSelect').value || 'wanderer',
-                        targetDailyKm: parseFloat(document.getElementById('oktTargetKm').value || 20),
-                        maxDailyKm: parseFloat(document.getElementById('oktMaxKm').value || 26),
+                        targetDailyEnergyKm: parseFloat(document.getElementById('oktTargetEnergyKm').value || 25),
+                        maxDailyEnergyKm: parseFloat(document.getElementById('oktMaxEnergyKm').value || 32),
                         homeDeparture: document.getElementById('homeDeparture').value || '07:30',
                         paceKmh: parseFloat(document.getElementById('paceRange').value || 4.0),
                         breaksCount: parseInt(document.getElementById('breaksCount').value || 2, 10),
@@ -1332,7 +1412,7 @@
             const plan = oktPlanData;
             const activeDay = plan.days[selectedOktDayIdx] || plan.days[0];
 
-            document.getElementById('oktStatDist').textContent = `${plan.totalPlannedKm} km`;
+            document.getElementById('oktStatDist').textContent = `${plan.totalPlannedKm} km • ${plan.totalPlannedEnergyKm} EKM`;
             document.getElementById('oktStatEle').textContent = `+${plan.totalPlannedAscent} m`;
             document.getElementById('oktStatKmRange').textContent = `${plan.startKm} → ${plan.endKm} km`;
             document.getElementById('oktStatDays').textContent = `${plan.daysCount} nap (${plan.mode === 'wanderer' ? 'Vándor' : 'Hazajárós'})`;
@@ -1347,7 +1427,7 @@
                 btn.className = `flex-1 min-w-[95px] py-2 px-2.5 rounded-xl text-xs font-bold transition ${
                     isSel ? 'bg-blue-600 text-white shadow' : 'bg-slate-800/80 text-slate-400 hover:text-white'
                 }`;
-                btn.innerHTML = `<div>${d.dayNumber}. nap</div><div class="text-[10px] font-mono opacity-80">${d.distanceKm} km</div>`;
+                btn.innerHTML = `<div>${d.dayNumber}. nap</div><div class="text-[10px] font-mono opacity-80">${d.distanceKm} km • ${d.energyKm} EKM</div>`;
                 btn.addEventListener('click', () => {
                     selectedOktDayIdx = idx;
                     renderOktPlan();
@@ -1389,7 +1469,7 @@
             `;
 
             document.getElementById('oktDayTitle').textContent = `${activeDay.dayNumber}. nap (${activeDay.date}) • OKT ${activeDay.startKm} → ${activeDay.endKm} km`;
-            document.getElementById('oktDayStatsBadge').textContent = `${activeDay.distanceKm} km • +${activeDay.ascentM} m • ${activeDay.energyKm} EK`;
+            document.getElementById('oktDayStatsBadge').textContent = `${activeDay.distanceKm} km • +${activeDay.ascentM} m • ${activeDay.energyKm} EKM`;
 
             // Szakaszok kirajzolása
             const legsContainer = document.getElementById('oktLegsContainer');
@@ -1404,6 +1484,7 @@
 
                 const durMin = Math.round(leg.durationMin || 0);
                 const durFormatted = durMin >= 60 ? `${Math.floor(durMin / 60)} óra ${durMin % 60} perc` : `${durMin} perc`;
+                const ekmBadge = leg.energyKm ? `<span class="text-[11px] font-bold text-blue-300 bg-blue-500/20 border border-blue-500/30 px-2 py-0.5 rounded">${leg.energyKm} EKM</span>` : '';
 
                 legDiv.innerHTML += `
                     <div class="space-y-2">
@@ -1418,7 +1499,10 @@
                                     <span class="bkk-badge" style="background-color: ${leg.badgeColor || '#3b82f6'};">${leg.badgeType}</span>
                                     <span class="text-xs font-bold text-white">${leg.lineName}</span>
                                 </div>
-                                <span class="text-[11px] font-semibold text-slate-400 bg-slate-800 px-2 py-0.5 rounded">${durFormatted}</span>
+                                <div class="flex items-center gap-1.5">
+                                    ${ekmBadge}
+                                    <span class="text-[11px] font-semibold text-slate-400 bg-slate-800 px-2 py-0.5 rounded">${durFormatted}</span>
+                                </div>
                             </div>
                             ${leg.directionText ? `<div class="text-[11px] text-slate-400">${leg.directionText}</div>` : ''}
                             ${leg.note ? `<div class="text-[10px] text-slate-500 pt-1 border-t border-slate-800/80">💡 ${leg.note}</div>` : ''}
@@ -1471,6 +1555,34 @@
                     transitPolylineGroup.addLayer(accMarker);
                     if (idx === selectedOktDayIdx) boundsPts.push([d.accommodation.lat, d.accommodation.lon]);
                 }
+            });
+
+            // Aktív nap vízvételi pontjai (💧) és boltjai (🛒) a térképen
+            (activeDay.waterPoints || []).forEach(w => {
+                const wm = L.circleMarker([w.lat, w.lon], {
+                    radius: 5,
+                    fillColor: '#0ea5e9',
+                    color: '#ffffff',
+                    weight: 1.5,
+                    fillOpacity: 0.95
+                });
+                const wLabel = w.type === 'spring' ? 'Forrás' : 'Ivóvíz / közkút';
+                wm.bindTooltip(`💧 ${w.name} (${wLabel})`, { direction: 'top' });
+                wm.bindPopup(`<div class="text-xs"><b>💧 ${w.name}</b><br>${wLabel} • ${w.distToTrailKm} km letérés a Kéktúrától</div>`);
+                transitPolylineGroup.addLayer(wm);
+            });
+
+            (activeDay.shopPoints || []).forEach(s => {
+                const sm = L.circleMarker([s.lat, s.lon], {
+                    radius: 5,
+                    fillColor: '#f59e0b',
+                    color: '#ffffff',
+                    weight: 1.5,
+                    fillOpacity: 0.95
+                });
+                sm.bindTooltip(`🛒 ${s.name} (${s.type})`, { direction: 'top' });
+                sm.bindPopup(`<div class="text-xs"><b>🛒 ${s.name}</b><br>Bolt (${s.type}) • ${s.distToTrailKm} km letérés a Kéktúrától</div>`);
+                transitPolylineGroup.addLayer(sm);
             });
 
             // Aktív nap közlekedési szakaszai

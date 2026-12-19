@@ -1,6 +1,39 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
+  async redirects() {
+    return [
+      {
+        source: '/',
+        destination: '/collaboration_explorer',
+        permanent: false,
+      },
+    ];
+  },
+  async rewrites() {
+    return [
+      {
+        source: '/collaboration_explorer',
+        destination: '/collaboration_explorer.html',
+      },
+      {
+        source: '/explorer',
+        destination: '/collaboration_explorer.html',
+      },
+      {
+        source: '/bi',
+        destination: '/fluvia_radar_bi.html',
+      },
+      {
+        source: '/validation',
+        destination: '/b2b_validation_suite.html',
+      },
+      {
+        source: '/validation-dashboard',
+        destination: '/validation_dashboard.html',
+      },
+    ];
+  },
   experimental: {
     serverActions: {
       allowedOrigins: [

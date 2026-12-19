@@ -190,3 +190,19 @@ model OnaResponse {
   frequencyScore Int           // 1 to 5
   createdAt      DateTime      @default(now())
 }
+
+model B2bFunnelEvent {
+  id          String   @id @default(uuid())
+  visitorId   String
+  eventType   String   // landing_view | explorer_start | explorer_complete | result_view | sample_report_click | loom_click | email_submit | pilot_interest | meeting_request
+  utmSource   String?
+  utmMedium   String?
+  utmCampaign String?
+  utmContent  String?
+  payloadJson String   @default("{}")
+  createdAt   DateTime @default(now())
+
+  @@index([eventType])
+  @@index([utmCampaign, utmContent])
+  @@index([visitorId])
+}

@@ -18,13 +18,15 @@ Canonical truth, runtime configuration, data sources, endpoints, ports, schemas.
 - [backend_contracts_and_state_machine.md](file:///E:/Data/other_projects/PeerPlay/knowledge/facts/backend_contracts_and_state_machine.md) — **Backend Contracts, State Machine & ACID Transaction Engine** (11 workshop phases, P2P Escrow locking, Bank commodity sales, Survey & ONA engine, Prisma schema).
 - [qa_specifications_audit_report.md](file:///E:/Data/other_projects/PeerPlay/knowledge/facts/qa_specifications_audit_report.md) — **QA & Architectural Audit Report** for UI and Backend Specifications.
 - [qa_milestone2_audit_report.md](file:///E:/Data/other_projects/PeerPlay/knowledge/facts/qa_milestone2_audit_report.md) — **Milestone 2 Frontend QA & Validation Report** (Pages, Server Actions, Design System, Zero Emoji).
+- [b2b_validation_measurement_spec.md](file:///E:/Data/other_projects/PeerPlay/knowledge/facts/b2b_validation_measurement_spec.md) — **B2B Validációs Mérési & Telemetria Specifikáció** (9 szerveroldali esemény, UTM, GDPR).
 - `canonical_sources.md` — Primary data stores and authoritative boundaries.
 
 ### 2. Architectural Decisions (`knowledge/decisions/`)
 Numbered Architectural Decision Records (ADRs).
 - [0001_mvp_pivot_trading_game_v2.md](file:///E:/Data/other_projects/PeerPlay/knowledge/decisions/0001_mvp_pivot_trading_game_v2.md) — Pivot to Hybrid Trading Game & 5-Layer ONA Platform (V2).
 - [0002_design_system_stripe_enterprise.md](file:///E:/Data/other_projects/PeerPlay/knowledge/decisions/0002_design_system_stripe_enterprise.md) — Selection of Stripe Enterprise (1A) as the canonical UI/UX design system standard.
-- [0003_fluvia_radar_rebranding_and_validation_funnel.md](file:///E:/Data/other_projects/PeerPlay/knowledge/decisions/0003_fluvia_radar_rebranding_and_validation_funnel.md) — **Fluvia Radar Termékmárka, Színpaletta (#0d4638, #61f27e, #86949f) és 14 Napos Aszinkron Validációs Tölcsér (STOP & GO Kapuk)**.
+- [0003_fluvia_radar_rebranding_and_validation_funnel.md](file:///E:/Data/other_projects/PeerPlay/knowledge/decisions/0003_fluvia_radar_rebranding_and_validation_funnel.md) — **Fluvia Radar Termékmárka és Színpaletta (#0d4638, #61f27e, #86949f)** *(a funnel-részt az ADR 0004 felülírta)*.
+- [0004_email_first_validation_funnel.md](file:///E:/Data/other_projects/PeerPlay/knowledge/decisions/0004_email_first_validation_funnel.md) — **6 Lépcsős Collaboration Explorer Validációs Funnel & Többdimenziós Döntési Kapuk**.
 
 ### 3. Inviolable Rules & Standards (`knowledge/rules/`)
 Non-negotiable engineering principles, safety constraints, design system, and QA quality gates.

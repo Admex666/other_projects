@@ -1,7 +1,7 @@
 # 🎯 ADR 0003: Fluvia Radar Termékmárka, Színpaletta és Aszinkron Validációs Tölcsér
 
-> **Státusz:** Elfogadva (Accepted)  
-> **Dátum:** 2026-11-20  
+> **Státusz:** Részben felülírva (Partially Superseded) — A **Fluvia Radar márka és színpaletta** érvényes, a **funnel-logikát és STOP/GO szabályokat** az [ADR 0004](file:///E:/Data/other_projects/PeerPlay/knowledge/decisions/0004_email_first_validation_funnel.md) váltotta fel.  
+> **Dátum:** 2026-11-20 (Frissítve: 2026-12-19)  
 > **Döntéshozó:** Alapító & Orchestrator  
 > **Kapcsolódó dokumentumok:** [0001_mvp_pivot_trading_game_v2.md](file:///E:/Data/other_projects/PeerPlay/knowledge/decisions/0001_mvp_pivot_trading_game_v2.md), [b2b_validation_playbook.md](file:///E:/Data/other_projects/PeerPlay/knowledge/learnings/b2b_validation_playbook.md), [07-Master-Execution-Blueprint.md](file:///E:/Data/other_projects/idea_graph/02-Ventures/PeerPlay/07-Master-Execution-Blueprint.md)
 
