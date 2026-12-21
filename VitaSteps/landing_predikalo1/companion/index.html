@@ -192,13 +192,16 @@
                                 2. Túra & Időzítés
                             </h2>
                         </div>
-                        <!-- Módválasztó: Egynapos vs Teljes Kéktúra -->
-                        <div class="grid grid-cols-2 gap-1.5 bg-slate-900 p-1 rounded-xl border border-slate-800">
-                            <button id="modeSingleBtn" type="button" class="py-2 px-2.5 rounded-lg text-xs font-bold transition bg-indigo-600 text-white shadow">
-                                🥾 Egynapos Túra
+                        <!-- Módválasztó: Egynapos vs OKT Etap vs 2027 Hétvégi Itíner -->
+                        <div class="grid grid-cols-3 gap-1 bg-slate-900 p-1 rounded-xl border border-slate-800">
+                            <button id="modeSingleBtn" type="button" class="py-2 px-1.5 rounded-lg text-[11px] font-bold transition bg-indigo-600 text-white shadow">
+                                🥾 Egynapos
                             </button>
-                            <button id="modeOktBtn" type="button" class="py-2 px-2.5 rounded-lg text-xs font-bold transition text-slate-400 hover:text-white">
-                                🔵 Teljes Kéktúra (OKT)
+                            <button id="modeOktBtn" type="button" class="py-2 px-1.5 rounded-lg text-[11px] font-bold transition text-slate-400 hover:text-white">
+                                🔵 OKT Etap
+                            </button>
+                            <button id="modeOktFullBtn" type="button" class="py-2 px-1.5 rounded-lg text-[11px] font-bold transition text-slate-400 hover:text-white">
+                                🗓️ 2027 Itíner
                             </button>
                         </div>
                     </div>
@@ -295,6 +298,50 @@
                             </div>
                             <div id="oktCombinedSummary" class="hidden text-[11px] font-semibold text-blue-300 bg-blue-500/10 border border-blue-500/30 rounded-lg px-2.5 py-1.5">
                                 <!-- Élő összegzés -->
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 2027 TELJES OKT HÉTVÉGI ITÍNER VEZÉRLŐK -->
+                    <div id="oktFullControlsSection" class="hidden space-y-3">
+                        <div class="p-2.5 rounded-xl bg-emerald-500/10 border border-emerald-500/30 text-[11px] text-emerald-300">
+                            📅 Csak <b>szombatokkal és vasárnapokkal</b> számol, előnyben részesítve a nagyobb vasútállomásokat és buszcsomópontokat.
+                        </div>
+                        <div class="grid grid-cols-2 gap-2.5">
+                            <div>
+                                <label class="block text-[11px] font-semibold uppercase tracking-wider text-slate-400 mb-1">
+                                    Kezdő Dátum
+                                </label>
+                                <input type="date" id="oktFullStartDate" value="2027-01-01" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-1.5 text-xs text-white focus:outline-none focus:border-emerald-500">
+                            </div>
+                            <div>
+                                <label class="block text-[11px] font-semibold uppercase tracking-wider text-slate-400 mb-1">
+                                    Kezdő Szelvény (km)
+                                </label>
+                                <input type="number" id="oktFullStartKm" value="0" min="0" max="1150" step="1" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-1.5 text-sm text-white focus:outline-none focus:border-emerald-500">
+                            </div>
+                        </div>
+                        <div>
+                            <label class="block text-[11px] font-semibold uppercase tracking-wider text-slate-400 mb-1">
+                                Hétvégi Logisztika
+                            </label>
+                            <select id="oktFullWeekendMode" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-emerald-500">
+                                <option value="weekend_wanderer">🏕️ Hétvégi vándor (Szombaton szállás, Vasárnap haza)</option>
+                                <option value="weekend_commuter">🚆 Minden nap hazajárós (Szo + Vas este is haza)</option>
+                            </select>
+                        </div>
+                        <div class="grid grid-cols-2 gap-2.5">
+                            <div>
+                                <label class="block text-[11px] font-semibold uppercase tracking-wider text-slate-400 mb-1">
+                                    Napi Cél EKM
+                                </label>
+                                <input type="number" id="oktFullTargetEkm" value="25" min="12" max="50" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-1.5 text-sm text-white focus:outline-none focus:border-emerald-500">
+                            </div>
+                            <div>
+                                <label class="block text-[11px] font-semibold uppercase tracking-wider text-slate-400 mb-1">
+                                    Napi Max EKM
+                                </label>
+                                <input type="number" id="oktFullMaxEkm" value="32" min="15" max="60" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-1.5 text-sm text-white focus:outline-none focus:border-emerald-500">
                             </div>
                         </div>
                     </div>
@@ -494,6 +541,44 @@
                             <span id="oktDayStatsBadge" class="text-xs font-semibold px-3 py-1 rounded-full bg-blue-500/20 text-blue-300 border border-blue-500/30">-</span>
                         </div>
                         <div id="oktLegsContainer" class="space-y-6"></div>
+                    </div>
+                </div>
+
+                <!-- 2027 TELJES KÉKTÚRA HÉTVÉGI ITÍNER EREDMÉNYEK -->
+                <div id="oktFullResultsWrapper" class="hidden space-y-5">
+                    <div class="glass-card rounded-2xl p-4 border border-emerald-500/30 flex flex-wrap items-center justify-between gap-3">
+                        <div>
+                            <span class="text-[10px] font-bold uppercase tracking-wider text-emerald-400">2027-es Teljes OKT Hétvégi Ütemterv</span>
+                            <h3 class="text-base font-extrabold text-white mt-0.5" id="oktFullHeadline">Számítás...</h3>
+                            <p class="text-xs text-slate-400 mt-0.5" id="oktFullSubline">-</p>
+                        </div>
+                        <button id="downloadOktIcsBtn" type="button" class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold flex items-center gap-1.5 shadow transition">
+                            <i class="ph-bold ph-calendar-plus"></i>
+                            <span>Naptár Export (.ics)</span>
+                        </button>
+                    </div>
+
+                    <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                        <div class="glass-card rounded-xl p-3 text-center">
+                            <div class="text-[10px] text-slate-400 font-medium uppercase tracking-wider">Össz Táv & EKM</div>
+                            <div id="oktFullStatDist" class="text-sm font-extrabold text-white mt-0.5">-</div>
+                        </div>
+                        <div class="glass-card rounded-xl p-3 text-center">
+                            <div class="text-[10px] text-slate-400 font-medium uppercase tracking-wider">Össz Szint</div>
+                            <div id="oktFullStatEle" class="text-sm font-extrabold text-emerald-400 mt-0.5">-</div>
+                        </div>
+                        <div class="glass-card rounded-xl p-3 text-center">
+                            <div class="text-[10px] text-slate-400 font-medium uppercase tracking-wider">Hétvégék / Napok</div>
+                            <div id="oktFullStatWeekends" class="text-sm font-extrabold text-blue-400 mt-0.5">-</div>
+                        </div>
+                        <div class="glass-card rounded-xl p-3 text-center">
+                            <div class="text-[10px] text-slate-400 font-medium uppercase tracking-wider">Célbaérés</div>
+                            <div id="oktFullStatFinish" class="text-sm font-extrabold text-amber-400 mt-0.5">-</div>
+                        </div>
+                    </div>
+
+                    <div id="oktFullWeekendsContainer" class="space-y-4">
+                        <!-- JS tölti fel a hétvége kártyákat -->
                     </div>
                 </div>
 
@@ -743,14 +828,19 @@
             }
         });
 
-        let plannerMode = 'single'; // 'single' | 'okt'
+        let plannerMode = 'single'; // 'single' | 'okt' | 'okt_full'
         let oktPlanData = null;
+        let oktFullItineraryData = null;
         let selectedOktDayIdx = 0;
         let oktStagesLoaded = false;
 
         async function fetchPlan() {
+            syncUrlParams();
             if (plannerMode === 'okt') {
                 return fetchOktPlan();
+            }
+            if (plannerMode === 'okt_full') {
+                return fetchOktFullItinerary();
             }
             const selectEl = document.getElementById('trailSelect');
             const selectedVal = selectEl.value;
@@ -1308,7 +1398,16 @@
                         updateCombinedStagesSummary();
                     });
 
-                    document.getElementById('oktStartKmInput').value = sel.value;
+                    const hadUrlKm = new URLSearchParams(window.location.search).has('oktKm');
+                    if (!hadUrlKm) {
+                        document.getElementById('oktStartKmInput').value = sel.value;
+                    }
+                    if (selectedOktStages.size > 0) {
+                        combList.querySelectorAll('.okt-stage-cb').forEach(cb => {
+                            if (selectedOktStages.has(parseInt(cb.value, 10))) cb.checked = true;
+                        });
+                        updateCombinedStagesSummary();
+                    }
                     sel.addEventListener('change', () => {
                         document.getElementById('oktStartKmInput').value = sel.value;
                     });
@@ -1323,37 +1422,357 @@
             plannerMode = mode;
             const singleBtn = document.getElementById('modeSingleBtn');
             const oktBtn = document.getElementById('modeOktBtn');
+            const oktFullBtn = document.getElementById('modeOktFullBtn');
             const singleCtrl = document.getElementById('singleTrailControls');
             const oktCtrl = document.getElementById('oktControlsSection');
+            const oktFullCtrl = document.getElementById('oktFullControlsSection');
             const singleWrap = document.getElementById('singleDayResultsWrapper');
             const oktWrap = document.getElementById('oktResultsWrapper');
+            const oktFullWrap = document.getElementById('oktFullResultsWrapper');
+
+            const inactiveCls = 'py-2 px-1.5 rounded-lg text-[11px] font-bold transition text-slate-400 hover:text-white';
+            singleBtn.className = inactiveCls;
+            oktBtn.className = inactiveCls;
+            oktFullBtn.className = inactiveCls;
+
+            singleCtrl.classList.add('hidden');
+            oktCtrl.classList.add('hidden');
+            oktFullCtrl.classList.add('hidden');
+            singleWrap.classList.add('hidden');
+            oktWrap.classList.add('hidden');
+            oktFullWrap.classList.add('hidden');
 
             if (mode === 'okt') {
-                oktBtn.className = 'py-2 px-2.5 rounded-lg text-xs font-bold transition bg-blue-600 text-white shadow';
-                singleBtn.className = 'py-2 px-2.5 rounded-lg text-xs font-bold transition text-slate-400 hover:text-white';
-                singleCtrl.classList.add('hidden');
+                oktBtn.className = 'py-2 px-1.5 rounded-lg text-[11px] font-bold transition bg-blue-600 text-white shadow';
                 oktCtrl.classList.remove('hidden');
-                singleWrap.classList.add('hidden');
                 oktWrap.classList.remove('hidden');
                 loadOktStages().then(() => {
                     if (!oktPlanData) fetchOktPlan();
                     else renderOktPlan();
                 });
+            } else if (mode === 'okt_full') {
+                oktFullBtn.className = 'py-2 px-1.5 rounded-lg text-[11px] font-bold transition bg-emerald-600 text-white shadow';
+                oktFullCtrl.classList.remove('hidden');
+                oktFullWrap.classList.remove('hidden');
+                if (!oktFullItineraryData) fetchOktFullItinerary();
+                else renderOktFullItinerary();
             } else {
-                singleBtn.className = 'py-2 px-2.5 rounded-lg text-xs font-bold transition bg-indigo-600 text-white shadow';
-                oktBtn.className = 'py-2 px-2.5 rounded-lg text-xs font-bold transition text-slate-400 hover:text-white';
-                oktCtrl.classList.add('hidden');
+                singleBtn.className = 'py-2 px-1.5 rounded-lg text-[11px] font-bold transition bg-indigo-600 text-white shadow';
                 singleCtrl.classList.remove('hidden');
-                oktWrap.classList.add('hidden');
                 singleWrap.classList.remove('hidden');
                 if (currentPlan) renderPlan();
             }
+            syncUrlParams();
         }
 
         document.getElementById('modeSingleBtn')?.addEventListener('click', () => setPlannerMode('single'));
         document.getElementById('modeOktBtn')?.addEventListener('click', () => setPlannerMode('okt'));
+        document.getElementById('modeOktFullBtn')?.addEventListener('click', () => setPlannerMode('okt_full'));
+
+        function buildMiniElevationSvg(profile) {
+            if (!profile || profile.length < 2) return '';
+            const w = 140, h = 28;
+            const eles = profile.map(p => p.ele);
+            const minE = Math.min(...eles), maxE = Math.max(...eles);
+            const span = Math.max(20, maxE - minE);
+            const pts = profile.map((p, i) => {
+                const x = (i / (profile.length - 1)) * w;
+                const y = h - 3 - ((p.ele - minE) / span) * (h - 6);
+                return `${x.toFixed(1)},${y.toFixed(1)}`;
+            }).join(' ');
+            const areaPts = `0,${h} ${pts} ${w},${h}`;
+            return `<svg width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" class="overflow-visible">
+                <polygon points="${areaPts}" fill="rgba(16, 185, 129, 0.18)" />
+                <polyline points="${pts}" fill="none" stroke="#10b981" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" />
+            </svg>`;
+        }
+
+        async function fetchOktFullItinerary() {
+            syncUrlParams();
+            const calcBtn = document.getElementById('calculateBtn');
+            if (calcBtn) {
+                calcBtn.disabled = true;
+                calcBtn.innerHTML = '<i class="ph-bold ph-spinner animate-spin"></i> 2027 Itíner + Hazaút-garancia számítása...';
+            }
+            try {
+                const res = await fetch('/api/companion', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        action: 'okt_full_itinerary',
+                        homeLat: currentLat,
+                        homeLon: currentLon,
+                        homeAddress: currentAddress,
+                        startKm: parseFloat(document.getElementById('oktFullStartKm').value || 0),
+                        startDate: document.getElementById('oktFullStartDate').value || '2027-01-01',
+                        weekendMode: document.getElementById('oktFullWeekendMode').value || 'weekend_wanderer',
+                        targetDailyEnergyKm: parseFloat(document.getElementById('oktFullTargetEkm').value || 25),
+                        maxDailyEnergyKm: parseFloat(document.getElementById('oktFullMaxEkm').value || 32),
+                        paceKmh: parseFloat(document.getElementById('paceRange').value || 4.0),
+                        breaksCount: parseInt(document.getElementById('breaksCount').value || 2, 10),
+                        breakDurationMin: parseInt(document.getElementById('breakDuration').value || 15, 10)
+                    })
+                });
+                const data = await res.json();
+                if (data.success && data.itinerary) {
+                    oktFullItineraryData = data.itinerary;
+                    renderOktFullItinerary();
+                }
+            } catch (e) {
+                console.error('Full itinerary error:', e);
+            } finally {
+                if (calcBtn) {
+                    calcBtn.disabled = false;
+                    calcBtn.innerHTML = '<i class="ph-bold ph-arrows-clockwise"></i> Útiterv Generálása';
+                }
+            }
+        }
+
+        const WEEKEND_COLORS = ['#2563eb', '#10b981', '#f59e0b', '#ec4899', '#8b5cf6', '#06b6d4'];
+
+        function renderOktFullItinerary(focusWeekendNum = null) {
+            if (!oktFullItineraryData) return;
+            const it = oktFullItineraryData;
+
+            document.getElementById('oktFullHeadline').textContent =
+                `${it.weekendsCount} hétvége (${it.daysCount} túranap) → Célbaérés: ${it.finishDate}`;
+            document.getElementById('oktFullSubline').textContent =
+                `OKT ${it.startKm} → ${it.endKm} km • Indulás: ${it.startDate} • Mód: ${it.weekendMode === 'weekend_wanderer' ? 'Hétvégi vándor' : 'Minden nap haza'}`;
+
+            document.getElementById('oktFullStatDist').textContent = `${it.totalPlannedKm} km • ${it.totalPlannedEnergyKm} EKM`;
+            document.getElementById('oktFullStatEle').textContent = `+${it.totalPlannedAscent} m`;
+            document.getElementById('oktFullStatWeekends').textContent = `${it.weekendsCount} hétvége / ${it.daysCount} nap`;
+            document.getElementById('oktFullStatFinish').textContent = it.finishDate;
+
+            const container = document.getElementById('oktFullWeekendsContainer');
+            container.innerHTML = '';
+
+            it.weekends.forEach((wk) => {
+                const color = WEEKEND_COLORS[(wk.weekendNumber - 1) % WEEKEND_COLORS.length];
+                const card = document.createElement('div');
+                card.className = 'glass-card rounded-2xl p-4 border border-slate-800 hover:border-slate-700 transition space-y-3';
+                card.style.borderLeft = `4px solid ${color}`;
+
+                const daysHtml = wk.days.map((d, dIdx) => {
+                    const durH = Math.floor(d.estimatedHikeMins / 60);
+                    const durM = d.estimatedHikeMins % 60;
+                    const walkNote = d.endWalkDistKm !== undefined ? ` • 🚶 ${d.endWalkDistKm} km út` : '';
+                    const retBadge = d.returnVerified ? ` <span class="text-emerald-400 font-semibold">✅ Hazaút ok (${d.returnSampleTime})</span>` : '';
+                    const stopInfo = d.accommodation
+                        ? `<span class="text-violet-300">🛏️ ${d.accommodation.name}${walkNote}</span>`
+                        : `<span class="text-emerald-300">🚆 ${d.endStop ? d.endStop.name : 'Célállomás'}${walkNote} → Haza</span>${retBadge}`;
+                    return `
+                        <div class="day-row bg-slate-900/70 border border-slate-800/90 hover:border-slate-700 rounded-xl p-2.5 space-y-2 text-xs transition" data-day-idx="${dIdx}">
+                            <div class="flex flex-wrap items-center justify-between gap-2">
+                                <div class="space-y-0.5 min-w-[190px] flex-1 cursor-pointer day-zoom-area">
+                                    <div class="font-bold text-white flex items-center gap-2">
+                                        <span class="px-1.5 py-0.5 rounded text-[10px] font-mono bg-slate-800 text-slate-300">${d.date} (${d.dayName})</span>
+                                        <span>${d.startKm} → ${d.endKm} km</span>
+                                    </div>
+                                    <div class="text-[11px] text-slate-400">
+                                        <b>${d.distanceKm} km</b> • +${d.ascentM}m • <span class="text-blue-300 font-bold">${d.energyKm} EKM</span> • ~${durH}ó ${durM}p
+                                    </div>
+                                    <div class="text-[11px] flex flex-wrap gap-2 pt-0.5">
+                                        ${stopInfo}
+                                        <span class="text-sky-400">💧${d.waterCount}</span>
+                                        <span class="text-amber-400">🛒${d.shopCount}</span>
+                                    </div>
+                                </div>
+                                <div class="flex items-center gap-2">
+                                    ${buildMiniElevationSvg(d.elevProfile)}
+                                    <button type="button" class="day-transit-btn text-[11px] font-bold px-2.5 py-1.5 rounded-lg bg-indigo-600/80 hover:bg-indigo-500 text-white transition whitespace-nowrap">
+                                        🚆 Menetrend
+                                    </button>
+                                </div>
+                            </div>
+                            <div class="day-transit-panel hidden text-[11px] bg-slate-950/85 border border-indigo-500/30 rounded-lg p-2.5 text-slate-300 space-y-1.5"></div>
+                        </div>
+                    `;
+                }).join('');
+
+                card.innerHTML = `
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                        <div>
+                            <span class="text-xs font-extrabold text-white">${wk.weekendNumber}. Hétvége</span>
+                            <span class="text-xs font-mono text-slate-400 ml-2">${wk.startDate} – ${wk.endDate}</span>
+                        </div>
+                        <div class="flex items-center gap-2">
+                            <span class="text-[11px] font-bold px-2 py-0.5 rounded bg-blue-500/20 text-blue-300">${wk.totalKm} km • ${wk.totalEnergyKm} EKM</span>
+                            <button type="button" class="wk-zoom-btn text-[11px] font-bold px-2 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 transition">
+                                📍 Hétvége térképen
+                            </button>
+                        </div>
+                    </div>
+                    <div class="space-y-2">${daysHtml}</div>
+                `;
+
+                card.querySelector('.wk-zoom-btn').addEventListener('click', () => {
+                    const pts = [];
+                    wk.days.forEach(d => (d.coordinates || []).forEach(c => pts.push(c)));
+                    if (pts.length > 0) map.fitBounds(L.latLngBounds(pts), { padding: [50, 50] });
+                });
+
+                // Egyes napok kattintása: zoom + élő menetrend fact-check
+                card.querySelectorAll('.day-row').forEach((rowEl, dIdx) => {
+                    const d = wk.days[dIdx];
+                    rowEl.querySelector('.day-zoom-area').addEventListener('click', () => {
+                        if (d.coordinates && d.coordinates.length > 0) {
+                            map.fitBounds(L.latLngBounds(d.coordinates), { padding: [50, 50] });
+                        }
+                    });
+
+                    rowEl.querySelector('.day-transit-btn').addEventListener('click', async (ev) => {
+                        ev.stopPropagation();
+                        const btn = ev.currentTarget;
+                        const panel = rowEl.querySelector('.day-transit-panel');
+                        if (!panel.classList.contains('hidden') && panel.dataset.loaded === '1') {
+                            panel.classList.add('hidden');
+                            return;
+                        }
+                        btn.disabled = true;
+                        btn.textContent = '⏳...';
+                        panel.classList.remove('hidden');
+                        panel.innerHTML = 'Menetrendek.hu járatok lekérése...';
+
+                        try {
+                            const needOutbound = dIdx === 0 || it.weekendMode === 'weekend_commuter';
+                            const needInbound = !d.accommodation;
+                            const depStr = document.getElementById('homeDeparture').value || '07:00';
+                            const depParts = depStr.split(':').map(Number);
+                            const estFinishMins = (depParts[0] * 60 + depParts[1]) + 60 + d.estimatedHikeMins;
+                            const retH = Math.floor((estFinishMins % 1440) / 60).toString().padStart(2, '0');
+                            const retM = (estFinishMins % 60).toString().padStart(2, '0');
+
+                            const trRes = await fetch('/api/companion', {
+                                method: 'POST',
+                                headers: { 'Content-Type': 'application/json' },
+                                body: JSON.stringify({
+                                    action: 'okt_weekend_transit',
+                                    homeLat: currentLat,
+                                    homeLon: currentLon,
+                                    homeAddress: currentAddress,
+                                    startStopName: needOutbound ? d.startStop?.name : null,
+                                    endStopName: needInbound ? d.endStop?.name : null,
+                                    dateStr: d.date,
+                                    homeDeparture: depStr,
+                                    returnDeparture: `${retH}:${retM}`
+                                })
+                            });
+                            const trData = await trRes.json();
+                            const t = trData.transit;
+
+                            const formatLegs = (route) => route.legs.map(l =>
+                                `<span class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-bold text-white" style="background:${l.badgeColor}">${l.badgeType} ${l.lineName}</span> <span class="text-slate-400">(${l.depTime} ${l.fromStop} → ${l.arrTime} ${l.toStop})</span>`
+                            ).join('<br>');
+
+                            let html = '';
+                            if (t?.usedReferenceDate) {
+                                html += `<div class="text-[10px] text-amber-300 bg-amber-500/10 border border-amber-500/30 rounded px-2 py-1">⚠️ ${d.date}-re még nincs publikált menetrend; referencia ${d.dayName}i menetrend: <b>${t.usedReferenceDate}</b></div>`;
+                            }
+                            if (needOutbound) {
+                                html += t?.outbound?.found
+                                    ? `<div><b>➡️ Odaút (${d.startStop?.name}):</b> ${t.outbound.route.departureTime} → ${t.outbound.route.arrivalTime}<div class="mt-1 space-y-1 pl-2 border-l border-slate-700">${formatLegs(t.outbound.route)}</div></div>`
+                                    : `<div>➡️ Odaút (${d.startStop?.name || '-'}): nincs közvetlen élő találat.</div>`;
+                            } else {
+                                html += `<div>🛏️ Reggeli indulás a szállástól (~08:00) → OKT ${d.startKm} km</div>`;
+                            }
+                            if (needInbound) {
+                                html += t?.inbound?.found
+                                    ? `<div class="pt-1 border-t border-slate-800"><b>⬅️ Hazaút (${d.endStop?.name} → ${currentAddress}):</b> ${t.inbound.route.departureTime} → ${t.inbound.route.arrivalTime}<div class="mt-1 space-y-1 pl-2 border-l border-slate-700">${formatLegs(t.inbound.route)}</div></div>`
+                                    : `<div class="pt-1 border-t border-slate-800">⬅️ Hazaút (${d.endStop?.name || '-'}): nincs közvetlen élő találat (${retH}:${retM} után).</div>`;
+                            } else if (d.accommodation) {
+                                html += `<div class="pt-1 border-t border-slate-800 text-violet-300">🛏️ Esti szállás: <b>${d.accommodation.name}</b> (${d.accommodation.distToTrailKm} km letérés)</div>`;
+                            }
+                            panel.innerHTML = html;
+                            panel.dataset.loaded = '1';
+                        } catch (err) {
+                            panel.innerHTML = 'Hiba a menetrend lekérése közben.';
+                        } finally {
+                            btn.disabled = false;
+                            btn.textContent = '🚆 Menetrend';
+                        }
+                    });
+                });
+
+                container.appendChild(card);
+            });
+
+            // Teljes Kéktúra térkép színkódolása hétvégénként
+            transitPolylineGroup.clearLayers();
+            if (trailPolyline) {
+                map.removeLayer(trailPolyline);
+                trailPolyline = null;
+            }
+            const allPts = [];
+            it.weekends.forEach((wk) => {
+                const color = WEEKEND_COLORS[(wk.weekendNumber - 1) % WEEKEND_COLORS.length];
+                wk.days.forEach((d) => {
+                    if (d.coordinates && d.coordinates.length > 0) {
+                        d.coordinates.forEach(c => allPts.push(c));
+                        const poly = L.polyline(d.coordinates, {
+                            color,
+                            weight: 4.5,
+                            opacity: 0.9
+                        });
+                        poly.bindTooltip(`<b>${wk.weekendNumber}. hétvége (${d.date})</b><br>${d.distanceKm} km • ${d.energyKm} EKM`, { sticky: true });
+                        transitPolylineGroup.addLayer(poly);
+                    }
+                    if (d.endWalkCoords && d.endWalkCoords.length > 1) {
+                        const walkPoly = L.polyline(d.endWalkCoords, {
+                            color: '#0ea5e9',
+                            weight: 3,
+                            opacity: 0.9,
+                            dashArray: '4, 5'
+                        });
+                        walkPoly.bindTooltip(`🚶 Valós gyalogút (${d.endWalkDistKm} km)`);
+                        transitPolylineGroup.addLayer(walkPoly);
+                    }
+                    if (!d.accommodation && d.endStop) {
+                        const hubM = L.circleMarker([d.endStop.lat, d.endStop.lon], {
+                            radius: 4.5,
+                            fillColor: '#ffffff',
+                            color,
+                            weight: 2,
+                            fillOpacity: 1
+                        });
+                        hubM.bindTooltip(`🚆 ${d.endStop.name} (${wk.weekendNumber}. hétvége vége)`);
+                        transitPolylineGroup.addLayer(hubM);
+                    }
+                });
+            });
+            if (allPts.length > 0 && !focusWeekendNum) {
+                map.fitBounds(L.latLngBounds(allPts), { padding: [30, 30] });
+            }
+        }
+
+        document.getElementById('downloadOktIcsBtn')?.addEventListener('click', () => {
+            if (!oktFullItineraryData || !oktFullItineraryData.weekends) return;
+            const lines = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//VitaSteps//OKT 2027 Planner//HU'];
+            oktFullItineraryData.weekends.forEach(wk => {
+                wk.days.forEach(d => {
+                    const ymd = d.date.replace(/-/g, '');
+                    const desc = `OKT ${d.startKm}-${d.endKm} km (${d.distanceKm} km, +${d.ascentM}m, ${d.energyKm} EKM). ` +
+                        (d.accommodation ? `Szállás: ${d.accommodation.name}` : `Hazaút innen: ${d.endStop?.name || ''}`);
+                    lines.push('BEGIN:VEVENT');
+                    lines.push(`UID:vitasteps-okt-${ymd}-${d.dayNumber}@vitasteps.hu`);
+                    lines.push(`DTSTART;VALUE=DATE:${ymd}`);
+                    lines.push(`SUMMARY:Kéktúra ${d.dayNumber}. nap (${d.distanceKm} km / ${d.energyKm} EKM)`);
+                    lines.push(`DESCRIPTION:${desc}`);
+                    lines.push('END:VEVENT');
+                });
+            });
+            lines.push('END:VCALENDAR');
+            const blob = new Blob([lines.join('\r\n')], { type: 'text/calendar;charset=utf-8' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `okt-2027-itiner-${oktFullItineraryData.weekendMode}.ics`;
+            a.click();
+            URL.revokeObjectURL(url);
+        });
 
         async function fetchOktPlan() {
+            syncUrlParams();
             setFormDisabledState(true);
             const calcBtn = document.getElementById('calculateBtn');
             const resultsSection = document.getElementById('resultsSection');
@@ -1606,14 +2025,130 @@
             }
         }
 
+        function syncUrlParams() {
+            const params = new URLSearchParams();
+            const todayStr = new Date().toISOString().split('T')[0];
+
+            if (plannerMode !== 'single') params.set('mode', plannerMode);
+
+            if (Math.abs(currentLat - 47.4979) > 0.0005 || Math.abs(currentLon - 19.0402) > 0.0005) {
+                params.set('lat', currentLat.toFixed(5));
+                params.set('lon', currentLon.toFixed(5));
+            }
+            if (currentAddress && currentAddress !== 'Budapest, Deák Ferenc tér') {
+                params.set('addr', currentAddress);
+            }
+
+            const dep = document.getElementById('homeDeparture')?.value;
+            if (dep && dep !== '08:00') params.set('dep', dep);
+
+            const pace = document.getElementById('paceRange')?.value;
+            if (pace && parseFloat(pace) !== 4.0) params.set('pace', pace);
+
+            const breaks = document.getElementById('breaksCount')?.value;
+            if (breaks && breaks !== '2') params.set('breaks', breaks);
+
+            const breakMin = document.getElementById('breakDuration')?.value;
+            if (breakMin && breakMin !== '15') params.set('breakMin', breakMin);
+
+            if (plannerMode === 'single') {
+                const trail = document.getElementById('trailSelect')?.value;
+                if (trail && trail !== 'kevely_klasszik' && !trail.startsWith('uploaded_')) params.set('trail', trail);
+                const tDate = document.getElementById('travelDate')?.value;
+                if (tDate && tDate !== todayStr) params.set('date', tDate);
+            } else if (plannerMode === 'okt') {
+                const oktKm = document.getElementById('oktStartKmInput')?.value;
+                if (oktKm && parseFloat(oktKm) !== 537.4) params.set('oktKm', oktKm);
+                const oktDays = document.getElementById('oktDaysCount')?.value;
+                if (oktDays && oktDays !== '3') params.set('oktDays', oktDays);
+                const oktMode = document.getElementById('oktModeSelect')?.value;
+                if (oktMode && oktMode !== 'wanderer') params.set('oktMode', oktMode);
+                const oktTarget = document.getElementById('oktTargetEnergyKm')?.value;
+                if (oktTarget && oktTarget !== '25') params.set('oktTarget', oktTarget);
+                const oktMax = document.getElementById('oktMaxEnergyKm')?.value;
+                if (oktMax && oktMax !== '32') params.set('oktMax', oktMax);
+                if (selectedOktStages.size > 0) {
+                    params.set('oktStages', Array.from(selectedOktStages).sort((a, b) => a - b).join(','));
+                }
+            } else if (plannerMode === 'okt_full') {
+                const fDate = document.getElementById('oktFullStartDate')?.value;
+                if (fDate && fDate !== '2027-01-01') params.set('fullDate', fDate);
+                const fKm = document.getElementById('oktFullStartKm')?.value;
+                if (fKm && fKm !== '0') params.set('fullKm', fKm);
+                const fMode = document.getElementById('oktFullWeekendMode')?.value;
+                if (fMode && fMode !== 'weekend_wanderer') params.set('fullMode', fMode);
+                const fTarget = document.getElementById('oktFullTargetEkm')?.value;
+                if (fTarget && fTarget !== '25') params.set('fullTarget', fTarget);
+                const fMax = document.getElementById('oktFullMaxEkm')?.value;
+                if (fMax && fMax !== '32') params.set('fullMax', fMax);
+            }
+
+            const qs = params.toString();
+            const newUrl = qs ? `${window.location.pathname}?${qs}` : window.location.pathname;
+            window.history.replaceState({}, '', newUrl);
+        }
+
+        function restoreFromUrlParams() {
+            const params = new URLSearchParams(window.location.search);
+            if (params.has('lat') && params.has('lon')) {
+                const lat = parseFloat(params.get('lat'));
+                const lon = parseFloat(params.get('lon'));
+                if (!isNaN(lat) && !isNaN(lon)) {
+                    currentLat = lat;
+                    currentLon = lon;
+                }
+            }
+            if (params.has('addr')) {
+                currentAddress = params.get('addr');
+                const addrEl = document.getElementById('currentAddressText');
+                if (addrEl) addrEl.textContent = currentAddress;
+            }
+            if (params.has('dep')) document.getElementById('homeDeparture').value = params.get('dep');
+            if (params.has('pace')) {
+                document.getElementById('paceRange').value = params.get('pace');
+                updatePaceDisplay(params.get('pace'));
+            }
+            if (params.has('breaks')) document.getElementById('breaksCount').value = params.get('breaks');
+            if (params.has('breakMin')) document.getElementById('breakDuration').value = params.get('breakMin');
+            if (params.has('date')) document.getElementById('travelDate').value = params.get('date');
+            if (params.has('trail')) document.getElementById('trailSelect').value = params.get('trail');
+
+            // OKT Etap
+            if (params.has('oktKm')) document.getElementById('oktStartKmInput').value = params.get('oktKm');
+            if (params.has('oktDays')) document.getElementById('oktDaysCount').value = params.get('oktDays');
+            if (params.has('oktMode')) document.getElementById('oktModeSelect').value = params.get('oktMode');
+            if (params.has('oktTarget')) document.getElementById('oktTargetEnergyKm').value = params.get('oktTarget');
+            if (params.has('oktMax')) document.getElementById('oktMaxEnergyKm').value = params.get('oktMax');
+            if (params.has('oktStages')) {
+                params.get('oktStages').split(',').forEach(s => {
+                    const n = parseInt(s, 10);
+                    if (!isNaN(n)) selectedOktStages.add(n);
+                });
+            }
+
+            // OKT 2027 Full
+            if (params.has('fullDate')) document.getElementById('oktFullStartDate').value = params.get('fullDate');
+            if (params.has('fullKm')) document.getElementById('oktFullStartKm').value = params.get('fullKm');
+            if (params.has('fullMode')) document.getElementById('oktFullWeekendMode').value = params.get('fullMode');
+            if (params.has('fullTarget')) document.getElementById('oktFullTargetEkm').value = params.get('fullTarget');
+            if (params.has('fullMax')) document.getElementById('oktFullMaxEkm').value = params.get('fullMax');
+
+            return params.get('mode') || 'single';
+        }
+
         window.addEventListener('DOMContentLoaded', () => {
             const dateInput = document.getElementById('travelDate');
             if (dateInput) {
                 dateInput.value = new Date().toISOString().split('T')[0];
             }
             populateSavedCustomTrails();
+            const initialMode = restoreFromUrlParams();
             initMap();
-            fetchPlan();
+            if (initialMode === 'okt' || initialMode === 'okt_full') {
+                setPlannerMode(initialMode);
+            } else {
+                fetchPlan();
+            }
         });
     </script>
 </body>

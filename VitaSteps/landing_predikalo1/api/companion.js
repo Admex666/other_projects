@@ -1,5 +1,10 @@
 const { getTrails, planTripFromLocation } = require('../lib/companion-service');
-const { getOktStagesSummary, planOktMultiDayTrip } = require('../lib/okt-planner');
+const {
+    getOktStagesSummary,
+    planOktMultiDayTrip,
+    planOktFullWeekendItinerary,
+    queryWeekendDayTransit
+} = require('../lib/okt-planner');
 const { getLiveRoutes } = require('../lib/menetrendek-client');
 
 module.exports = async (req, res) => {
@@ -130,6 +135,40 @@ module.exports = async (req, res) => {
             };
             const oktPlan = await planOktMultiDayTrip(oktParams);
             return res.status(200).json({ success: true, oktPlan });
+        }
+
+        if (action === 'okt_full_itinerary') {
+            const fullParams = {
+                homeLat: parseFloat(req.body?.homeLat || req.query?.homeLat || 47.4979),
+                homeLon: parseFloat(req.body?.homeLon || req.query?.homeLon || 19.0402),
+                homeAddress: req.body?.homeAddress || req.query?.homeAddress || 'Budapest, Deák Ferenc tér',
+                startKm: parseFloat(req.body?.startKm ?? req.query?.startKm ?? 0),
+                endKm: req.body?.endKm ? parseFloat(req.body.endKm) : null,
+                startDate: req.body?.startDate || req.query?.startDate || '2027-01-01',
+                weekendMode: req.body?.weekendMode || req.query?.weekendMode || 'weekend_wanderer',
+                targetDailyEnergyKm: parseFloat(req.body?.targetDailyEnergyKm || req.query?.targetDailyEnergyKm || 25),
+                maxDailyEnergyKm: parseFloat(req.body?.maxDailyEnergyKm || req.query?.maxDailyEnergyKm || 32),
+                paceKmh: parseFloat(req.body?.paceKmh || req.query?.paceKmh || 4.0),
+                breaksCount: parseInt(req.body?.breaksCount || req.query?.breaksCount || 2, 10),
+                breakDurationMin: parseInt(req.body?.breakDurationMin || req.query?.breakDurationMin || 15, 10),
+                verifyReturnTransit: req.body?.verifyReturnTransit !== false
+            };
+            const itinerary = await planOktFullWeekendItinerary(fullParams);
+            return res.status(200).json({ success: true, itinerary });
+        }
+
+        if (action === 'okt_weekend_transit') {
+            const tr = await queryWeekendDayTransit({
+                homeLat: parseFloat(req.body?.homeLat || 47.4979),
+                homeLon: parseFloat(req.body?.homeLon || 19.0402),
+                homeAddress: req.body?.homeAddress || 'Budapest, Deák Ferenc tér',
+                startStopName: req.body?.startStopName,
+                endStopName: req.body?.endStopName,
+                dateStr: req.body?.dateStr || '2027-01-02',
+                homeDeparture: req.body?.homeDeparture || '07:00',
+                returnDeparture: req.body?.returnDeparture || '16:30'
+            });
+            return res.status(200).json({ success: true, transit: tr });
         }
 
         const params = {
