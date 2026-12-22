@@ -8,6 +8,13 @@ const path = require('path');
 const https = require('https');
 const { getLiveRoutes } = require('./menetrendek-client');
 const {
+    findNearbyBkkStops,
+    discoverDynamicBudapestHubs,
+    isWithinBudapest,
+    searchBkkStop,
+    getBudapestHubLeg
+} = require('./bkk-client');
+const {
     parseTimeToMinutes,
     minutesToTimeStr,
     buildAddressCandidates,
@@ -270,7 +277,11 @@ async function queryLiveTransitLeg({
             try {
                 const res = await getLiveRoutes(fromQ, toQ, dateStr, depTimeStr);
                 if (res && res.routes && res.routes.length > 0) {
-                    const best = findBestUpcomingRoute(res.routes, depTimeStr) || res.routes[0];
+                    const minDepMins = parseTimeToMinutes(depTimeStr);
+                    const validAfter = res.routes
+                        .filter(r => parseTimeToMinutes(r.departureTime) >= minDepMins)
+                        .sort((a, b) => parseTimeToMinutes(a.departureTime) - parseTimeToMinutes(b.departureTime));
+                    const best = findBestUpcomingRoute(res.routes, depTimeStr) || validAfter[0] || null;
                     if (best) {
                         const legs = best.legs.map((l, idx) => ({
                             legIndex: idx + 1,
@@ -300,9 +311,9 @@ async function queryLiveTransitLeg({
  * Plan multi-day OKT itinerary with accommodations and fixed-home return
  */
 async function planOktMultiDayTrip({
-    homeLat = 47.4979,
-    homeLon = 19.0402,
-    homeAddress = 'Budapest, Deák Ferenc tér',
+    homeLat = 47.5066,
+    homeLon = 19.2047,
+    homeAddress = 'Budapest, Diósy Lajos utca',
     startKm = 0,
     daysCount = 3,
     selectedStages = [], // Optional array of stageNumbers e.g. [13, 14]
@@ -883,9 +894,9 @@ async function selectWeekendCut({
  * Fast full OKT Weekend Itinerary Scheduler (2027.01.01+ Saturdays & Sundays only)
  */
 async function planOktFullWeekendItinerary({
-    homeLat = 47.4979,
-    homeLon = 19.0402,
-    homeAddress = 'Budapest, Deák Ferenc tér',
+    homeLat = 47.5066,
+    homeLon = 19.2047,
+    homeAddress = 'Budapest, Diósy Lajos utca',
     startKm = 0,
     endKm = null,
     startDate = '2027-01-01',
@@ -1043,9 +1054,9 @@ function getReferenceWeekendDate(targetDateStr) {
  * On-demand live Menetrendek query for a specific weekend day's start/end stop
  */
 async function queryWeekendDayTransit({
-    homeLat = 47.4979,
-    homeLon = 19.0402,
-    homeAddress = 'Budapest, Deák Ferenc tér',
+    homeLat = 47.5066,
+    homeLon = 19.2047,
+    homeAddress = 'Budapest, Diósy Lajos utca',
     startStopName,
     endStopName,
     dateStr,
@@ -1109,10 +1120,747 @@ async function queryWeekendDayTransit({
     return { dateStr, usedReferenceDate, outbound: result.outbound, inbound: result.inbound };
 }
 
+function haversineKm(lat1, lon1, lat2, lon2) {
+    const R = 6371;
+    const dLat = ((lat2 - lat1) * Math.PI) / 180;
+    const dLon = ((lon2 - lon1) * Math.PI) / 180;
+    const a = Math.sin(dLat / 2) ** 2 +
+        Math.cos((lat1 * Math.PI) / 180) * Math.cos((lat2 * Math.PI) / 180) * Math.sin(dLon / 2) ** 2;
+    return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+}
+
+function getFatigueFactor(dayInBlock) {
+    return Math.max(0.6, parseFloat((1 - 0.10 * (dayInBlock - 1)).toFixed(2)));
+}
+
+function buildPrefixAscent(flatPoints) {
+    const prefix = new Float64Array(flatPoints.length);
+    let acc = 0;
+    for (let i = 1; i < flatPoints.length; i++) {
+        const diff = (flatPoints[i].ele || 0) - (flatPoints[i - 1].ele || 0);
+        if (diff >= 3) acc += diff;
+        prefix[i] = acc;
+    }
+    return prefix;
+}
+
+function findPointIdxByKm(flatPoints, targetKm) {
+    let lo = 0;
+    let hi = flatPoints.length - 1;
+    while (lo < hi) {
+        const mid = (lo + hi) >> 1;
+        if (flatPoints[mid].globalKm < targetKm) lo = mid + 1;
+        else hi = mid;
+    }
+    return lo;
+}
+
+function fastSegmentMetrics(flatPoints, prefixAscent, startKm, endKm) {
+    if (endKm <= startKm) return { distanceKm: 0, ascentM: 0, energyKm: 0 };
+    const i0 = findPointIdxByKm(flatPoints, startKm);
+    const i1 = findPointIdxByKm(flatPoints, endKm);
+    const distanceKm = parseFloat(Math.max(0.1, endKm - startKm).toFixed(2));
+    const ascentM = Math.max(0, Math.round(prefixAscent[i1] - prefixAscent[i0]));
+    const energyKm = parseFloat((distanceKm + ascentM / 95).toFixed(2));
+    return { distanceKm, ascentM, energyKm };
+}
+
+function scoreBoundaryHub(stop) {
+    const name = (stop.name || '').toLowerCase();
+    let bonus = 0;
+    if (stop.type === 'railway' || name.includes('vá.') || name.includes('vasútállomás')) bonus -= 3.5;
+    else if (name.includes('autóbusz-állomás') || name.includes('hév') || name.includes('autóbusz-forduló')) bonus -= 1.6;
+    if (name.startsWith('névtelen')) bonus += 4.5;
+    return stop.distToTrailKm * 1.6 + bonus;
+}
+
+function selectMinTravelBoundaryNodes(pois, startKm, endKm) {
+    const span = Math.max(1, endKm - startKm);
+    const targetNodes = Math.max(10, Math.min(95, Math.round(span / 11)));
+    const bucketSize = span / targetNodes;
+
+    const validStops = pois.transitStops.filter(
+        s => s.oktKm >= startKm && s.oktKm <= endKm && s.distToTrailKm <= 2.0
+    );
+
+    const picked = [];
+    for (let b = 0; b < targetNodes; b++) {
+        const bStart = startKm + b * bucketSize;
+        const bEnd = bStart + bucketSize;
+        const inBucket = validStops.filter(s => s.oktKm >= bStart && s.oktKm < bEnd);
+        if (inBucket.length === 0) continue;
+        inBucket.sort((a, c) => scoreBoundaryHub(a) - scoreBoundaryHub(c));
+        picked.push(inBucket[0]);
+    }
+
+    const startStop = findNearestStopOnTrail(pois.transitStops, startKm, 3.0);
+    const endStop = findNearestStopOnTrail(pois.transitStops, endKm, 3.0);
+
+    const nodes = [{ km: startKm, stop: startStop, isEndpoint: true }];
+    for (const s of picked) {
+        if (s.oktKm - nodes[nodes.length - 1].km >= 2.0 && endKm - s.oktKm >= 2.0) {
+            nodes.push({ km: parseFloat(s.oktKm.toFixed(2)), stop: s, isEndpoint: false });
+        }
+    }
+    nodes.push({ km: endKm, stop: endStop, isEndpoint: true });
+    return nodes;
+}
+
+function estimateHeuristicTransit(homeLat, homeLon, hubStop, inBudapest) {
+    if (!hubStop) {
+        return { durationMin: 180, transfersCount: 2, transitScore: 190, source: 'heuristic', legs: [] };
+    }
+    const distKm = haversineKm(homeLat, homeLon, hubStop.lat, hubStop.lon);
+    if (distKm < 2.0) {
+        return { durationMin: 15, transfersCount: 0, transitScore: 15, source: 'heuristic', legs: [] };
+    }
+    const name = (hubStop.name || '').toLowerCase();
+    const isRail = hubStop.type === 'railway' || name.includes('vá.') || name.includes('vasút') || name.includes('hév');
+    const speedKmh = isRail ? 58 : 42;
+    const baseAccessMin = isRail ? 22 : 28;
+    const bpFirstMileMin = (inBudapest && distKm > 15) ? 22 : 0;
+    const transfersCount = distKm < 22 ? 1 : (isRail ? (inBudapest ? 2 : 1) : (inBudapest ? 3 : 2));
+    const durationMin = Math.max(15, Math.round((distKm / speedKmh) * 60 + baseAccessMin + bpFirstMileMin));
+    return {
+        durationMin,
+        transfersCount,
+        transitScore: durationMin + transfersCount * 5,
+        source: 'heuristic',
+        legs: []
+    };
+}
+
+function pickRelevantBudapestHubs(hubStop, dynamicHubs = []) {
+    if (!Array.isArray(dynamicHubs) || dynamicHubs.length === 0) return [];
+    const nearestToHome = dynamicHubs.slice(0, 3);
+    if (!hubStop) return dynamicHubs.slice(0, 4);
+
+    const nearestToDest = [...dynamicHubs].sort((a, b) => {
+        const dA = haversineKm(a.lat, a.lon, hubStop.lat, hubStop.lon);
+        const dB = haversineKm(b.lat, b.lon, hubStop.lat, hubStop.lon);
+        return dA - dB;
+    })[0];
+
+    const selected = [...nearestToHome];
+    if (nearestToDest && !selected.some(h => h.name === nearestToDest.name)) {
+        selected.push(nearestToDest);
+    }
+    return selected.slice(0, 3);
+}
+
+async function queryHybridHubTransit({
+    homeLat,
+    homeLon,
+    originCandidates,
+    hubStop,
+    refDate,
+    direction,
+    inBudapest,
+    dynamicBpHubs = null,
+    bkkHubLegCache,
+    hubTransitCache
+}) {
+    if (!hubStop) return null;
+    const cacheKey = `${hubStop.name}|${direction}`;
+    if (hubTransitCache.has(cacheKey)) return hubTransitCache.get(cacheKey);
+
+    const depTime = direction === 'outbound' ? '06:30' : '16:00';
+    const stopQueries = [...new Set([
+        hubStop.name,
+        cleanStopForMenetrendek(hubStop.name),
+        hubStop.name.split(',')[0]?.trim()
+    ].filter(Boolean))].slice(0, 2);
+
+    let bestResult = null;
+    let bpHubsAvailable = [];
+    if (inBudapest) {
+        bpHubsAvailable = (Array.isArray(dynamicBpHubs) && dynamicBpHubs.length > 0)
+            ? dynamicBpHubs
+            : await discoverDynamicBudapestHubs(homeLat, homeLon);
+    }
+    const bpHubsToTry = inBudapest ? pickRelevantBudapestHubs(hubStop, bpHubsAvailable) : [];
+    const menetrendekOrigins = inBudapest
+        ? bpHubsToTry.map(h => h.name)
+        : originCandidates.slice(0, 2);
+
+    for (let idx = 0; idx < menetrendekOrigins.length; idx++) {
+        const bpHubName = menetrendekOrigins[idx];
+        const bpHubObj = inBudapest ? bpHubsToTry[idx] : null;
+        const fromQ = direction === 'outbound' ? [bpHubName] : stopQueries;
+        const toQ = direction === 'outbound' ? stopQueries : [bpHubName];
+
+        const mrRes = await queryLiveTransitLeg({
+            fromQueries: fromQ,
+            toQueries: toQ,
+            dateStr: refDate,
+            depTimeStr: depTime,
+            fallbackFromCoord: [homeLat, homeLon],
+            fallbackToCoord: [hubStop.lat, hubStop.lon],
+            directionLabel: direction === 'outbound' ? 'transit' : 'transit_return'
+        });
+
+        if (!mrRes.found || !mrRes.route) continue;
+
+        const mrDep = parseTimeToMinutes(mrRes.route.departureTime);
+        const mrArr = parseTimeToMinutes(mrRes.route.arrivalTime);
+        const mrDurMin = mrArr >= mrDep
+            ? (mrArr - mrDep)
+            : mrRes.legs.reduce((s, l) => s + (l.durationMin || 0), 0);
+        const mrTransfers = Math.max(0, mrRes.route.transfersCount ?? (mrRes.legs.length - 1));
+
+        let bkkLeg = null;
+        let actualBpStopName = bpHubObj ? bpHubObj.name : null;
+        if (inBudapest && bpHubObj) {
+            actualBpStopName = direction === 'outbound'
+                ? (mrRes.legs?.[0]?.fromStop || bpHubObj.name)
+                : (mrRes.legs?.[mrRes.legs.length - 1]?.toStop || bpHubObj.name);
+
+            const bkkTargetTime = direction === 'outbound'
+                ? minutesToTimeStr(Math.max(240, mrDep - 8))
+                : minutesToTimeStr(mrArr + 6);
+            const bkkArriveBy = direction === 'outbound';
+            const bkkKey = `${actualBpStopName}|${direction}|${bkkTargetTime}`;
+            if (!bkkHubLegCache.has(bkkKey)) {
+                let bkkTargetCoord = (actualBpStopName === bpHubObj.name)
+                    ? [bpHubObj.lat, bpHubObj.lon]
+                    : null;
+
+                if (!bkkTargetCoord && actualBpStopName) {
+                    const stopSearch = await searchBkkStop(actualBpStopName);
+                    const matchedStop = stopSearch?.stops?.find(s => Number.isFinite(s.lat) && Number.isFinite(s.lon));
+                    if (matchedStop) {
+                        bkkTargetCoord = [matchedStop.lat, matchedStop.lon];
+                    } else {
+                        bkkTargetCoord = [bpHubObj.lat, bpHubObj.lon];
+                    }
+                }
+
+                const bkkRes = await getBudapestHubLeg(
+                    homeLat,
+                    homeLon,
+                    bkkTargetCoord,
+                    actualBpStopName,
+                    refDate,
+                    bkkTargetTime,
+                    direction,
+                    bkkArriveBy
+                );
+                bkkHubLegCache.set(bkkKey, bkkRes);
+            }
+            bkkLeg = bkkHubLegCache.get(bkkKey);
+        }
+
+        const hasBkk = Boolean(bkkLeg && bkkLeg.available && bkkLeg.found);
+        const finalDepStr = hasBkk && direction === 'outbound' ? bkkLeg.depTime : mrRes.route.departureTime;
+        const finalArrStr = hasBkk && direction === 'inbound' ? bkkLeg.arrTime : mrRes.route.arrivalTime;
+        const finalDepMins = parseTimeToMinutes(finalDepStr);
+        const finalArrMins = parseTimeToMinutes(finalArrStr);
+
+        const bkkDur = hasBkk ? bkkLeg.durationMin : (inBudapest ? 22 : 0);
+        const bkkTransfers = hasBkk ? (bkkLeg.transfersCount + 1) : (inBudapest ? 1 : 0);
+        const transferBuffer = inBudapest && !hasBkk ? 6 : 0;
+
+        const totalDurationMin = (hasBkk && finalArrMins >= finalDepMins)
+            ? (finalArrMins - finalDepMins)
+            : Math.max(10, mrDurMin + bkkDur + transferBuffer);
+        const totalTransfers = mrTransfers + bkkTransfers;
+        const transitScore = totalDurationMin + totalTransfers * 5;
+
+        const combinedLegs = [];
+        if (direction === 'outbound') {
+            if (hasBkk) combinedLegs.push(...bkkLeg.legs.map(l => ({ ...l, legType: 'bkk_first_mile' })));
+            combinedLegs.push(...mrRes.legs);
+        } else {
+            combinedLegs.push(...mrRes.legs);
+            if (hasBkk) combinedLegs.push(...bkkLeg.legs.map(l => ({ ...l, legType: 'bkk_last_mile' })));
+        }
+
+        const candidate = {
+            durationMin: totalDurationMin,
+            transfersCount: totalTransfers,
+            transitScore,
+            source: hasBkk ? 'hybrid_bkk_menetrendek' : 'menetrendek',
+            budapestHub: actualBpStopName || (bpHubObj ? bpHubObj.name : null),
+            departureTime: hasBkk && direction === 'outbound' ? bkkLeg.depTime : mrRes.route.departureTime,
+            arrivalTime: hasBkk && direction === 'inbound' ? bkkLeg.arrTime : mrRes.route.arrivalTime,
+            legs: combinedLegs
+        };
+
+        if (!bestResult || candidate.transitScore < bestResult.transitScore) {
+            bestResult = candidate;
+        }
+        // Stop early on strong direct rail/hybrid hit to keep runtime fast
+        if (bestResult.transitScore < 140) break;
+    }
+
+    hubTransitCache.set(cacheKey, bestResult);
+    return bestResult;
+}
+
+async function runWithConcurrency(items, limit, worker, deadlineMs) {
+    let idx = 0;
+    const workers = Array.from({ length: Math.min(limit, items.length) }, async () => {
+        while (idx < items.length) {
+            if (Date.now() > deadlineMs) break;
+            const cur = items[idx++];
+            await worker(cur);
+        }
+    });
+    await Promise.all(workers);
+}
+
+function buildBlockDays({
+    flatPoints,
+    prefixAscent,
+    accommodations,
+    startKm,
+    endKm,
+    maxDaysPerTrip,
+    targetDailyEnergyKm,
+    maxDailyEnergyKm,
+    allowOverstretch = false
+}) {
+    const totalMetrics = fastSegmentMetrics(flatPoints, prefixAscent, startKm, endKm);
+
+    for (let d = 1; d <= maxDaysPerTrip; d++) {
+        if (d === 1) {
+            const effMax = maxDailyEnergyKm * getFatigueFactor(1);
+            const effTarget = targetDailyEnergyKm * getFatigueFactor(1);
+            if (totalMetrics.energyKm <= effMax || (allowOverstretch && maxDaysPerTrip === 1)) {
+                const overPenalty = totalMetrics.energyKm > effMax ? (totalMetrics.energyKm - effMax) * 25 + 400 : 0;
+                const comfortPenalty = Math.abs(totalMetrics.energyKm - effTarget) * 1.5 + overPenalty;
+                return {
+                    daysCount: 1,
+                    comfortPenalty,
+                    days: [{
+                        dayInBlock: 1,
+                        fatigueFactor: getFatigueFactor(1),
+                        startKm,
+                        endKm,
+                        distanceKm: totalMetrics.distanceKm,
+                        ascentM: totalMetrics.ascentM,
+                        energyKm: totalMetrics.energyKm,
+                        accommodation: null
+                    }]
+                };
+            }
+            continue;
+        }
+
+        // Multi-day block: greedily select d-1 accommodations
+        let curKm = startKm;
+        const chosenDays = [];
+        let valid = true;
+        let comfortPenalty = 0;
+
+        for (let dayInBlock = 1; dayInBlock < d; dayInBlock++) {
+            const ff = getFatigueFactor(dayInBlock);
+            const effMax = maxDailyEnergyKm * ff;
+            const effTarget = targetDailyEnergyKm * ff;
+
+            let remainingMaxCap = 0;
+            for (let rem = dayInBlock + 1; rem <= d; rem++) {
+                remainingMaxCap += maxDailyEnergyKm * getFatigueFactor(rem);
+            }
+
+            const cands = accommodations.filter(a => a.oktKm >= curKm + 4.0 && a.oktKm <= endKm - 3.0);
+            let bestCand = null;
+            let bestScore = Infinity;
+            let bestSeg = null;
+
+            for (const a of cands) {
+                const seg = fastSegmentMetrics(flatPoints, prefixAscent, curKm, a.oktKm);
+                if (seg.energyKm > effMax) continue;
+                const remSeg = fastSegmentMetrics(flatPoints, prefixAscent, a.oktKm, endKm);
+                if (remSeg.energyKm > remainingMaxCap) continue;
+
+                const typeWeight = ACCOMMODATION_SCORE_WEIGHT[a.type] ?? 1.0;
+                const unnamedPenalty = a.name.startsWith('Névtelen') ? 3.5 : 0;
+                const score = Math.abs(seg.energyKm - effTarget) * 1.5 + a.distToTrailKm * 2.0 + typeWeight + unnamedPenalty;
+                if (score < bestScore) {
+                    bestScore = score;
+                    bestCand = a;
+                    bestSeg = seg;
+                }
+            }
+
+            if (!bestCand) {
+                valid = false;
+                break;
+            }
+
+            comfortPenalty += bestScore;
+            chosenDays.push({
+                dayInBlock,
+                fatigueFactor: ff,
+                startKm: parseFloat(curKm.toFixed(2)),
+                endKm: parseFloat(bestCand.oktKm.toFixed(2)),
+                distanceKm: bestSeg.distanceKm,
+                ascentM: bestSeg.ascentM,
+                energyKm: bestSeg.energyKm,
+                accommodation: bestCand
+            });
+            curKm = bestCand.oktKm;
+        }
+
+        if (!valid) continue;
+
+        const lastFf = getFatigueFactor(d);
+        const lastEffMax = maxDailyEnergyKm * lastFf;
+        const lastEffTarget = targetDailyEnergyKm * lastFf;
+        const lastSeg = fastSegmentMetrics(flatPoints, prefixAscent, curKm, endKm);
+
+        if (lastSeg.energyKm <= lastEffMax || (allowOverstretch && d === maxDaysPerTrip)) {
+            const overPenalty = lastSeg.energyKm > lastEffMax ? (lastSeg.energyKm - lastEffMax) * 25 + 400 : 0;
+            comfortPenalty += Math.abs(lastSeg.energyKm - lastEffTarget) * 1.5 + overPenalty;
+            chosenDays.push({
+                dayInBlock: d,
+                fatigueFactor: lastFf,
+                startKm: parseFloat(curKm.toFixed(2)),
+                endKm,
+                distanceKm: lastSeg.distanceKm,
+                ascentM: lastSeg.ascentM,
+                energyKm: lastSeg.energyKm,
+                accommodation: null
+            });
+            return { daysCount: d, comfortPenalty, days: chosenDays };
+        }
+    }
+
+    return null;
+}
+
+/**
+ * Global DP "Minimum Travel" OKT Optimizer
+ * Minimizes total tripsCount first, then home-to-hub + hub-to-home transit score (durationMin + transfers * 5).
+ */
+async function planOktMinTravelItinerary({
+    homeLat = 47.5066,
+    homeLon = 19.2047,
+    homeAddress = 'Budapest, Diósy Lajos utca',
+    startKm = 0,
+    endKm = null,
+    startDate = '2027-01-01',
+    maxDaysPerTrip = 3,
+    targetDailyEnergyKm = 25,
+    maxDailyEnergyKm = 32,
+    paceKmh = 4.0,
+    breaksCount = 2,
+    breakDurationMin = 15,
+    verifyLiveTransit = true
+}) {
+    const { dataset, pois, flatPoints } = loadOktData();
+    const clampedMaxDays = Math.max(1, Math.min(5, Math.round(Number(maxDaysPerTrip) || 3)));
+    const resolvedStartKm = Math.max(0, parseFloat(startKm) || 0);
+    const resolvedEndKm = endKm ? Math.min(dataset.totalDistanceKm, parseFloat(endKm)) : dataset.totalDistanceKm;
+    const resolvedTargetEk = parseFloat(targetDailyEnergyKm || 25);
+    const resolvedMaxEk = Math.max(resolvedTargetEk, parseFloat(maxDailyEnergyKm || 32));
+    const resolvedPace = parseFloat(paceKmh || 4.0);
+
+    const prefixAscent = buildPrefixAscent(flatPoints);
+    const validAccommodations = pois.accommodations.filter(a => a.distToTrailKm <= 2.5);
+
+    // Step 1: Candidate boundary hubs (~60-110 nodes across full OKT)
+    const nodes = selectMinTravelBoundaryNodes(pois, resolvedStartKm, resolvedEndKm);
+    const N = nodes.length;
+
+    // Step 2: Heuristic + optional live hybrid (BKK + Menetrendek) transit scoring
+    const inBudapest = isWithinBudapest(homeLat, homeLon);
+    const refSatDate = getReferenceWeekendDate('2027-01-02');
+    const refSunDate = getReferenceWeekendDate('2027-01-03');
+
+    const outboundCosts = nodes.map(n => estimateHeuristicTransit(homeLat, homeLon, n.stop, inBudapest));
+    const inboundCosts = nodes.map(n => estimateHeuristicTransit(homeLat, homeLon, n.stop, inBudapest));
+
+    const bkkHubLegCache = new Map();
+    const hubTransitCache = new Map();
+    let originCandidates = [];
+    let dynamicBpHubs = [];
+
+    if (verifyLiveTransit) {
+        if (inBudapest) {
+            const [nearbyBkk, discoveredHubs] = await Promise.all([
+                findNearbyBkkStops(homeLat, homeLon, 800),
+                discoverDynamicBudapestHubs(homeLat, homeLon)
+            ]);
+            if (nearbyBkk?.available && nearbyBkk.stops?.length > 0) {
+                originCandidates = nearbyBkk.stops.slice(0, 3).map(s => s.name);
+            }
+            dynamicBpHubs = discoveredHubs || [];
+        } else {
+            originCandidates = buildAddressCandidates(homeAddress, homeLat, homeLon);
+            const directStop = await resolveDirectNearbyStop(homeLat, homeLon, homeAddress);
+            if (directStop?.name) originCandidates = [directStop.name, ...originCandidates];
+            originCandidates = [...new Set(originCandidates)].slice(0, 3);
+        }
+
+        // Select top candidate hubs (endpoints + lowest heuristic / rail hubs spaced across trail)
+        const rankedIndices = nodes
+            .map((n, idx) => ({ idx, score: outboundCosts[idx].transitScore + (n.isEndpoint ? -200 : 0) }))
+            .sort((a, b) => a.score - b.score)
+            .slice(0, 10)
+            .map(x => x.idx);
+
+        const deadlineMs = Date.now() + 4500;
+        await runWithConcurrency(rankedIndices, 6, async (idx) => {
+            const stop = nodes[idx].stop;
+            const [outRes, inRes] = await Promise.all([
+                queryHybridHubTransit({
+                    homeLat, homeLon, originCandidates, hubStop: stop,
+                    refDate: refSatDate, direction: 'outbound', inBudapest,
+                    dynamicBpHubs, bkkHubLegCache, hubTransitCache
+                }),
+                queryHybridHubTransit({
+                    homeLat, homeLon, originCandidates, hubStop: stop,
+                    refDate: refSunDate, direction: 'inbound', inBudapest,
+                    dynamicBpHubs, bkkHubLegCache, hubTransitCache
+                })
+            ]);
+            if (outRes) outboundCosts[idx] = outRes;
+            if (inRes) inboundCosts[idx] = inRes;
+        }, deadlineMs);
+    }
+
+    // Step 3 & 4: Outer DP from startKm (0) to endKm (N - 1)
+    let maxBlockEnergyCap = 0;
+    for (let d = 1; d <= clampedMaxDays; d++) {
+        maxBlockEnergyCap += resolvedMaxEk * getFatigueFactor(d);
+    }
+
+    const dp = new Array(N).fill(Infinity);
+    const parent = new Array(N).fill(-1);
+    const edgeBlock = new Array(N).fill(null);
+    dp[0] = 0;
+
+    for (let i = 0; i < N - 1; i++) {
+        if (!Number.isFinite(dp[i])) continue;
+        for (let j = i + 1; j < N; j++) {
+            const segMetrics = fastSegmentMetrics(flatPoints, prefixAscent, nodes[i].km, nodes[j].km);
+            if (segMetrics.energyKm > maxBlockEnergyCap && j > i + 1) break;
+
+            const blockPlan = buildBlockDays({
+                flatPoints,
+                prefixAscent,
+                accommodations: validAccommodations,
+                startKm: nodes[i].km,
+                endKm: nodes[j].km,
+                maxDaysPerTrip: clampedMaxDays,
+                targetDailyEnergyKm: resolvedTargetEk,
+                maxDailyEnergyKm: resolvedMaxEk,
+                allowOverstretch: j === i + 1
+            });
+
+            if (!blockPlan) continue;
+
+            const transitCost = outboundCosts[i].transitScore + inboundCosts[j].transitScore;
+            const totalCost = dp[i] + 10000 + transitCost + blockPlan.comfortPenalty;
+            if (totalCost < dp[j]) {
+                dp[j] = totalCost;
+                parent[j] = i;
+                edgeBlock[j] = {
+                    startIdx: i,
+                    endIdx: j,
+                    blockPlan
+                };
+            }
+        }
+    }
+
+    // Reconstruct path
+    const rawBlocks = [];
+    let cursor = N - 1;
+    while (cursor > 0 && parent[cursor] !== -1) {
+        rawBlocks.push(edgeBlock[cursor]);
+        cursor = parent[cursor];
+    }
+    rawBlocks.reverse();
+
+    // Enrich final selected block hubs with live transit if not yet queried & budget remains
+    if (verifyLiveTransit && rawBlocks.length > 0) {
+        const missingHubIndices = new Set();
+        for (const b of rawBlocks) {
+            if (outboundCosts[b.startIdx].source === 'heuristic') missingHubIndices.add(b.startIdx);
+            if (inboundCosts[b.endIdx].source === 'heuristic') missingHubIndices.add(b.endIdx);
+        }
+        const enrichDeadline = Date.now() + 18000;
+        await runWithConcurrency([...missingHubIndices], 8, async (idx) => {
+            const stop = nodes[idx].stop;
+            const [outRes, inRes] = await Promise.all([
+                queryHybridHubTransit({
+                    homeLat, homeLon, originCandidates, hubStop: stop,
+                    refDate: refSatDate, direction: 'outbound', inBudapest,
+                    dynamicBpHubs, bkkHubLegCache, hubTransitCache
+                }),
+                queryHybridHubTransit({
+                    homeLat, homeLon, originCandidates, hubStop: stop,
+                    refDate: refSunDate, direction: 'inbound', inBudapest,
+                    dynamicBpHubs, bkkHubLegCache, hubTransitCache
+                })
+            ]);
+            if (outRes) outboundCosts[idx] = outRes;
+            if (inRes) inboundCosts[idx] = inRes;
+        }, enrichDeadline);
+    }
+
+    // Format blocks and days
+    const totalBreakMins = breaksCount * breakDurationMin;
+    let globalDayNum = 0;
+    let blockStartDate = startDate;
+    const blocks = [];
+
+    for (let bIdx = 0; bIdx < rawBlocks.length; bIdx++) {
+        const { startIdx, endIdx, blockPlan } = rawBlocks[bIdx];
+        const bStartKm = nodes[startIdx].km;
+        const bEndKm = nodes[endIdx].km;
+        const bStartDate = blockStartDate;
+        const bEndDate = addDaysToDateStr(bStartDate, blockPlan.daysCount - 1);
+
+        let blockDist = 0;
+        let blockAscent = 0;
+        let blockEkm = 0;
+
+        const formattedDays = blockPlan.days.map(d => {
+            globalDayNum++;
+            const date = addDaysToDateStr(bStartDate, d.dayInBlock - 1);
+            const seg = computeSegmentSlice(flatPoints, d.startKm, d.endKm);
+            const effectivePace = parseFloat((resolvedPace * d.fatigueFactor).toFixed(2));
+            const estimatedHikeMins = Math.round((seg.energyKm / effectivePace) * 60 + totalBreakMins);
+            const waterCount = pois.water.filter(w => w.oktKm >= d.startKm && w.oktKm <= d.endKm).length;
+            const shopCount = pois.shops.filter(s => s.oktKm >= d.startKm && s.oktKm <= d.endKm).length;
+
+            blockDist += seg.distanceKm;
+            blockAscent += seg.ascentM;
+            blockEkm += seg.energyKm;
+
+            return {
+                dayNumber: globalDayNum,
+                dayInBlock: d.dayInBlock,
+                date,
+                fatigueFactor: d.fatigueFactor,
+                startKm: d.startKm,
+                endKm: d.endKm,
+                distanceKm: seg.distanceKm,
+                ascentM: seg.ascentM,
+                energyKm: seg.energyKm,
+                accommodation: d.accommodation,
+                estimatedHikeMins,
+                waterCount,
+                shopCount,
+                coordinates: seg.coordinates
+            };
+        });
+
+        blocks.push({
+            blockNumber: bIdx + 1,
+            startDate: bStartDate,
+            endDate: bEndDate,
+            daysCount: blockPlan.daysCount,
+            startKm: bStartKm,
+            endKm: bEndKm,
+            distanceKm: parseFloat(blockDist.toFixed(2)),
+            ascentM: blockAscent,
+            energyKm: parseFloat(blockEkm.toFixed(2)),
+            startHub: nodes[startIdx].stop,
+            endHub: nodes[endIdx].stop,
+            outboundTransit: outboundCosts[startIdx],
+            inboundTransit: inboundCosts[endIdx],
+            days: formattedDays
+        });
+
+        blockStartDate = addDaysToDateStr(bStartDate, 7);
+    }
+
+    const totalPlannedKm = parseFloat(blocks.reduce((s, b) => s + b.distanceKm, 0).toFixed(2));
+    const totalPlannedEnergyKm = parseFloat(blocks.reduce((s, b) => s + b.energyKm, 0).toFixed(2));
+    const totalPlannedAscent = blocks.reduce((s, b) => s + b.ascentM, 0);
+    const totalTransitMinutes = blocks.reduce(
+        (s, b) => s + (b.outboundTransit?.durationMin || 0) + (b.inboundTransit?.durationMin || 0),
+        0
+    );
+
+    return {
+        mode: 'okt_min_travel',
+        home: { address: homeAddress, lat: homeLat, lon: homeLon },
+        maxDaysPerTrip: clampedMaxDays,
+        fatigueDropPerDay: 0.10,
+        startKm: resolvedStartKm,
+        endKm: resolvedEndKm,
+        tripsCount: blocks.length,
+        totalDays: globalDayNum,
+        totalPlannedKm,
+        totalPlannedEnergyKm,
+        totalPlannedAscent,
+        totalTransitMinutes,
+        blocks
+    };
+}
+
+/**
+ * On-demand live hybrid (BKK + Menetrendek) transit query for a single Min-Travel block
+ */
+async function queryMinTravelBlockTransit({
+    homeLat = 47.5066,
+    homeLon = 19.2047,
+    homeAddress = 'Budapest, Diósy Lajos utca',
+    startHub,
+    endHub,
+    startDate = '2027-01-02',
+    endDate = '2027-01-04'
+}) {
+    const inBudapest = isWithinBudapest(homeLat, homeLon);
+    let originCandidates = [];
+    let dynamicBpHubs = [];
+
+    if (inBudapest) {
+        const [nearbyBkk, discoveredHubs] = await Promise.all([
+            findNearbyBkkStops(homeLat, homeLon, 800),
+            discoverDynamicBudapestHubs(homeLat, homeLon)
+        ]);
+        if (nearbyBkk?.available && nearbyBkk.stops?.length > 0) {
+            originCandidates = nearbyBkk.stops.slice(0, 3).map(s => s.name);
+        }
+        dynamicBpHubs = discoveredHubs || [];
+    } else {
+        originCandidates = buildAddressCandidates(homeAddress, homeLat, homeLon);
+        const directStop = await resolveDirectNearbyStop(homeLat, homeLon, homeAddress);
+        if (directStop?.name) originCandidates = [directStop.name, ...originCandidates];
+        originCandidates = [...new Set(originCandidates)].slice(0, 3);
+    }
+
+    const refSatDate = getReferenceWeekendDate(startDate || '2027-01-02');
+    const refSunDate = getReferenceWeekendDate(endDate || '2027-01-03');
+    const bkkHubLegCache = new Map();
+    const hubTransitCache = new Map();
+
+    const [outboundTransit, inboundTransit] = await Promise.all([
+        startHub
+            ? queryHybridHubTransit({
+                homeLat, homeLon, originCandidates, hubStop: startHub,
+                refDate: refSatDate, direction: 'outbound', inBudapest,
+                dynamicBpHubs, bkkHubLegCache, hubTransitCache
+            })
+            : null,
+        endHub
+            ? queryHybridHubTransit({
+                homeLat, homeLon, originCandidates, hubStop: endHub,
+                refDate: refSunDate, direction: 'inbound', inBudapest,
+                dynamicBpHubs, bkkHubLegCache, hubTransitCache
+            })
+            : null
+    ]);
+
+    return {
+        outboundTransit: outboundTransit || estimateHeuristicTransit(homeLat, homeLon, startHub, inBudapest),
+        inboundTransit: inboundTransit || estimateHeuristicTransit(homeLat, homeLon, endHub, inBudapest)
+    };
+}
+
 module.exports = {
     getOktStagesSummary,
     planOktMultiDayTrip,
     planOktFullWeekendItinerary,
+    planOktMinTravelItinerary,
+    queryMinTravelBlockTransit,
     queryWeekendDayTransit,
     computeSegmentSlice,
     selectOptimalCut

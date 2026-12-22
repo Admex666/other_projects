@@ -446,7 +446,6 @@ function buildAddressCandidates(rawAddress, homeLat, homeLon) {
         }
         // A lakóhelyhez legközelebbi valós csomópontokat tesszük be prioritásként (pl. BKK busz, villamos, vonat)
         nearestHubs.forEach(h => list.push(h));
-        list.push('Budapest, Deák Ferenc tér');
         list.push('Budapest');
     } else {
         // Vidéki cím esetén
@@ -503,9 +502,9 @@ const TRAILHEADS = {
  * Plan door-to-door trip using LIVE Menetrendek.hu multi-modal transit
  */
 async function planTripFromLocation({
-    homeLat = 47.4979,
-    homeLon = 19.0402,
-    homeAddress = 'Budapest, Deák Ferenc tér',
+    homeLat = 47.5066,
+    homeLon = 19.2047,
+    homeAddress = 'Budapest, Diósy Lajos utca',
     trailId = 'kevely_klasszik',
     customTrail = null,
     homeDeparture = '08:00',

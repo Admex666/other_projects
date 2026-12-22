@@ -3,6 +3,8 @@ const {
     getOktStagesSummary,
     planOktMultiDayTrip,
     planOktFullWeekendItinerary,
+    planOktMinTravelItinerary,
+    queryMinTravelBlockTransit,
     queryWeekendDayTransit
 } = require('../lib/okt-planner');
 const { getLiveRoutes } = require('../lib/menetrendek-client');
@@ -118,9 +120,9 @@ module.exports = async (req, res) => {
 
         if (action === 'okt_plan') {
             const oktParams = {
-                homeLat: parseFloat(req.body?.homeLat || req.query?.homeLat || 47.4979),
-                homeLon: parseFloat(req.body?.homeLon || req.query?.homeLon || 19.0402),
-                homeAddress: req.body?.homeAddress || req.query?.homeAddress || 'Budapest, Deák Ferenc tér',
+                homeLat: parseFloat(req.body?.homeLat || req.query?.homeLat || 47.5066),
+                homeLon: parseFloat(req.body?.homeLon || req.query?.homeLon || 19.2047),
+                homeAddress: req.body?.homeAddress || req.query?.homeAddress || 'Budapest, Diósy Lajos utca',
                 startKm: parseFloat(req.body?.startKm ?? req.query?.startKm ?? 0),
                 daysCount: parseInt(req.body?.daysCount || req.query?.daysCount || 3, 10),
                 selectedStages: Array.isArray(req.body?.selectedStages) ? req.body.selectedStages : [],
@@ -139,9 +141,9 @@ module.exports = async (req, res) => {
 
         if (action === 'okt_full_itinerary') {
             const fullParams = {
-                homeLat: parseFloat(req.body?.homeLat || req.query?.homeLat || 47.4979),
-                homeLon: parseFloat(req.body?.homeLon || req.query?.homeLon || 19.0402),
-                homeAddress: req.body?.homeAddress || req.query?.homeAddress || 'Budapest, Deák Ferenc tér',
+                homeLat: parseFloat(req.body?.homeLat || req.query?.homeLat || 47.5066),
+                homeLon: parseFloat(req.body?.homeLon || req.query?.homeLon || 19.2047),
+                homeAddress: req.body?.homeAddress || req.query?.homeAddress || 'Budapest, Diósy Lajos utca',
                 startKm: parseFloat(req.body?.startKm ?? req.query?.startKm ?? 0),
                 endKm: req.body?.endKm ? parseFloat(req.body.endKm) : null,
                 startDate: req.body?.startDate || req.query?.startDate || '2027-01-01',
@@ -157,11 +159,44 @@ module.exports = async (req, res) => {
             return res.status(200).json({ success: true, itinerary });
         }
 
+        if (action === 'okt_min_travel') {
+            const minTravelParams = {
+                homeLat: parseFloat(req.body?.homeLat || req.query?.homeLat || 47.5066),
+                homeLon: parseFloat(req.body?.homeLon || req.query?.homeLon || 19.2047),
+                homeAddress: req.body?.homeAddress || req.query?.homeAddress || 'Budapest, Diósy Lajos utca',
+                startKm: parseFloat(req.body?.startKm ?? req.query?.startKm ?? 0),
+                endKm: req.body?.endKm ? parseFloat(req.body.endKm) : (req.query?.endKm ? parseFloat(req.query.endKm) : null),
+                startDate: req.body?.startDate || req.query?.startDate || '2027-01-01',
+                maxDaysPerTrip: parseInt(req.body?.maxDaysPerTrip || req.query?.maxDaysPerTrip || 3, 10),
+                targetDailyEnergyKm: parseFloat(req.body?.targetDailyEnergyKm || req.query?.targetDailyEnergyKm || 25),
+                maxDailyEnergyKm: parseFloat(req.body?.maxDailyEnergyKm || req.query?.maxDailyEnergyKm || 32),
+                paceKmh: parseFloat(req.body?.paceKmh || req.query?.paceKmh || 4.0),
+                breaksCount: parseInt(req.body?.breaksCount || req.query?.breaksCount || 2, 10),
+                breakDurationMin: parseInt(req.body?.breakDurationMin || req.query?.breakDurationMin || 15, 10),
+                verifyLiveTransit: req.body?.verifyLiveTransit !== false && req.query?.verifyLiveTransit !== 'false'
+            };
+            const itinerary = await planOktMinTravelItinerary(minTravelParams);
+            return res.status(200).json({ success: true, itinerary });
+        }
+
+        if (action === 'okt_min_travel_block_transit') {
+            const tr = await queryMinTravelBlockTransit({
+                homeLat: parseFloat(req.body?.homeLat || 47.5066),
+                homeLon: parseFloat(req.body?.homeLon || 19.2047),
+                homeAddress: req.body?.homeAddress || 'Budapest, Diósy Lajos utca',
+                startHub: req.body?.startHub,
+                endHub: req.body?.endHub,
+                startDate: req.body?.startDate || '2027-01-02',
+                endDate: req.body?.endDate || '2027-01-04'
+            });
+            return res.status(200).json({ success: true, ...tr });
+        }
+
         if (action === 'okt_weekend_transit') {
             const tr = await queryWeekendDayTransit({
-                homeLat: parseFloat(req.body?.homeLat || 47.4979),
-                homeLon: parseFloat(req.body?.homeLon || 19.0402),
-                homeAddress: req.body?.homeAddress || 'Budapest, Deák Ferenc tér',
+                homeLat: parseFloat(req.body?.homeLat || 47.5066),
+                homeLon: parseFloat(req.body?.homeLon || 19.2047),
+                homeAddress: req.body?.homeAddress || 'Budapest, Diósy Lajos utca',
                 startStopName: req.body?.startStopName,
                 endStopName: req.body?.endStopName,
                 dateStr: req.body?.dateStr || '2027-01-02',
@@ -172,8 +207,8 @@ module.exports = async (req, res) => {
         }
 
         const params = {
-            homeLat: parseFloat(req.body?.homeLat || req.query?.homeLat || 47.4979),
-            homeLon: parseFloat(req.body?.homeLon || req.query?.homeLon || 19.0402),
+            homeLat: parseFloat(req.body?.homeLat || req.query?.homeLat || 47.5066),
+            homeLon: parseFloat(req.body?.homeLon || req.query?.homeLon || 19.2047),
             homeAddress: req.body?.homeAddress || req.query?.homeAddress || 'Budapest belváros',
             trailId: req.body?.trailId || req.query?.trailId || 'kevely_klasszik',
             customTrail: req.body?.customTrail || null, // Egyénileg tervezett vagy GPX-ből feltöltött túra

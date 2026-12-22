@@ -163,7 +163,7 @@
                     <div class="bg-slate-900/60 p-3 rounded-xl border border-slate-800 flex items-center justify-between text-xs">
                         <div class="truncate mr-2">
                             <span class="text-slate-500 block text-[10px] uppercase font-bold">Kiválasztott Kiindulópont</span>
-                            <span id="currentAddressText" class="font-bold text-white truncate block">Budapest, Deák Ferenc tér</span>
+                            <span id="currentAddressText" class="font-bold text-white truncate block">Budapest, Diósy Lajos utca</span>
                         </div>
                         <span id="distToHubBadge" class="px-2 py-1 rounded bg-indigo-500/20 text-indigo-300 font-mono text-[11px] whitespace-nowrap">
                             ~0 km a hubig
@@ -192,8 +192,8 @@
                                 2. Túra & Időzítés
                             </h2>
                         </div>
-                        <!-- Módválasztó: Egynapos vs OKT Etap vs 2027 Hétvégi Itíner -->
-                        <div class="grid grid-cols-3 gap-1 bg-slate-900 p-1 rounded-xl border border-slate-800">
+                        <!-- Módválasztó: Egynapos vs OKT Etap vs 2027 Hétvégi Itíner vs Min. Utazás (DP) -->
+                        <div class="grid grid-cols-2 sm:grid-cols-4 gap-1 bg-slate-900 p-1 rounded-xl border border-slate-800">
                             <button id="modeSingleBtn" type="button" class="py-2 px-1.5 rounded-lg text-[11px] font-bold transition bg-indigo-600 text-white shadow">
                                 🥾 Egynapos
                             </button>
@@ -202,6 +202,9 @@
                             </button>
                             <button id="modeOktFullBtn" type="button" class="py-2 px-1.5 rounded-lg text-[11px] font-bold transition text-slate-400 hover:text-white">
                                 🗓️ 2027 Itíner
+                            </button>
+                            <button id="modeMinTravelBtn" type="button" class="py-2 px-1.5 rounded-lg text-[11px] font-bold transition text-slate-400 hover:text-white">
+                                🧭 Min. Utazás (OKT)
                             </button>
                         </div>
                     </div>
@@ -342,6 +345,61 @@
                                     Napi Max EKM
                                 </label>
                                 <input type="number" id="oktFullMaxEkm" value="32" min="15" max="60" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-1.5 text-sm text-white focus:outline-none focus:border-emerald-500">
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- LEGKEVESEBB UTAZÁS (DP) VEZÉRLŐK -->
+                    <div id="minTravelSettingsPanel" class="hidden space-y-3">
+                        <div class="p-2.5 rounded-xl bg-amber-500/10 border border-amber-500/30 text-[11px] text-amber-300">
+                            🧭 <b>Legkevesebb utazás (DP)</b>: -10% napi fáradási szorzó többnapos etapoknál • BKK + Menetrendek.hu hibrid
+                        </div>
+                        <div class="grid grid-cols-2 gap-2.5">
+                            <div>
+                                <label class="block text-[11px] font-semibold uppercase tracking-wider text-slate-400 mb-1">
+                                    Max. egybefüggő napok / etap
+                                </label>
+                                <select id="minTravelMaxDays" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-amber-500">
+                                    <option value="1">1 nap (ingázás)</option>
+                                    <option value="2">2 nap (hétvége)</option>
+                                    <option value="3" selected>3 nap (hosszú hétvége)</option>
+                                    <option value="4">4 nap</option>
+                                    <option value="5">5 nap</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label class="block text-[11px] font-semibold uppercase tracking-wider text-slate-400 mb-1">
+                                    Kezdő dátum
+                                </label>
+                                <input type="date" id="minTravelStartDate" value="2027-01-02" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-1.5 text-xs text-white focus:outline-none focus:border-amber-500">
+                            </div>
+                        </div>
+                        <div class="grid grid-cols-2 gap-2.5">
+                            <div>
+                                <label class="block text-[11px] font-semibold uppercase tracking-wider text-slate-400 mb-1">
+                                    Kezdő km
+                                </label>
+                                <input type="number" id="minTravelStartKm" value="0" min="0" max="1170" step="1" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-1.5 text-sm text-white focus:outline-none focus:border-amber-500">
+                            </div>
+                            <div>
+                                <label class="block text-[11px] font-semibold uppercase tracking-wider text-slate-400 mb-1">
+                                    Cél km
+                                </label>
+                                <input type="number" id="minTravelEndKm" value="1160" min="1" max="1170" step="1" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-1.5 text-sm text-white focus:outline-none focus:border-amber-500">
+                            </div>
+                        </div>
+                        <div class="grid grid-cols-2 gap-2.5">
+                            <div>
+                                <label class="block text-[11px] font-semibold uppercase tracking-wider text-slate-400 mb-1">
+                                    Napi cél EKM
+                                </label>
+                                <input type="number" id="minTravelTargetEkm" value="25" min="10" max="50" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-1.5 text-sm text-white focus:outline-none focus:border-amber-500">
+                            </div>
+                            <div>
+                                <label class="block text-[11px] font-semibold uppercase tracking-wider text-slate-400 mb-1">
+                                    Napi max EKM
+                                </label>
+                                <input type="number" id="minTravelMaxEkm" value="32" min="12" max="60" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-1.5 text-sm text-white focus:outline-none focus:border-amber-500">
                             </div>
                         </div>
                     </div>
@@ -582,6 +640,40 @@
                     </div>
                 </div>
 
+                <!-- LEGKEVESEBB UTAZÁS (DP) EREDMÉNYEK -->
+                <div id="minTravelResultsWrapper" class="hidden space-y-5">
+                    <div class="glass-card rounded-2xl p-4 border border-amber-500/30 flex flex-wrap items-center justify-between gap-3">
+                        <div>
+                            <span class="text-[10px] font-bold uppercase tracking-wider text-amber-400">Legkevesebb Utazás (DP) Optimalizált OKT Terv</span>
+                            <h3 class="text-base font-extrabold text-white mt-0.5" id="minTravelHeadline">Számítás...</h3>
+                            <p class="text-xs text-slate-400 mt-0.5" id="minTravelSubline">-</p>
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                        <div class="glass-card rounded-xl p-3 text-center">
+                            <div class="text-[10px] text-slate-400 font-medium uppercase tracking-wider">Utazások (Etap)</div>
+                            <div id="minTravelStatTrips" class="text-sm font-extrabold text-amber-400 mt-0.5">-</div>
+                        </div>
+                        <div class="glass-card rounded-xl p-3 text-center">
+                            <div class="text-[10px] text-slate-400 font-medium uppercase tracking-wider">Túranapok</div>
+                            <div id="minTravelStatDays" class="text-sm font-extrabold text-blue-400 mt-0.5">-</div>
+                        </div>
+                        <div class="glass-card rounded-xl p-3 text-center">
+                            <div class="text-[10px] text-slate-400 font-medium uppercase tracking-wider">Össz Táv & Szint</div>
+                            <div id="minTravelStatDist" class="text-sm font-extrabold text-emerald-400 mt-0.5">-</div>
+                        </div>
+                        <div class="glass-card rounded-xl p-3 text-center">
+                            <div class="text-[10px] text-slate-400 font-medium uppercase tracking-wider">Össz Utazási Idő</div>
+                            <div id="minTravelStatTransit" class="text-sm font-extrabold text-white mt-0.5">-</div>
+                        </div>
+                    </div>
+
+                    <div id="minTravelBlocksContainer" class="space-y-4">
+                        <!-- JS tölti fel a DP etap kártyákat -->
+                    </div>
+                </div>
+
             </div>
 
         </div>
@@ -599,10 +691,10 @@
         let activeCustomTrail = null;
         let selectedAlternativeIdx = 0;
 
-        // Alapértelmezett kiindulópont (Deák Ferenc tér)
-        let currentLat = 47.4979;
-        let currentLon = 19.0402;
-        let currentAddress = "Budapest, Deák Ferenc tér";
+        // Alapértelmezett kiindulópont (Budapest, Diósy Lajos utca)
+        let currentLat = 47.5066;
+        let currentLon = 19.2047;
+        let currentAddress = "Budapest, Diósy Lajos utca";
 
         function initMap() {
             if (map) return;
@@ -828,9 +920,10 @@
             }
         });
 
-        let plannerMode = 'single'; // 'single' | 'okt' | 'okt_full'
+        let plannerMode = 'single'; // 'single' | 'okt' | 'okt_full' | 'min_travel'
         let oktPlanData = null;
         let oktFullItineraryData = null;
+        let minTravelPlanData = null;
         let selectedOktDayIdx = 0;
         let oktStagesLoaded = false;
 
@@ -841,6 +934,9 @@
             }
             if (plannerMode === 'okt_full') {
                 return fetchOktFullItinerary();
+            }
+            if (plannerMode === 'min_travel') {
+                return fetchMinTravelPlan();
             }
             const selectEl = document.getElementById('trailSelect');
             const selectedVal = selectEl.value;
@@ -1423,24 +1519,30 @@
             const singleBtn = document.getElementById('modeSingleBtn');
             const oktBtn = document.getElementById('modeOktBtn');
             const oktFullBtn = document.getElementById('modeOktFullBtn');
+            const minTravelBtn = document.getElementById('modeMinTravelBtn');
             const singleCtrl = document.getElementById('singleTrailControls');
             const oktCtrl = document.getElementById('oktControlsSection');
             const oktFullCtrl = document.getElementById('oktFullControlsSection');
+            const minTravelCtrl = document.getElementById('minTravelSettingsPanel');
             const singleWrap = document.getElementById('singleDayResultsWrapper');
             const oktWrap = document.getElementById('oktResultsWrapper');
             const oktFullWrap = document.getElementById('oktFullResultsWrapper');
+            const minTravelWrap = document.getElementById('minTravelResultsWrapper');
 
             const inactiveCls = 'py-2 px-1.5 rounded-lg text-[11px] font-bold transition text-slate-400 hover:text-white';
             singleBtn.className = inactiveCls;
             oktBtn.className = inactiveCls;
             oktFullBtn.className = inactiveCls;
+            if (minTravelBtn) minTravelBtn.className = inactiveCls;
 
             singleCtrl.classList.add('hidden');
             oktCtrl.classList.add('hidden');
             oktFullCtrl.classList.add('hidden');
+            if (minTravelCtrl) minTravelCtrl.classList.add('hidden');
             singleWrap.classList.add('hidden');
             oktWrap.classList.add('hidden');
             oktFullWrap.classList.add('hidden');
+            if (minTravelWrap) minTravelWrap.classList.add('hidden');
 
             if (mode === 'okt') {
                 oktBtn.className = 'py-2 px-1.5 rounded-lg text-[11px] font-bold transition bg-blue-600 text-white shadow';
@@ -1456,6 +1558,12 @@
                 oktFullWrap.classList.remove('hidden');
                 if (!oktFullItineraryData) fetchOktFullItinerary();
                 else renderOktFullItinerary();
+            } else if (mode === 'min_travel') {
+                if (minTravelBtn) minTravelBtn.className = 'py-2 px-1.5 rounded-lg text-[11px] font-bold transition bg-amber-600 text-white shadow';
+                if (minTravelCtrl) minTravelCtrl.classList.remove('hidden');
+                if (minTravelWrap) minTravelWrap.classList.remove('hidden');
+                if (!minTravelPlanData) fetchMinTravelPlan();
+                else renderMinTravelPlan();
             } else {
                 singleBtn.className = 'py-2 px-1.5 rounded-lg text-[11px] font-bold transition bg-indigo-600 text-white shadow';
                 singleCtrl.classList.remove('hidden');
@@ -1468,6 +1576,7 @@
         document.getElementById('modeSingleBtn')?.addEventListener('click', () => setPlannerMode('single'));
         document.getElementById('modeOktBtn')?.addEventListener('click', () => setPlannerMode('okt'));
         document.getElementById('modeOktFullBtn')?.addEventListener('click', () => setPlannerMode('okt_full'));
+        document.getElementById('modeMinTravelBtn')?.addEventListener('click', () => setPlannerMode('min_travel'));
 
         function buildMiniElevationSvg(profile) {
             if (!profile || profile.length < 2) return '';
@@ -2025,17 +2134,426 @@
             }
         }
 
+        function formatMinTravelDuration(mins) {
+            if (mins === null || mins === undefined || isNaN(mins)) return '-';
+            const total = Math.round(mins);
+            const h = Math.floor(total / 60);
+            const m = total % 60;
+            return h > 0 ? `${h}ó ${m}p` : `${m}p`;
+        }
+
+        function renderMinTravelTransitBox(label, icon, transit) {
+            if (!transit) {
+                return `<div class="bg-slate-900/60 border border-slate-800 rounded-xl p-2.5 text-[11px] text-slate-400">
+                    <span class="font-bold text-slate-300">${icon} ${label}:</span> Nincs adat
+                </div>`;
+            }
+            const route = transit.route || transit;
+            const durMins = transit.durationMin ?? transit.durationMinutes ?? route.durationMin ?? route.durationMinutes ?? route.totalDurationMin ?? transit.minutes;
+            const transfers = transit.transfersCount ?? transit.transfers ?? (Array.isArray(route.legs) ? Math.max(0, route.legs.length - 1) : null);
+            const depTime = transit.departureTime ?? route.departureTime ?? '';
+            const arrTime = transit.arrivalTime ?? route.arrivalTime ?? '';
+            const timeRange = (depTime && arrTime) ? `<span class="font-mono text-white ml-1">${depTime} → ${arrTime}</span>` : '';
+            const transferBadge = (transfers !== null && transfers !== undefined)
+                ? `<span class="px-1.5 py-0.5 rounded bg-slate-800 text-slate-300 text-[10px]">${transfers} átszállás</span>`
+                : '';
+            const sourceTag = transit.provider || transit.source || route.provider || '';
+            const sourceBadge = sourceTag
+                ? `<span class="px-1.5 py-0.5 rounded bg-indigo-500/20 text-indigo-300 text-[10px] font-semibold">${sourceTag}</span>`
+                : '';
+
+            const legs = Array.isArray(route.legs) ? route.legs : [];
+            const legsHtml = legs.length > 0
+                ? `<div class="mt-1.5 space-y-1 pl-2 border-l border-slate-700">
+                    ${legs.map(l => {
+                        const color = l.badgeColor || '#0ea5e9';
+                        const bType = l.badgeType || l.mode || 'JÁRAT';
+                        const line = l.lineName || l.line || '';
+                        const legTime = (l.depTime || l.arrTime) ? `${l.depTime || ''} → ${l.arrTime || ''}` : '';
+                        const stops = (l.fromStop || l.toStop) ? `${l.fromStop || ''} → ${l.toStop || ''}` : '';
+                        const prov = l.provider ? `<span class="text-[9px] text-slate-500">[${l.provider}]</span>` : '';
+                        return `<div class="flex flex-wrap items-center gap-1.5 text-[10px]">
+                            <span class="px-1.5 py-0.5 rounded font-bold text-white" style="background:${color}">${bType} ${line}</span>
+                            ${legTime ? `<span class="font-mono text-slate-300">${legTime}</span>` : ''}
+                            ${stops ? `<span class="text-slate-400">${stops}</span>` : ''}
+                            ${prov}
+                        </div>`;
+                    }).join('')}
+                   </div>`
+                : (transit.summary ? `<div class="mt-1 text-[10px] text-slate-400">${transit.summary}</div>` : '');
+
+            return `<div class="bg-slate-900/70 border border-slate-800 rounded-xl p-2.5 text-[11px] space-y-1">
+                <div class="flex flex-wrap items-center justify-between gap-1.5">
+                    <div class="font-bold text-slate-200">${icon} ${label} ${timeRange}</div>
+                    <div class="flex items-center gap-1.5">
+                        ${durMins !== undefined && durMins !== null ? `<span class="px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-300 font-bold text-[10px]">⏱️ ${formatMinTravelDuration(durMins)}</span>` : ''}
+                        ${transferBadge}
+                        ${sourceBadge}
+                    </div>
+                </div>
+                ${legsHtml}
+            </div>`;
+        }
+
+        async function fetchMinTravelPlan() {
+            syncUrlParams();
+            const calcBtn = document.getElementById('calculateBtn');
+            if (calcBtn) {
+                calcBtn.disabled = true;
+                calcBtn.innerHTML = '<i class="ph-bold ph-spinner animate-spin"></i> Legkevesebb utazás (DP) optimalizálása...';
+            }
+            const headlineEl = document.getElementById('minTravelHeadline');
+            if (headlineEl) headlineEl.textContent = 'DP optimalizálás + BKK/Menetrendek.hu lekérdezés...';
+
+            try {
+                const res = await fetch('/api/companion', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        action: 'okt_min_travel',
+                        homeLat: currentLat,
+                        homeLon: currentLon,
+                        homeAddress: currentAddress,
+                        startKm: parseFloat(document.getElementById('minTravelStartKm').value || 0),
+                        endKm: parseFloat(document.getElementById('minTravelEndKm').value || 1160),
+                        startDate: document.getElementById('minTravelStartDate').value || '2027-01-02',
+                        maxDaysPerTrip: parseInt(document.getElementById('minTravelMaxDays').value || 3, 10),
+                        targetDailyEnergyKm: parseFloat(document.getElementById('minTravelTargetEkm').value || 25),
+                        maxDailyEnergyKm: parseFloat(document.getElementById('minTravelMaxEkm').value || 32),
+                        paceKmh: parseFloat(document.getElementById('paceRange').value || 4.0),
+                        breaksCount: parseInt(document.getElementById('breaksCount').value || 2, 10),
+                        breakDurationMin: parseInt(document.getElementById('breakDuration').value || 15, 10),
+                        verifyLiveTransit: true
+                    })
+                });
+                const data = await res.json();
+                const plan = data.plan || data.itinerary || data.result || data;
+                if (data.success && plan && Array.isArray(plan.blocks)) {
+                    minTravelPlanData = plan;
+                    renderMinTravelPlan();
+                } else {
+                    if (headlineEl) headlineEl.textContent = data.error || 'Nem sikerült a DP terv generálása.';
+                    document.getElementById('minTravelBlocksContainer').innerHTML = '';
+                }
+            } catch (e) {
+                console.error('Min travel plan error:', e);
+                if (headlineEl) headlineEl.textContent = 'Hálózati hiba a tervezés közben.';
+            } finally {
+                if (calcBtn) {
+                    calcBtn.disabled = false;
+                    calcBtn.innerHTML = '<i class="ph-bold ph-arrows-clockwise"></i> Útiterv Generálása';
+                }
+            }
+        }
+
+        function updateMinTravelSummaryStats(p) {
+            if (!p) return;
+            const blocks = p.blocks || [];
+            const tripsCount = blocks.length;
+            const totalDays = blocks.reduce((acc, b) => acc + (b.days?.length || 0), 0);
+            const totalKm = parseFloat(blocks.reduce((acc, b) => acc + (b.distanceKm ?? b.totalKm ?? 0), 0).toFixed(2));
+            const totalAscent = Math.round(blocks.reduce((acc, b) => acc + (b.ascentM ?? b.totalAscentM ?? 0), 0));
+            const totalTransitMins = blocks.reduce(
+                (acc, b) => acc + (b.outboundTransit?.durationMin || 0) + (b.inboundTransit?.durationMin || 0),
+                0
+            );
+
+            p.tripsCount = tripsCount;
+            p.totalDays = totalDays;
+            p.totalPlannedKm = totalKm;
+            p.totalPlannedAscent = totalAscent;
+            p.totalTransitMinutes = totalTransitMins;
+
+            document.getElementById('minTravelHeadline').textContent =
+                `${tripsCount} db utazás (etap) • ${totalDays} túranap`;
+            document.getElementById('minTravelSubline').textContent =
+                `OKT ${p.startKm ?? document.getElementById('minTravelStartKm').value} → ${p.endKm ?? document.getElementById('minTravelEndKm').value} km • Indulás: ${p.startDate || document.getElementById('minTravelStartDate').value} • Max ${p.maxDaysPerTrip || document.getElementById('minTravelMaxDays').value} nap/etap`;
+
+            document.getElementById('minTravelStatTrips').textContent = `${tripsCount} db etap`;
+            document.getElementById('minTravelStatDays').textContent = `${totalDays} túranap`;
+            document.getElementById('minTravelStatDist').textContent = `${totalKm} km / +${totalAscent} m`;
+            document.getElementById('minTravelStatTransit').textContent = `${formatMinTravelDuration(totalTransitMins)} (${totalTransitMins} p)`;
+        }
+
+        function renderMinTravelPlan() {
+            if (!minTravelPlanData) return;
+            const p = minTravelPlanData;
+            const blocks = p.blocks || [];
+
+            updateMinTravelSummaryStats(p);
+
+            const container = document.getElementById('minTravelBlocksContainer');
+            container.innerHTML = '';
+
+            transitPolylineGroup.clearLayers();
+            if (trailPolyline) {
+                map.removeLayer(trailPolyline);
+                trailPolyline = null;
+            }
+            const allMapPts = [];
+
+            blocks.forEach((block, bIdx) => {
+                const blockNum = block.blockNumber ?? block.tripNumber ?? (bIdx + 1);
+                const days = block.days || [];
+                const daysCount = block.daysCount ?? days.length;
+                const color = WEEKEND_COLORS[bIdx % WEEKEND_COLORS.length];
+
+                const startLabel = block.startHub?.name || block.startName || block.startStop?.name || days[0]?.startName || `${block.startKm ?? days[0]?.startKm ?? 0} km`;
+                const endLabel = block.endHub?.name || block.endName || block.endStop?.name || days[days.length - 1]?.endName || `${block.endKm ?? days[days.length - 1]?.endKm ?? 0} km`;
+                const startWalkKm = block.startHub?.distToTrailKm;
+                const endWalkKm = block.endHub?.distToTrailKm;
+
+                const card = document.createElement('div');
+                card.className = 'glass-card rounded-2xl p-4 border border-slate-800 hover:border-slate-700 transition space-y-3';
+                card.style.borderLeft = `4px solid ${color}`;
+
+                const blockPts = [];
+                let firstTrailCoord = null;
+                let lastTrailCoord = null;
+                days.forEach((d, dIdx) => {
+                    if (Array.isArray(d.coordinates) && d.coordinates.length > 0) {
+                        if (!firstTrailCoord) firstTrailCoord = d.coordinates[0];
+                        lastTrailCoord = d.coordinates[d.coordinates.length - 1];
+                        d.coordinates.forEach(c => {
+                            blockPts.push(c);
+                            allMapPts.push(c);
+                        });
+                        const poly = L.polyline(d.coordinates, {
+                            color,
+                            weight: 4.5,
+                            opacity: 0.9,
+                            dashArray: '6, 8'
+                        });
+                        poly.bindTooltip(`<b>${blockNum}. etap • ${dIdx + 1}. nap</b> (${d.date || ''})<br>${d.distanceKm ?? '-'} km • ${d.energyKm ?? '-'} EKM`, { sticky: true });
+                        transitPolylineGroup.addLayer(poly);
+                    }
+                });
+                if (blockPts.length === 0 && Array.isArray(block.coordinates) && block.coordinates.length > 0) {
+                    firstTrailCoord = block.coordinates[0];
+                    lastTrailCoord = block.coordinates[block.coordinates.length - 1];
+                    block.coordinates.forEach(c => {
+                        blockPts.push(c);
+                        allMapPts.push(c);
+                    });
+                    const poly = L.polyline(block.coordinates, { color, weight: 4.5, opacity: 0.9, dashArray: '6, 8' });
+                    poly.bindTooltip(`<b>${blockNum}. etap</b> (${startLabel} → ${endLabel})`, { sticky: true });
+                    transitPolylineGroup.addLayer(poly);
+                }
+
+                // Kezdő és vég megállók + szaggatott átsétáló vonal a térképen
+                if (block.startHub && Number.isFinite(block.startHub.lat) && Number.isFinite(block.startHub.lon)) {
+                    const sCoord = [block.startHub.lat, block.startHub.lon];
+                    blockPts.push(sCoord);
+                    allMapPts.push(sCoord);
+                    if (firstTrailCoord) {
+                        const walkInPoly = L.polyline([sCoord, firstTrailCoord], {
+                            color: '#0ea5e9',
+                            weight: 3,
+                            opacity: 0.85,
+                            dashArray: '4, 6'
+                        });
+                        walkInPoly.bindTooltip(`🚶 Átsétálás a rajtig: ${startLabel}${startWalkKm !== undefined ? ` (${startWalkKm} km)` : ''}`, { sticky: true });
+                        transitPolylineGroup.addLayer(walkInPoly);
+                    }
+                    const sMarker = L.circleMarker(sCoord, {
+                        radius: 6,
+                        color: '#ffffff',
+                        weight: 2,
+                        fillColor: '#0ea5e9',
+                        fillOpacity: 1
+                    }).bindTooltip(`<b>🚉 ${blockNum}. etap kezdő megálló:</b><br>${startLabel}${startWalkKm !== undefined ? ` (${startWalkKm} km a Kéktúrától)` : ''}`);
+                    transitPolylineGroup.addLayer(sMarker);
+                }
+
+                if (block.endHub && Number.isFinite(block.endHub.lat) && Number.isFinite(block.endHub.lon)) {
+                    const eCoord = [block.endHub.lat, block.endHub.lon];
+                    blockPts.push(eCoord);
+                    allMapPts.push(eCoord);
+                    if (lastTrailCoord) {
+                        const walkOutPoly = L.polyline([lastTrailCoord, eCoord], {
+                            color: '#10b981',
+                            weight: 3,
+                            opacity: 0.85,
+                            dashArray: '4, 6'
+                        });
+                        walkOutPoly.bindTooltip(`🚶 Átsétálás a végmegállóhoz: ${endLabel}${endWalkKm !== undefined ? ` (${endWalkKm} km)` : ''}`, { sticky: true });
+                        transitPolylineGroup.addLayer(walkOutPoly);
+                    }
+                    const eMarker = L.circleMarker(eCoord, {
+                        radius: 6,
+                        color: '#ffffff',
+                        weight: 2,
+                        fillColor: '#10b981',
+                        fillOpacity: 1
+                    }).bindTooltip(`<b>🏁 ${blockNum}. etap végmegálló:</b><br>${endLabel}${endWalkKm !== undefined ? ` (${endWalkKm} km a Kéktúrától)` : ''}`);
+                    transitPolylineGroup.addLayer(eMarker);
+                }
+
+                const daysHtml = days.map((d, dIdx) => {
+                    const fatiguePct = d.fatiguePercent !== undefined
+                        ? Math.round(d.fatiguePercent)
+                        : (d.fatigueFactor !== undefined ? Math.round(d.fatigueFactor * 100) : Math.max(50, 100 - dIdx * 10));
+                    const fatigueBadgeCls = fatiguePct === 100
+                        ? 'bg-emerald-500/20 text-emerald-300'
+                        : (fatiguePct >= 90 ? 'bg-amber-500/20 text-amber-300' : 'bg-rose-500/20 text-rose-300');
+                    const endWalkMins = endWalkKm !== undefined ? Math.max(2, Math.round((endWalkKm / 4.0) * 60)) : null;
+                    const startWalkMins = startWalkKm !== undefined ? Math.max(2, Math.round((startWalkKm / 4.0) * 60)) : null;
+                    const startStopLine = dIdx === 0
+                        ? `<div class="text-[11px] text-sky-300">🚉 Rajt megálló: <b>${startLabel}</b>${startWalkKm !== undefined ? ` (${startWalkKm} km séta, ~${startWalkMins}p)` : ''}</div>`
+                        : '';
+                    const accHtml = d.accommodation
+                        ? `<span class="text-violet-300">🛏️ ${d.accommodation.name}${d.accommodation.distToTrailKm !== undefined ? ` (${d.accommodation.distToTrailKm} km)` : ''}</span>`
+                        : `<span class="text-emerald-300">🏁 Végmegálló (átsétálás): <b>${endLabel}</b>${endWalkKm !== undefined ? ` (${endWalkKm} km, ~${endWalkMins}p)` : ''}</span>`;
+
+                    return `<div class="mt-day-row bg-slate-900/70 border border-slate-800/90 hover:border-slate-600 rounded-xl p-2.5 text-xs cursor-pointer transition" data-day-idx="${dIdx}">
+                        <div class="flex flex-wrap items-center justify-between gap-2">
+                            <div class="space-y-0.5">
+                                <div class="font-bold text-white flex flex-wrap items-center gap-2">
+                                    <span class="px-1.5 py-0.5 rounded text-[10px] font-mono bg-slate-800 text-slate-300">${dIdx + 1}. nap${d.date ? ` • ${d.date}` : ''}</span>
+                                    <span>${d.startKm ?? '-'} → ${d.endKm ?? '-'} km</span>
+                                    <span class="px-1.5 py-0.5 rounded text-[10px] font-bold ${fatigueBadgeCls}">⚡ ${fatiguePct}%</span>
+                                </div>
+                                <div class="text-[11px] text-slate-400">
+                                    <b>${d.distanceKm ?? '-'} km</b> • +${d.ascentM ?? 0} m • <span class="text-amber-300 font-bold">${d.energyKm ?? '-'} EKM</span>
+                                </div>
+                                ${startStopLine}
+                                <div class="text-[11px] pt-0.5">${accHtml}</div>
+                            </div>
+                            ${buildMiniElevationSvg(d.elevProfile)}
+                        </div>
+                    </div>`;
+                }).join('');
+
+                const hasHeuristic = (block.outboundTransit?.source === 'heuristic') || (block.inboundTransit?.source === 'heuristic');
+                const liveBtnCls = hasHeuristic
+                    ? 'mt-live-btn text-[11px] font-bold px-2.5 py-1 rounded-lg bg-amber-500/20 hover:bg-amber-500/30 text-amber-300 border border-amber-500/30 transition'
+                    : 'mt-live-btn text-[11px] font-bold px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 transition';
+                const liveBtnLabel = hasHeuristic ? '🔄 Élő lekérése' : '🔄 Frissítés';
+
+                card.innerHTML = `
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                        <div class="cursor-pointer mt-toggle-header flex-1">
+                            <div class="text-xs font-extrabold text-white flex items-center gap-2">
+                                <i class="ph-bold ph-caret-down text-slate-400 mt-caret transition-transform"></i>
+                                <span>${blockNum}. etap • ${daysCount} nap • ${startLabel} → ${endLabel}</span>
+                            </div>
+                            <div class="text-[11px] text-slate-400 mt-0.5 pl-5">
+                                ${block.distanceKm ?? block.totalKm ?? '-'} km • +${block.ascentM ?? block.totalAscentM ?? 0} m • ${block.energyKm ?? block.totalEnergyKm ?? '-'} EKM
+                                <span class="ml-2 text-sky-300/90">🚉 ${startLabel}</span>
+                                <span class="mx-1 text-slate-500">→</span>
+                                <span class="text-emerald-300/90">🏁 ${endLabel}${endWalkKm !== undefined ? ` (+${endWalkKm} km séta)` : ''}</span>
+                            </div>
+                        </div>
+                        <div class="flex items-center gap-1.5">
+                            <button type="button" class="${liveBtnCls}">
+                                ${liveBtnLabel}
+                            </button>
+                            <button type="button" class="mt-zoom-btn text-[11px] font-bold px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 transition">
+                                📍 Térképen
+                            </button>
+                        </div>
+                    </div>
+                    <div class="mt-block-body space-y-2.5 pt-1">
+                        <div class="mt-transit-grid grid grid-cols-1 md:grid-cols-2 gap-2">
+                            ${renderMinTravelTransitBox('Odautazás', '➡️', block.outboundTransit)}
+                            ${renderMinTravelTransitBox('Hazautazás', '⬅️', block.inboundTransit)}
+                        </div>
+                        <div class="space-y-1.5">${daysHtml}</div>
+                    </div>
+                `;
+
+                const bodyEl = card.querySelector('.mt-block-body');
+                const caretEl = card.querySelector('.mt-caret');
+                card.querySelector('.mt-toggle-header').addEventListener('click', () => {
+                    const isHidden = bodyEl.classList.toggle('hidden');
+                    caretEl.style.transform = isHidden ? 'rotate(-90deg)' : 'rotate(0deg)';
+                });
+
+                const liveBtn = card.querySelector('.mt-live-btn');
+                liveBtn.addEventListener('click', async () => {
+                    const prevText = liveBtn.innerHTML;
+                    liveBtn.disabled = true;
+                    liveBtn.innerHTML = '⏳ Lekérés...';
+                    try {
+                        const res = await fetch('/api/companion', {
+                            method: 'POST',
+                            headers: { 'Content-Type': 'application/json' },
+                            body: JSON.stringify({
+                                action: 'okt_min_travel_block_transit',
+                                homeLat: currentLat,
+                                homeLon: currentLon,
+                                homeAddress: currentAddress,
+                                startHub: block.startHub,
+                                endHub: block.endHub,
+                                startDate: block.startDate,
+                                endDate: block.endDate
+                            })
+                        });
+                        const data = await res.json();
+                        if (data && data.success) {
+                            if (data.outboundTransit) block.outboundTransit = data.outboundTransit;
+                            if (data.inboundTransit) block.inboundTransit = data.inboundTransit;
+
+                            const gridEl = card.querySelector('.mt-transit-grid');
+                            if (gridEl) {
+                                gridEl.innerHTML = `
+                                    ${renderMinTravelTransitBox('Odautazás', '➡️', block.outboundTransit)}
+                                    ${renderMinTravelTransitBox('Hazautazás', '⬅️', block.inboundTransit)}
+                                `;
+                            }
+                            updateMinTravelSummaryStats(p);
+                            const stillHeuristic = (block.outboundTransit?.source === 'heuristic') || (block.inboundTransit?.source === 'heuristic');
+                            liveBtn.innerHTML = stillHeuristic ? '🔄 Élő lekérése' : '✅ Élő frissítve';
+                            liveBtn.className = stillHeuristic
+                                ? 'mt-live-btn text-[11px] font-bold px-2.5 py-1 rounded-lg bg-amber-500/20 hover:bg-amber-500/30 text-amber-300 border border-amber-500/30 transition'
+                                : 'mt-live-btn text-[11px] font-bold px-2.5 py-1 rounded-lg bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-300 border border-emerald-500/30 transition';
+                        } else {
+                            liveBtn.innerHTML = prevText;
+                        }
+                    } catch (err) {
+                        console.error('Live block transit error:', err);
+                        liveBtn.innerHTML = prevText;
+                    } finally {
+                        liveBtn.disabled = false;
+                    }
+                });
+
+                card.querySelector('.mt-zoom-btn').addEventListener('click', () => {
+                    if (blockPts.length > 0) {
+                        map.fitBounds(L.latLngBounds(blockPts), { padding: [50, 50] });
+                    }
+                });
+
+                card.querySelectorAll('.mt-day-row').forEach((rowEl, dIdx) => {
+                    rowEl.addEventListener('click', () => {
+                        const coords = days[dIdx]?.coordinates;
+                        if (Array.isArray(coords) && coords.length > 0) {
+                            map.fitBounds(L.latLngBounds(coords), { padding: [50, 50] });
+                        } else if (blockPts.length > 0) {
+                            map.fitBounds(L.latLngBounds(blockPts), { padding: [50, 50] });
+                        }
+                    });
+                });
+
+                container.appendChild(card);
+            });
+
+            if (allMapPts.length > 0) {
+                map.fitBounds(L.latLngBounds(allMapPts), { padding: [30, 30] });
+            }
+        }
+
         function syncUrlParams() {
             const params = new URLSearchParams();
             const todayStr = new Date().toISOString().split('T')[0];
 
             if (plannerMode !== 'single') params.set('mode', plannerMode);
 
-            if (Math.abs(currentLat - 47.4979) > 0.0005 || Math.abs(currentLon - 19.0402) > 0.0005) {
+            if (Math.abs(currentLat - 47.5066) > 0.0005 || Math.abs(currentLon - 19.2047) > 0.0005) {
                 params.set('lat', currentLat.toFixed(5));
                 params.set('lon', currentLon.toFixed(5));
             }
-            if (currentAddress && currentAddress !== 'Budapest, Deák Ferenc tér') {
+            if (currentAddress && currentAddress !== 'Budapest, Diósy Lajos utca') {
                 params.set('addr', currentAddress);
             }
 
@@ -2081,6 +2599,19 @@
                 if (fTarget && fTarget !== '25') params.set('fullTarget', fTarget);
                 const fMax = document.getElementById('oktFullMaxEkm')?.value;
                 if (fMax && fMax !== '32') params.set('fullMax', fMax);
+            } else if (plannerMode === 'min_travel') {
+                const mtDate = document.getElementById('minTravelStartDate')?.value;
+                if (mtDate && mtDate !== '2027-01-02') params.set('mtDate', mtDate);
+                const mtStartKm = document.getElementById('minTravelStartKm')?.value;
+                if (mtStartKm && mtStartKm !== '0') params.set('mtStartKm', mtStartKm);
+                const mtEndKm = document.getElementById('minTravelEndKm')?.value;
+                if (mtEndKm && mtEndKm !== '1160') params.set('mtEndKm', mtEndKm);
+                const mtMaxDays = document.getElementById('minTravelMaxDays')?.value;
+                if (mtMaxDays && mtMaxDays !== '3') params.set('mtMaxDays', mtMaxDays);
+                const mtTarget = document.getElementById('minTravelTargetEkm')?.value;
+                if (mtTarget && mtTarget !== '25') params.set('mtTarget', mtTarget);
+                const mtMax = document.getElementById('minTravelMaxEkm')?.value;
+                if (mtMax && mtMax !== '32') params.set('mtMax', mtMax);
             }
 
             const qs = params.toString();
@@ -2133,6 +2664,14 @@
             if (params.has('fullTarget')) document.getElementById('oktFullTargetEkm').value = params.get('fullTarget');
             if (params.has('fullMax')) document.getElementById('oktFullMaxEkm').value = params.get('fullMax');
 
+            // Min Travel (DP)
+            if (params.has('mtDate')) document.getElementById('minTravelStartDate').value = params.get('mtDate');
+            if (params.has('mtStartKm')) document.getElementById('minTravelStartKm').value = params.get('mtStartKm');
+            if (params.has('mtEndKm')) document.getElementById('minTravelEndKm').value = params.get('mtEndKm');
+            if (params.has('mtMaxDays')) document.getElementById('minTravelMaxDays').value = params.get('mtMaxDays');
+            if (params.has('mtTarget')) document.getElementById('minTravelTargetEkm').value = params.get('mtTarget');
+            if (params.has('mtMax')) document.getElementById('minTravelMaxEkm').value = params.get('mtMax');
+
             return params.get('mode') || 'single';
         }
 
@@ -2144,7 +2683,7 @@
             populateSavedCustomTrails();
             const initialMode = restoreFromUrlParams();
             initMap();
-            if (initialMode === 'okt' || initialMode === 'okt_full') {
+            if (initialMode === 'okt' || initialMode === 'okt_full' || initialMode === 'min_travel') {
                 setPlannerMode(initialMode);
             } else {
                 fetchPlan();
