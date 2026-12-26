@@ -1,0 +1,14 @@
+players:
+  - id: player_1
+    name: Chef A
+    start_position: [2, 4]
+    movement_speed: 2.0
+    interaction_time: 0.5
+    skill_multiplier: 1.0
+
+  - id: player_2
+    name: Chef B
+    start_position: [6, 4]
+    movement_speed: 2.0
+    interaction_time: 0.5
+    skill_multiplier: 1.0

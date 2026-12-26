@@ -1,0 +1,71 @@
+map:
+  id: pizza_kitchen_01
+  name: Synthetic Pizza Kitchen
+  width: 9
+  height: 7
+
+  movement:
+    speed_tiles_per_second: 2.0
+    diagonal_movement: false
+    allow_item_throwing: true
+
+  tiles:
+    - "#########"
+    - "#S.C.O..#"
+    - "#.......#"
+    - "#P.A...D#"
+    - "#.......#"
+    - "#W......#"
+    - "#########"
+
+  legend:
+    "#": wall
+    ".": floor
+    "S": ingredient_storage
+    "C": chopping_board
+    "O": oven
+    "A": assembly_counter
+    "P": plate_storage
+    "D": delivery
+    "W": sink
+
+  objects:
+    - id: storage_1
+      type: ingredient_storage
+      position: [1, 1]
+      capacity: 99
+      available_ingredients:
+        - dough
+        - tomato
+        - cheese
+
+    - id: chopping_1
+      type: chopping_board
+      position: [3, 1]
+      capacity: 1
+
+    - id: oven_1
+      type: oven
+      position: [5, 1]
+      capacity: 1
+
+    - id: assembly_1
+      type: assembly_counter
+      position: [3, 3]
+      capacity: 1
+
+    - id: plates_1
+      type: plate_storage
+      position: [1, 3]
+      capacity: 2
+      initial_inventory: 2
+
+    - id: delivery_1
+      type: delivery
+      position: [7, 3]
+      capacity: 1
+
+    - id: sink_1
+      type: sink
+      position: [1, 5]
+      capacity: 1

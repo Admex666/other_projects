@@ -1,0 +1,53 @@
+recipes:
+  pizza:
+    name: Basic Pizza
+    ingredients:
+      - dough
+      - tomato
+      - cheese
+
+    operations:
+      - id: prepare_dough
+        type: prepare
+        duration: 3.0
+        requires:
+          - dough
+        station: ingredient_storage
+
+      - id: chop_tomato
+        type: chop
+        duration: 5.0
+        requires:
+          - tomato
+        station: chopping_board
+
+      - id: chop_cheese
+        type: chop
+        duration: 5.0
+        requires:
+          - cheese
+        station: chopping_board
+
+      - id: assemble_pizza
+        type: assemble
+        duration: 2.0
+        requires:
+          - prepare_dough
+          - chop_tomato
+          - chop_cheese
+        station: assembly_counter
+
+      - id: cook_pizza
+        type: cook
+        duration: 12.0
+        requires:
+          - assemble_pizza
+        station: oven
+        unattended: true
+
+      - id: deliver_pizza
+        type: deliver
+        duration: 1.0
+        requires:
+          - cook_pizza
+        station: delivery

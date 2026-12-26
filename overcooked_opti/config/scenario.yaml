@@ -1,0 +1,12 @@
+scenario:
+  id: pizza_kitchen_01
+  name: Synthetic Pizza Kitchen
+  description: Two-player static pizza kitchen with 3 pizza orders within 120 seconds.
+  time_horizon: 120.0
+  player_count: 2
+  plates_available: 2
+  scoring:
+    base_order_reward: 100.0
+    on_time_bonus: 20.0
+    missed_order_penalty: 50.0
+    burn_penalty: 15.0

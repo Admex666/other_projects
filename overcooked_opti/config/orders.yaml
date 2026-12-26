@@ -1,0 +1,21 @@
+orders:
+  - id: order_001
+    recipe: pizza
+    arrival_time: 0.0
+    deadline: 60.0
+    reward: 100.0
+    priority: 1
+
+  - id: order_002
+    recipe: pizza
+    arrival_time: 15.0
+    deadline: 85.0
+    reward: 100.0
+    priority: 1
+
+  - id: order_003
+    recipe: pizza
+    arrival_time: 30.0
+    deadline: 115.0
+    reward: 100.0
+    priority: 1

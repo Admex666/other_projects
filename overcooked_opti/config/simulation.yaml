@@ -1,0 +1,8 @@
+simulation:
+  replications: 500
+  seed: 42
+  time_horizon: 120.0
+  target_score: 250.0
+  error_rate_multiplier: 1.0
+  enable_errors: true
+  timing_tolerance_seconds: 0.01

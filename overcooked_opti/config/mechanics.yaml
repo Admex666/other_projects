@@ -1,0 +1,93 @@
+mechanics:
+  movement:
+    base_speed: 2.0
+    tile_size: 1.0
+    turn_penalty: 0.0
+    interaction_range: 1
+
+  interaction:
+    pickup_time: 0.5
+    drop_time: 0.5
+    delivery_time: 1.0
+
+  actions:
+    prepare:
+      duration: 3.0
+      interruptible: true
+      requires_player: true
+      requires_station: ingredient_storage
+
+    chop:
+      duration: 5.0
+      interruptible: true
+      requires_player: true
+      requires_station: chopping_board
+
+    assemble:
+      duration: 2.0
+      interruptible: true
+      requires_player: true
+      requires_station: assembly_counter
+
+    cook:
+      duration: 12.0
+      interruptible: false
+      requires_player: false
+      requires_player_to_start: true
+      requires_station: oven
+      unattended: true
+
+    deliver:
+      duration: 1.0
+      interruptible: false
+      requires_player: true
+      requires_station: delivery
+
+    wash:
+      duration: 6.0
+      interruptible: true
+      requires_player: true
+      requires_station: sink
+
+  cooking:
+    burn_threshold: 20.0
+    burning_duration: 5.0
+    unattended_processing: true
+
+  error_model:
+    enabled: true
+    wrong_drop_probability: 0.03
+    movement_collision_probability: 0.02
+    wrong_ingredient_probability: 0.01
+    failed_interaction_probability: 0.02
+
+  errors:
+    wrong_ingredient:
+      probability: 0.01
+      recovery_time: 5.0
+      requires_rework: true
+      ingredient_loss: true
+
+    wrong_drop:
+      probability: 0.03
+      recovery_time: 2.0
+      requires_rework: false
+      ingredient_loss: false
+
+    movement_collision:
+      probability: 0.02
+      recovery_time: 1.0
+      requires_rework: false
+      ingredient_loss: false
+
+    failed_interaction:
+      probability: 0.02
+      recovery_time: 1.5
+      requires_rework: false
+      ingredient_loss: false
+
+    overcooking:
+      probability: 0.03
+      recovery_time: 15.0
+      requires_rework: true
+      ingredient_loss: true
